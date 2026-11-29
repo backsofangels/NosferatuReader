@@ -95,7 +95,7 @@ fun HomeReadingNowItem(
                 text = stringResource(id = com.nosferatu.launcher.R.string.read_percent_format, bookPercentage),
                 fontSize = 12.sp,
                 color = colors.onBg,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Normal
             )
         }
     }

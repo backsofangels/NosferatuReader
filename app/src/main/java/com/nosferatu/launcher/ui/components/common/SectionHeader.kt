@@ -16,7 +16,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier) {
     val colors = LocalAppColors.current
     Text(
         text = title.uppercase(),
-        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
+        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
         color = colors.onBgMuted,
         modifier = modifier
             .fillMaxWidth()

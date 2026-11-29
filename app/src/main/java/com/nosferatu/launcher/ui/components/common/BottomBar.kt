@@ -57,7 +57,7 @@ fun BottomBar(
                     )
                     Text(
                         text = stringResource(id = tab.labelRes),
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                         color = colors.onBg
                     )

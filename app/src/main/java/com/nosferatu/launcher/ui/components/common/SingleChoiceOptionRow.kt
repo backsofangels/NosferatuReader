@@ -56,7 +56,7 @@ fun SingleChoiceOptionRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             color = if (selected) colors.onBg else colors.onBgMuted
         )
     }

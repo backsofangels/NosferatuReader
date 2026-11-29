@@ -36,7 +36,7 @@ fun BooksScreenAuthorItem(
     ) {
         Text(
             text = author.uppercase(),
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = LocalAppColors.current.onBg
         )
         Icon(

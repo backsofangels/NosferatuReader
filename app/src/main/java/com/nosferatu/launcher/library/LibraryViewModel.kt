@@ -5,11 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nosferatu.launcher.repository.LibraryRepository
 import com.nosferatu.launcher.ui.states.LibraryUiState
+import com.nosferatu.launcher.ui.states.SyncResult
 import com.nosferatu.launcher.data.EbookEntity
 import com.nosferatu.launcher.ui.ScreenSelectionTab
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -26,6 +28,7 @@ class LibraryViewModel(
     private val _booksFilterTab = MutableStateFlow(LibraryFilterTab.ALL)
     private val _screenSelectionTab = MutableStateFlow(ScreenSelectionTab.Home)
     private val _error = MutableStateFlow<String?>(null)
+    private val _syncResult = MutableStateFlow<SyncResult?>(null)
     private val _expandedAuthors = MutableStateFlow<Set<String>>(emptySet())
 
     private val _filteredBooks = combine(
@@ -59,6 +62,8 @@ class LibraryViewModel(
             expandedAuthors = expanded,
             error = error
         )
+    }.combine(_syncResult) { state, sync ->
+        state.copy(syncResult = sync)
     }.stateIn(
         scope = viewModelScope,
         // Use Eagerly so StateFlow starts collecting immediately in JVM unit tests
@@ -128,10 +133,12 @@ class LibraryViewModel(
 
             try {
                 repository.syncLibrary()
+                _syncResult.value = SyncResult.Done(repository.allBooks.first().size)
                 Log.d(_tag, "Library synced successfully")
             } catch (e: Exception) {
                 Log.e(_tag, "Error syncing library", e)
                 _error.value = e.toString()
+                _syncResult.value = SyncResult.Failed
             } finally {
                 _isScanning.value = false
             }
