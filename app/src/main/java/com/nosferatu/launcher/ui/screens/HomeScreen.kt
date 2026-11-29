@@ -43,6 +43,7 @@ fun HomeScreen(
         item {
             TopActionBar(
                 isScanning = uiState.isScanning,
+                syncResult = uiState.syncResult,
                 onSyncClick = onSyncClick
             )
         }

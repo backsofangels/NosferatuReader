@@ -4,6 +4,11 @@ import com.nosferatu.launcher.data.EbookEntity
 import com.nosferatu.launcher.library.LibraryFilterTab
 import com.nosferatu.launcher.ui.ScreenSelectionTab
 
+sealed interface SyncResult {
+    data class Done(val bookCount: Int) : SyncResult
+    data object Failed : SyncResult
+}
+
 data class LibraryUiState (
     val books: List<EbookEntity> = emptyList(),
     val isScanning: Boolean = false,
@@ -11,5 +16,6 @@ data class LibraryUiState (
     val screenSelectionTab: ScreenSelectionTab = ScreenSelectionTab.Home,
     val booksFilterTab: LibraryFilterTab = LibraryFilterTab.ALL,
     val expandedAuthors: Set<String> = emptySet(),
-    val error: String? = null
+    val error: String? = null,
+    val syncResult: SyncResult? = null
 )

@@ -3,6 +3,12 @@
     <string name="app_name">Nosferatu Launcher</string>
     <string name="library_is_empty">Empty library</string>
     <string name="button_sync">Sincronizza</string>
+    <string name="button_sync_busy">Sincronizzazione in corso…</string>
+    <string name="sync_failed">Sincronizzazione non riuscita. Riprova.</string>
+    <plurals name="sync_result_books">
+        <item quantity="one">%d libro in libreria</item>
+        <item quantity="other">%d libri in libreria</item>
+    </plurals>
     <string name="character_label">CARATTERE</string>
     <string name="font_scale_format">%.2fx</string>
     <string name="unknown_author">Autore Sconosciuto</string>
