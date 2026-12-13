@@ -21,48 +21,56 @@ class TocParser {
     private val TAG = "TocParser"
 
     suspend fun parse(file: File): List<TocItem> = withContext(Dispatchers.IO) {
+        try {
+            ZipFile(file).use { parseOpened(it, file) }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error parsing TOC for file: ${file.name}", e)
+            emptyList()
+        }
+    }
+
+    // Takes an already-open ZIP so EpubParser can read the archive once. Never throws.
+    fun parseOpened(zip: ZipFile, file: File): List<TocItem> {
         val results = mutableListOf<TocItem>()
         try {
-            ZipFile(file).use { zip ->
-                val opfPath = getOpfPath(zip) ?: return@withContext results
-                val opfEntry = zip.getEntry(opfPath) ?: return@withContext results
+            val opfPath = getOpfPath(zip) ?: return results
+            val opfEntry = zip.getEntry(opfPath) ?: return results
 
-                val opfContent = zip.getInputStream(opfEntry).use { it.readBytes() }
+            val opfContent = zip.getInputStream(opfEntry).use { it.readBytes() }
 
-                val manifest = parseManifest(ByteArrayInputStream(opfContent))
+            val manifest = parseManifest(ByteArrayInputStream(opfContent))
 
-                // Prefer item with properties containing 'nav'
-                val navHref = manifest.values.firstOrNull { it.third.contains("nav") }?.first
-                    ?: manifest.values.firstOrNull { it.second == "application/x-dtbncx+xml" }?.first
-                    ?: manifest.values.firstOrNull { it.first.endsWith(".ncx", true) }?.first
-                    ?: manifest.values.firstOrNull { it.first.contains("nav", true) }?.first
+            // Prefer item with properties containing 'nav'
+            val navHref = manifest.values.firstOrNull { it.third.contains("nav") }?.first
+                ?: manifest.values.firstOrNull { it.second == "application/x-dtbncx+xml" }?.first
+                ?: manifest.values.firstOrNull { it.first.endsWith(".ncx", true) }?.first
+                ?: manifest.values.firstOrNull { it.first.contains("nav", true) }?.first
 
-                if (navHref != null) {
-                    val fullPath = resolvePath(opfPath, navHref)
-                    val navEntry = zip.getEntry(fullPath)
-                    if (navEntry != null) {
-                        // Decide NCX vs XHTML by extension or media-type
-                        val isNcx = navHref.endsWith(".ncx", true) ||
-                                manifest.values.firstOrNull { it.first == navHref }?.second == "application/x-dtbncx+xml"
+            if (navHref != null) {
+                val fullPath = resolvePath(opfPath, navHref)
+                val navEntry = zip.getEntry(fullPath)
+                if (navEntry != null) {
+                    // Decide NCX vs XHTML by extension or media-type
+                    val isNcx = navHref.endsWith(".ncx", true) ||
+                            manifest.values.firstOrNull { it.first == navHref }?.second == "application/x-dtbncx+xml"
 
-                        val items = if (isNcx) {
-                            parseNcx(zip.getInputStream(navEntry))
-                        } else {
-                            parseNavHtml(zip.getInputStream(navEntry))
-                        }
-
-                        results.addAll(items.mapIndexed { idx, pair -> TocItem(pair.first, pair.second, idx) })
+                    val items = if (isNcx) {
+                        parseNcx(zip.getInputStream(navEntry))
                     } else {
-                        Log.w(TAG, "Nav entry not found in zip: $fullPath")
+                        parseNavHtml(zip.getInputStream(navEntry))
                     }
+
+                    results.addAll(items.mapIndexed { idx, pair -> TocItem(pair.first, pair.second, idx) })
                 } else {
-                    Log.w(TAG, "No nav or NCX found in OPF manifest for: ${file.name}")
+                    Log.w(TAG, "Nav entry not found in zip: $fullPath")
                 }
+            } else {
+                Log.w(TAG, "No nav or NCX found in OPF manifest for: ${file.name}")
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error parsing TOC for file: ${file.name}", e)
         }
-        results
+        return results
     }
 
     private fun getOpfPath(zip: ZipFile): String? {

@@ -30,7 +30,7 @@ import org.readium.r2.navigator.BuildConfig
 
 class NosferatuApp : Application() {
     private val database by lazy { AppDatabase.getDatabase(this) }
-    private val libraryConfig by lazy { LibraryConfig(this) }
+    val libraryConfig by lazy { LibraryConfig(this) }
     private val coverManager by lazy { CoverManager(this) }
 
     // Strategies configuration

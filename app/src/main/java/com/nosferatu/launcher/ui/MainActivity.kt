@@ -74,7 +74,7 @@ class MainActivity: AppCompatActivity() {
 
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-            val libraryConfig = remember { LibraryConfig(this@MainActivity) }
+            val libraryConfig = (application as NosferatuApp).libraryConfig
 
             LaunchedEffect(Unit) {
                 checkAndRequestPermissions()

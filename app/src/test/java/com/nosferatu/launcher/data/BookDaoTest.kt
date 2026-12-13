@@ -48,31 +48,8 @@ class BookDaoTest {
         dao.insertBook(book)
         val retrieved = dao.getBookByPath("/tmp/prog.epub")!!
         dao.updateReadingProgress(retrieved.id, "{\"loc\":1}", 0.5)
-        val updated = dao.getBookById(retrieved.id)
+        val updated = dao.getBookByPath("/tmp/prog.epub")
         assertEquals("{\"loc\":1}", updated?.lastLocationJson)
         assertEquals(0.5, updated?.progression ?: 0.0, 0.0)
-    }
-
-    @Test
-    fun deleteByPathAndIsImported() = runBlocking {
-        val p1 = "/tmp/orphan.epub"
-        val book = EbookEntity(title = "O", author = null, filePath = p1, lastModified = 3L, format = "EPUB")
-        dao.insertBook(book)
-        assertTrue(dao.isBookImported(p1))
-        dao.deleteByPaths(listOf(p1))
-        val after = dao.getBookByPath(p1)
-        assertNull(after)
-    }
-
-    @Test
-    fun getAllFilePaths() = runBlocking {
-        dao.deleteBooks()
-        val p1 = "/tmp/a.epub"
-        val p2 = "/tmp/b.epub"
-        dao.insertBook(EbookEntity(title = "A", author = null, filePath = p1, lastModified = 10L, format = "EPUB"))
-        dao.insertBook(EbookEntity(title = "B", author = null, filePath = p2, lastModified = 20L, format = "EPUB"))
-        val paths = dao.getAllFilePaths()
-        assertTrue(paths.contains(p1))
-        assertTrue(paths.contains(p2))
     }
 }

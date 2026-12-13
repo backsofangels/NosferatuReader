@@ -40,7 +40,7 @@ class LibraryViewModel(
 
         when (filter) {
             LibraryFilterTab.ALL -> books.sortedByDescending { it.id }
-            LibraryFilterTab.AUTHORS -> books.sortedBy { it.author ?: "Sconosciuto" }
+            LibraryFilterTab.AUTHORS -> books.sortedBy { it.author ?: "Autore Sconosciuto" }
         }
     }
 
@@ -103,7 +103,6 @@ class LibraryViewModel(
 
     fun onPermissionResult(isGranted: Boolean) {
         _hasPermission.value = isGranted
-        if (isGranted) scanBooks()
     }
 
     fun saveBookPosition(bookId: Long, location: String, progression: Double) {

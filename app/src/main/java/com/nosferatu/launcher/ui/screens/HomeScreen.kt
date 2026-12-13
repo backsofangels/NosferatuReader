@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
 // color handled via LocalAppColors
@@ -28,10 +29,12 @@ fun HomeScreen(
     onOpenBook: (EbookEntity) -> Unit,
     onSyncClick: () -> Unit
 ) {
-    val readingNowItems = uiState.books
-        .filter { it.lastLocationJson != null }
-        .sortedByDescending { it.progression }
-        .take(4)
+    val readingNowItems = remember(uiState.books) {
+        uiState.books
+            .filter { it.lastLocationJson != null }
+            .sortedByDescending { it.progression }
+            .take(4)
+    }
 
     val bg = LocalAppColors.current.bg
 

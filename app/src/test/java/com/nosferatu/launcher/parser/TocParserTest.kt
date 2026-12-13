@@ -8,6 +8,7 @@ import org.robolectric.RobolectricTestRunner
 import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
 @RunWith(RobolectricTestRunner::class)
@@ -121,4 +122,19 @@ class TocParserTest {
           tmp.delete()
         }
       }
+
+    @Test
+    fun parseOpened_sameItemsAsParse() = runBlocking {
+        val tmp = File.createTempFile("test_open", ".epub")
+        ZipOutputStream(FileOutputStream(tmp)).use { zos ->
+            addEntry(zos, "META-INF/container.xml", """<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OPS/package.opf" media-type="application/oebps-package+xml"/></rootfiles></container>""")
+            addEntry(zos, "OPS/package.opf", """<package xmlns="http://www.idpf.org/2007/opf" version="2.0"><metadata/><manifest><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/></manifest><spine toc="ncx"/></package>""")
+            addEntry(zos, "OPS/toc.ncx", """<?xml version="1.0" encoding="UTF-8"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><navMap><navPoint id="np1"><navLabel><text>Chapter A</text></navLabel><content src="a.xhtml"/></navPoint><navPoint id="np2"><navLabel><text>Chapter B</text></navLabel><content src="b.xhtml"/></navPoint></navMap></ncx>""")
+        }
+
+        val opened = ZipFile(tmp).use { TocParser().parseOpened(it, tmp) }
+        assertEquals(TocParser().parse(tmp), opened)
+        assertEquals(2, opened.size)
+        assertTrue(tmp.delete())
+    }
 }
