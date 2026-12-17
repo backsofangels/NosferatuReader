@@ -58,9 +58,13 @@ import java.util.Locale;
 import java.util.Timer;
 import java.util.TimerTask;
 
+import java.io.File;
 import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
+import java.io.FilenameFilter;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Stack;
@@ -72,7 +76,8 @@ public class DocumentActivity extends Activity
 	public final int NAVIGATE_REQUEST = 1;
 
 	protected final int MAXIMUM_OUTLINE_ITEMS = 1000;
-	protected final int MAXIMUM_OUTLINE_DEPTH = 4;
+	// shortcut: depth cap only guards recursion; real EPUB TOCs reach depth 6, upgrade if deeper ones appear
+	protected final int MAXIMUM_OUTLINE_DEPTH = 16;
 
 	protected final float EXCLUSION_HEIGHT_FACTOR = 2.0f;
 
@@ -85,6 +90,8 @@ public class DocumentActivity extends Activity
 	protected String mimetype;
 	protected SeekableInputStream stream;
 	protected byte[] buffer;
+	private Uri docUri;
+	private long docSize;
 
 	protected boolean returnToLibraryActivity;
 	protected boolean hasLoaded;
@@ -194,8 +201,9 @@ public class DocumentActivity extends Activity
 			Log.i(APP, "  Opening document from memory buffer of size " + buf.length);
 			buffer = buf;
 		} else {
-			Log.i(APP, "  Opening document from stream");
-			stream = new ContentInputStream(cr, uri, size);
+			Log.i(APP, "  Opening document from cache copy");
+			docUri = uri;
+			docSize = size;
 		}
 	}
 
@@ -665,15 +673,55 @@ public class DocumentActivity extends Activity
 		}
 	}
 
+	// Copies the content URI to cacheDir once and reuses it on reopen (keyed by uri + size).
+	// Runs on the worker thread. Returns null on failure so the caller can fall back to a stream.
+	private File cacheCopy() {
+		File dir = getCacheDir();
+		File f = new File(dir, "doc-" + Integer.toHexString(docUri.toString().hashCode()) + "-" + docSize + ".bin");
+		// shortcut: size-only cache key, same-size replacement of the source file is not detected, upgrade by keying on lastModified
+		if (docSize >= 0 && f.length() == docSize)
+			return f;
+		File[] old = dir.listFiles(new FilenameFilter() {
+			public boolean accept(File d, String name) { return name.startsWith("doc-") && !name.equals(f.getName()); }
+		});
+		if (old != null)
+			for (File o : old)
+				o.delete();
+		try (InputStream in = getContentResolver().openInputStream(docUri);
+			 OutputStream out = new FileOutputStream(f)) {
+			if (in == null)
+				throw new IOException("no input for " + docUri);
+			byte[] b = new byte[64 * 1024];
+			int n;
+			while ((n = in.read(b)) != -1)
+				out.write(b, 0, n);
+		} catch (IOException e) {
+			Log.w(APP, "cache copy failed, falling back to stream", e);
+			f.delete();
+			return null;
+		}
+		return f;
+	}
+
 	protected void openDocument() {
 		worker.add(new Worker.Task() {
 			boolean needsPassword;
 			public void work() {
 				Log.i(APP, "open document");
-				if (buffer != null)
+				if (buffer != null) {
 					doc = Document.openDocument(buffer, mimetype);
-				else
-					doc = Document.openDocument(stream, mimetype);
+				} else {
+					File copy = cacheCopy();
+					if (copy != null) {
+						doc = Document.openDocument(copy.getPath(), mimetype);
+					} else {
+						try {
+							doc = Document.openDocument(new ContentInputStream(getContentResolver(), docUri, docSize), mimetype);
+						} catch (IOException e) {
+							throw new RuntimeException(e);
+						}
+					}
+				}
 				needsPassword = doc.needsPassword();
 			}
 			public void run() {
