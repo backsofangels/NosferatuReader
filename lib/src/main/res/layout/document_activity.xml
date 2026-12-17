@@ -179,13 +179,22 @@
             android:background="?attr/readerTextColor" />
     </LinearLayout>
 
+    <!-- Bottom edge of the page: top of whichever bottom chrome is visible (footer when bars hidden, bottom bar when shown) -->
+    <androidx.constraintlayout.widget.Barrier
+        android:id="@+id/reader_bottom_barrier"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:barrierDirection="top"
+        app:barrierAllowsGoneWidgets="false"
+        app:constraint_referenced_ids="immersive_footer,menu_bottom_bar" />
+
     <!-- Main reader content (full screen, unaffected by chrome visibility toggling) -->
     <FrameLayout
         android:id="@+id/reader_container"
         android:layout_width="0dp"
         android:layout_height="0dp"
         app:layout_constraintTop_toBottomOf="@id/reader_status_bar_container"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/reader_bottom_barrier"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 

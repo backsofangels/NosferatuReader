@@ -13,7 +13,11 @@ NosferatuReader (repo `nosferatu-launcher`, package `com.nosferatu.launcher`) is
 
 Current state: EPUB is the only format with a parser wired in. PDF and CBZ exist in the data model but are not discoverable by the scanner.
 
-Git: branch `feature/ui-improvement` is checked out. Main branch is `main`. Latest commit: `35334a3 fix: ui alignemtn top bar of reading mode`. Working tree was clean at session start.
+Git: branch `feature/refactoring` is checked out (HEAD `250c4a6`). `develop` and `main` are the integration branches. Working tree has one unrelated uncommitted change (`lib/.../DocumentActivity.java`); do not touch it unless asked.
+
+Project is in development, not production. Schema bumps that wipe the library are accepted (see section 4, Persistence).
+
+Work plan: `PLAN.md` (repo root) tracks the inefficiency fixes in progress. Task F1 (duplicate rows) is done.
 
 ## 2. Modules and tech stack
 
@@ -77,11 +81,15 @@ Do not commit anything from `.gradle/`, `.kotlin/`, `build/`, `.idea/`, `.vscode
 ```
 LibraryViewModel.scanBooks()
   -> LibraryRepository.syncLibrary()
+     -> removeDuplicateBooks()                    (one row per filePath; keeps row with reading position, then highest progression, then newest id)
      -> LibraryScanner.scanDirectory()           (walkTopDown().maxDepth(2); skips dot-folders and "Android")
-     -> BookParser.parseMetadata()                (strategy by EbookFormat; EPUB -> EpubParser)
-     -> BookDao.insertBook()
-     -> TocParser.parse() -> TocDao.replaceForBook()   (only if TocDao present and tocImported == false or file changed)
+     -> BookParser.parseMetadata()                (strategy by EbookFormat; EPUB -> EpubParser, which reads the ZIP once and also returns TOC via TocParser.parseOpened)
+     -> BookDao.insertBook()                      (REPLACE on the existing id: keeps id, lastLocationJson, progression)
+     -> TocDao.replaceForBook()                   (from metadata.toc; only if tocDao present and tocImported == false or file changed)
+     -> cover: old cover file deleted only after the row points at the new one
+     -> orphans: rows whose filePath is no longer on disk are deleted (toc rows and cover file too)
 ```
+- `RawMetadata.toc` carries TOC items from the parser. There is no second TOC pass for EPUB.
 - Scanner depth and exclusions are intentional. Do not change them unless the user asks.
 - `LibraryScanner.extractMetadata` catches parser exceptions and returns null. `EbookFormat.fromExtension` throws on unknown extensions, so any new caller must guard against that.
 
@@ -91,11 +99,11 @@ LibraryViewModel.scanBooks()
 - `AGENTS.md` and parts of `TECH-STATUS.md` describe Readium as the main reader. The code says otherwise. Trust the code. Update the docs if you touch this area.
 
 ### Persistence
-- Room database `nosferatu_library.db`, **version 5**, with `fallbackToDestructiveMigration(true)`.
-- Entities: `EbookEntity` (includes `tocImported: Boolean`), `TocEntryEntity` (flattened TOC rows per `bookId`).
-- DAOs: `BookDao` (includes `isTocImported(path): Boolean?`), `TocDao` (`getForBook`, `insertAll`, `deleteForBook`, `replaceForBook`).
+- Room database `nosferatu_library.db`, **version 5**, with `fallbackToDestructiveMigration(true)`. No `Migration` objects exist.
+- Entities: `EbookEntity` (includes `tocImported: Boolean`; no unique index on `filePath`), `TocEntryEntity` (flattened TOC rows per `bookId`, no FK, so the sync deletes them explicitly).
+- DAOs: `BookDao` (`getAllBooksFlow`, `insertBook` returns `Long`, `updateReadingProgress`, `deleteBook`, `getBookByPath`, `updateBook`, `deleteBooks`), `TocDao` (`getForBook`, `insertAll`, `deleteForBook`, `replaceForBook`).
 - `exportSchema = false`. There is no `schemas/` directory, even though `app/build.gradle` passes `room.schemaLocation` to KSP.
-- **Data-loss warning:** any schema change wipes user data unless you add a real `Migration`. If you change entities or DAOs, say so explicitly and add a migration when user data matters.
+- **Dev phase:** the app is not in production. A schema bump that resets the library and reading positions is accepted. Say so in the final message when you bump the version. Add a real `Migration` only if the user asks, or once the app ships.
 
 ### Settings
 - `LibraryConfig` persists to SharedPreferences `library_prefs`. It exposes observable Compose state (`mutableFloatStateOf`, `mutableStateOf`).
@@ -160,13 +168,14 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
   - `data/`: `BookDaoTest`, `EbookFormatTest`, `EbookTest`, `TocDaoTest`
   - `library/`: `CoverManagerTest`, `LibraryScannerTest`, `LibraryViewModelTest`
   - `parser/`: `BookParserTest`, `RawMetadataTest`, `TocParserTest`
-  - `repository/`: `LibraryRepositoryTest`
+  - `repository/`: `LibraryRepositoryTest`, `LibraryRepositorySyncTest`
   - `android/util/Log.kt`: test shim for `android.util.Log`
 - Test stack: JUnit 4, Mockito 4.11 (inline), mockito-kotlin, kotlinx-coroutines-test, Robolectric 4.10.3, Room testing helpers.
 - Mockito on Java 21 needs `-Dnet.bytebuddy.experimental=true`. It is already set in `app/build.gradle`.
 - Instrumented tests: `ReaderActivityTest`, `ReaderNavigatorSimulatedTest`, `LibraryInstrumentedTest`, `LibraryScreenTest`, `SettingsScreenTest`. They are not run in CI.
 - `jacocoTestReport` task exists for debug unit-test coverage.
-- Known gap: no end-to-end test covers `syncLibrary()` against an EPUB fixture with TOC persistence.
+- Current status (last run on this tree): `:app:testDebugUnitTest` passes, 31 tests across 12 classes. New since the first version of this file: `repository/LibraryRepositorySyncTest` (4 tests) and two `BookDaoTest` cases.
+- Known gap: no EPUB-fixture end-to-end test of `syncLibrary()` through the real parser. Check whether `LibraryRepositorySyncTest` covers it before adding one.
 
 ## 10. CI
 
@@ -181,17 +190,19 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 
 Verified in the code or docs at session start:
 
-1. **Destructive DB migrations.** `fallbackToDestructiveMigration(true)` at version 5. Any schema change wipes the library and reading positions.
+1. **Destructive DB migrations.** `fallbackToDestructiveMigration(true)` at version 5. Accepted during dev (see section 4). Revisit before any production release.
 2. **Two readers in the codebase, one live.** MuPDF (`NosferatuDocumentActivity`) is what the app opens. Readium (`ReaderActivity`) is registered but unreachable from the UI, yet still carries its own TOC, font, and CSS code. Scope reader changes to MuPDF unless the user says otherwise.
-3. **Duplicate `LibraryConfig` instances.** `MainActivity` and parts of `ReaderActivity` may create their own instance instead of using `NosferatuApp.libraryConfig`. Preferences written by one instance may not be observed by another.
+3. **Duplicate `LibraryConfig` instances.** Verified: `NosferatuApp`, `MainActivity` (`remember { LibraryConfig(...) }`), `NosferatuDocumentActivity` (`overlayLibraryConfig`), `ReaderActivity`, and `ReaderSettingsBottomSheet` (creates one per use) each build their own. Each has its own observable state, so a change in one screen is not seen by the others until recreation.
 4. **Format support is EPUB only.** PDF and CBZ are in `EbookFormat` but have no `ParserStrategy`. The scanner filters on `supportedFormats`, so they are skipped.
 5. **Storage permissions.** `MANAGE_EXTERNAL_STORAGE` plus legacy `READ/WRITE_EXTERNAL_STORAGE` with `maxSdkVersion`. This needs a clear permission UX.
 6. **Hard-coded Italian strings** across Kotlin and some XML, so localization is blocked.
 7. **Reflection-based CSS/font injection** in `ReaderActivity` and `ThemeAwareCssInjector`. Brittle across Readium and WebView versions.
-8. **Debug flags in production code.** `NosferatuApp.onCreate()` calls `WebView.setWebContentsDebuggingEnabled(true)` unconditionally. The manifest sets `android:debuggable="true"` on `<application>`, and this applies to release builds too. Gate both before a release ships.
+8. **Debug flags in production code.** `NosferatuApp.onCreate()` calls `WebView.setWebContentsDebuggingEnabled(true)` unconditionally. The manifest sets `android:debuggable="true"` on `<application>`. The user has accepted both for now, since the app is not shipping. Gate both before any release.
 9. **Missing `app/proguard-rules.pro`.** See section 8.
 10. **Licensing is inconsistent.** `README.md` says Apache-2.0. The `NosferatuApp.kt` header and `LICENSE` text reference AGPL-3.0. `lib/build.gradle` publishes MuPDF under AGPL. Do not normalize license text without asking.
 11. **Build artifacts in repo root.** `build.log` and `mupdf-font-debug.log` are untracked logs and are gitignored. Do not treat them as sources.
+12. **Dead reader code.** `ReaderActivity` (about 1,470 lines), `EpubCacheManager`, `ThemeAwareCssInjector`, `TestNavigatorFragment`, and `TestReaderInjector` are not reachable from the UI. The Readium dependencies stay in the APK. Remove or fence them when the Readium path is retired.
+13. **Still open from the inefficiency review** (see `PLAN.md`): cover decode at full resolution (`CoverManager` still uses `decodeByteArray` without `inSampleSize`), Compose recomposition work in `MainActivity` (typography and color scheme rebuilt each recomposition), and reader saves that go through a full `LibraryViewModel` instead of the repository directly. Verify each against the code before changing it.
 
 ## 12. Working rules for agents
 
@@ -200,7 +211,7 @@ Verified in the code or docs at session start:
 - In `ReaderActivity.onCreate`, call `setTheme()` before `setContentView()`.
 - When you add a reading preference, update both the initial `EpubPreferences` block in `ReaderActivity.onCreate` and `applyReaderPreferences()`.
 - When you change the scanner, keep `maxDepth(2)` and the dot-folder and `Android` exclusions unless the user asks otherwise.
-- When you change entities or DAOs, state the data-loss impact. Prefer adding a Room `Migration` over bumping the version.
+- When you change entities or DAOs, state the data-loss impact in the final message. Bumping the version is accepted during dev. Add a Room `Migration` only if the user asks.
 - When you add a format, wire the `ParserStrategy` in `NosferatuApp` first. Do not assume PDF or CBZ works.
 - Do not edit `lib/` (MuPDF) unless the task needs it. It is a vendored module with its own licensing.
 - Do not run `git push`, merge PRs, or change remotes without explicit instructions.
@@ -216,6 +227,7 @@ Verified in the code or docs at session start:
 | `GAPS.md` | Gap analysis between `activity_reader` and MuPDF `document_activity` (Italian) | Active plan for MuPDF UI parity |
 | `PLAN-UI-ALIGNMENT.md`, `PLAN-Template.md` | UI alignment plan and plan template | Working docs |
 | `MuPDF-DOCS.md` | MuPDF integration notes | Reference |
+| `PLAN.md` | Inefficiency review and fix plan (F1 done) | Active work plan |
 | `docs/READIUM_OPTIMIZATION.md`, `docs/UI-CHANGES.md`, `docs/UI-NOTES.md`, `docs/UI-REVIEW-Kobo-Kindle.md` | Reader and UI notes | Reference |
 
 When the docs contradict the code, the code wins. Fix the doc or flag it.
