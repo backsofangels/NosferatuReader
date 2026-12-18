@@ -64,6 +64,8 @@ import org.readium.r2.shared.publication.services.locateProgression
 import org.readium.r2.shared.publication.services.positions
 import org.readium.r2.shared.util.AbsoluteUrl
 import org.readium.r2.shared.util.asset.AssetRetriever
+import org.readium.r2.shared.util.asset.ContainerAsset
+import org.readium.r2.streamer.parser.epub.EpubPositionsService
 import org.readium.r2.shared.util.getOrElse
 import org.readium.r2.shared.util.http.DefaultHttpClient
 import org.readium.r2.streamer.PublicationOpener
@@ -120,6 +122,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         )
     }
     private val epubCacheManager by lazy { EpubCacheManager(this) }
+    private val manifestCache by lazy { ManifestCache(File(cacheDir, "readium_manifests")) }
 
     private var isMenuVisible = false
     private var isFontBarVisible = false
@@ -1274,32 +1277,32 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         val availableMB = memInfo.availMem / (1024 * 1024)
         Log.d(_tag, "📊 EPUB OPEN: Available memory = ${availableMB}MB after GC")
 
-        // Phase 1: Check if extracted cache is available (Phase 1 timing)
-        val cacheStartTime = System.currentTimeMillis()
-        val extractedPath = epubCacheManager.getExtractedPath(file)
-        val cacheLookupTime = System.currentTimeMillis() - cacheStartTime
-        
-        val sourceFile = extractedPath ?: file
-        Log.d(_tag, "openPublication: cache lookup ${cacheLookupTime}ms - using ${sourceFile.name}")
-
-        // Phase 2: Open publication from extracted cache or fallback to original
+        // Estrazione in cache rimossa dal path di apertura: AssetRetriever non accetta directory,
+        // quindi la cache non veniva mai usata. Si apre direttamente lo zip originale.
         val openStartTime = System.currentTimeMillis()
-        val asset = assetRetriever.retrieve(sourceFile).getOrElse { 
-            Log.e(_tag, "openPublication: asset retrieval failed, falling back to source file")
-            assetRetriever.retrieve(file).getOrElse { throw Exception("Asset fallito") }
-        }
+        val asset = assetRetriever.retrieve(file).getOrElse { throw Exception("Asset fallito") }
         val assetRetrievalTime = System.currentTimeMillis() - openStartTime
 
-        // Phase 3: Open publication
         val pubOpenStartTime = System.currentTimeMillis()
-        val pub = publicationOpener.open(asset, allowUserInteraction = true).getOrElse { 
-            throw Exception("Opener fallito") 
+        val cachedManifest = manifestCache.load(file)
+        val cachedPub = cachedManifest?.let { manifest ->
+            (asset as? ContainerAsset)?.let {
+                Publication.Builder(
+                    manifest = manifest,
+                    container = it.container,
+                    servicesBuilder = Publication.ServicesBuilder(positions = EpubPositionsService.createFactory())
+                ).build()
+            }
         }
+        val pub = cachedPub ?: publicationOpener.open(asset, allowUserInteraction = true).getOrElse {
+            throw Exception("Opener fallito")
+        }.also { manifestCache.save(file, it.manifest) }
+        Log.d(_tag, "openPublication: manifest cache ${if (cachedPub != null) "HIT" else "MISS"}")
         val pubOpenTime = System.currentTimeMillis() - pubOpenStartTime
 
         val totalTime = System.currentTimeMillis() - startTime
         Log.d(_tag, "openPublication: COMPLETE in ${totalTime}ms")
-        Log.d(_tag, "openPublication:   cache_lookup=${cacheLookupTime}ms asset_retrieval=${assetRetrievalTime}ms pub_open=${pubOpenTime}ms")
+        Log.d(_tag, "openPublication:   asset_retrieval=${assetRetrievalTime}ms pub_open=${pubOpenTime}ms")
 
         pub
     }

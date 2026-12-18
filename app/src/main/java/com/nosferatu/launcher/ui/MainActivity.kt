@@ -55,6 +55,8 @@ import com.nosferatu.launcher.ui.LocalAppColors
 import com.nosferatu.launcher.ui.appColorsFor
 import com.nosferatu.launcher.ui.screens.settings.SettingsScreen
 
+private const val USE_READIUM_READER = true // false = MuPDF NosferatuDocumentActivity
+
 class MainActivity: AppCompatActivity() {
     private val _tag: String = "MainActivity"
     private val viewModel: LibraryViewModel by viewModels {
@@ -237,6 +239,17 @@ class MainActivity: AppCompatActivity() {
         // the DocumentActivity can return to the library when finished.
         val fileUri = File(book.filePath).toUri()
         Log.d(_tag, "Opening book: ${book.title}, fileUri: $fileUri")
+        if (USE_READIUM_READER) {
+            // Readium ReaderActivity. Set USE_READIUM_READER = false to return to MuPDF.
+            val readium = Intent(this, com.nosferatu.launcher.reader.ReaderActivity::class.java).apply {
+                putExtra("BOOK_PATH", book.filePath)
+                putExtra("BOOK_ID", book.id)
+                putExtra("BOOK_TITLE", book.title)
+                putExtra("LAST_LOCATION_JSON", book.lastLocationJson)
+            }
+            startActivity(readium)
+            return
+        }
         val intent = Intent(this, com.nosferatu.launcher.reader.NosferatuDocumentActivity::class.java).apply {
             data = fileUri
             // Use the package-scoped key that DocumentActivity reads
