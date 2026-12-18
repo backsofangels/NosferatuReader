@@ -13,7 +13,7 @@ NosferatuReader (repo `nosferatu-launcher`, package `com.nosferatu.launcher`) is
 
 Current state: EPUB is the only format with a parser wired in. PDF and CBZ exist in the data model but are not discoverable by the scanner.
 
-Git: branch `feature/refactoring` is checked out (HEAD `250c4a6`). `develop` and `main` are the integration branches. Working tree has one unrelated uncommitted change (`lib/.../DocumentActivity.java`); do not touch it unless asked.
+Git: branch `feature/refactoring` is checked out. `develop` and `main` are the integration branches.
 
 Project is in development, not production. Schema bumps that wipe the library are accepted (see section 4, Persistence).
 
@@ -82,7 +82,7 @@ Do not commit anything from `.gradle/`, `.kotlin/`, `build/`, `.idea/`, `.vscode
 LibraryViewModel.scanBooks()
   -> LibraryRepository.syncLibrary()
      -> removeDuplicateBooks()                    (one row per filePath; keeps row with reading position, then highest progression, then newest id)
-     -> LibraryScanner.scanDirectory()           (walkTopDown().maxDepth(2); skips dot-folders and "Android")
+     -> LibraryScanner.scanDirectory()           (Kobo-style: only files directly in the root folder, no subfolders)
      -> BookParser.parseMetadata()                (strategy by EbookFormat; EPUB -> EpubParser, which reads the ZIP once and also returns TOC via TocParser.parseOpened)
      -> BookDao.insertBook()                      (REPLACE on the existing id: keeps id, lastLocationJson, progression)
      -> TocDao.replaceForBook()                   (from metadata.toc; only if tocDao present and tocImported == false or file changed)
@@ -94,9 +94,10 @@ LibraryViewModel.scanBooks()
 - `LibraryScanner.extractMetadata` catches parser exceptions and returns null. `EbookFormat.fromExtension` throws on unknown extensions, so any new caller must guard against that.
 
 ### Reader paths (important, and the docs disagree)
-- **Primary path.** `MainActivity.openBook()` (around line 240) launches `reader.NosferatuDocumentActivity`. That class extends MuPDF's `com.artifex.mupdf.mini.DocumentActivity` and adds host integration: reader settings, bookmark toggle, bookmarks list, status bar with clock and battery, and bookmark icon refresh on page load.
-- **Dormant path.** `reader.ReaderActivity` is a Readium `EpubNavigatorFragment` host. It persists the locator in `onStop()`, loads TOC from DB first with runtime fallback, and handles the TOC bottom sheet and CSS/font injection. It is registered in the manifest, but no code launches it (no `Intent` to `ReaderActivity` exists). Treat it as dormant. Its bookmark storage (`BookmarkStore`) is still shared with `NosferatuDocumentActivity`.
-- `AGENTS.md` and parts of `TECH-STATUS.md` describe Readium as the main reader. The code says otherwise. Trust the code. Update the docs if you touch this area.
+- **Switch.** `MainActivity.kt` has `USE_READIUM_READER` (currently `true`). `openBook()` launches Readium `reader.ReaderActivity` when true, MuPDF `reader.NosferatuDocumentActivity` when false. Set it to `false` to go back to MuPDF.
+- **Readium path (active).** `ReaderActivity` hosts an `EpubNavigatorFragment`. It persists the locator in `onStop()`, loads TOC from DB first with runtime fallback, and handles the TOC bottom sheet and CSS/font injection. Under 1.5 GB RAM it runs in lean mode (publisher styles off, no bold, no Literata). `openPublication` opens the original zip directly (the extracted-cache step was removed: `AssetRetriever` rejects directories). `ManifestCache` stores the parsed Readium manifest in `cacheDir/readium_manifests/`, keyed by path and invalidated by size/mtime. A hit skips the OPF/nav parse: `pub_open` ~2.0 s to ~0.7 s on the Nexus 7. Bump `ManifestCache.FORMAT` when upgrading Readium. Manifests with obfuscated fonts are not cached. Locators stored by Readium differ from MuPDF page numbers, so switching readers can misread the saved position.
+- **MuPDF path.** `NosferatuDocumentActivity` extends MuPDF's `com.artifex.mupdf.mini.DocumentActivity` and adds host integration: reader settings, bookmark toggle, bookmarks list, status bar, bookmark icon refresh. Its reflow layout is slow on low-spec devices (13.7 s for the Lovecraft EPUB on the Nexus 7). `BookmarkStore` is shared by both readers.
+- `AGENTS.md` and parts of `TECH-STATUS.md` describe Readium as the main reader, which is true again behind the flag. Check them against the code before trusting them.
 
 ### Persistence
 - Room database `nosferatu_library.db`, **version 5**, with `fallbackToDestructiveMigration(true)`. No `Migration` objects exist.
@@ -191,7 +192,7 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 Verified in the code or docs at session start:
 
 1. **Destructive DB migrations.** `fallbackToDestructiveMigration(true)` at version 5. Accepted during dev (see section 4). Revisit before any production release.
-2. **Two readers in the codebase, one live.** MuPDF (`NosferatuDocumentActivity`) is what the app opens. Readium (`ReaderActivity`) is registered but unreachable from the UI, yet still carries its own TOC, font, and CSS code. Scope reader changes to MuPDF unless the user says otherwise.
+2. **Two readers behind a flag.** `USE_READIUM_READER` in `MainActivity.kt` picks the reader (see section 4). Readium is the current default. Ask which reader a reader change targets if it is not clear.
 3. **Duplicate `LibraryConfig` instances.** Verified: `NosferatuApp`, `MainActivity` (`remember { LibraryConfig(...) }`), `NosferatuDocumentActivity` (`overlayLibraryConfig`), `ReaderActivity`, and `ReaderSettingsBottomSheet` (creates one per use) each build their own. Each has its own observable state, so a change in one screen is not seen by the others until recreation.
 4. **Format support is EPUB only.** PDF and CBZ are in `EbookFormat` but have no `ParserStrategy`. The scanner filters on `supportedFormats`, so they are skipped.
 5. **Storage permissions.** `MANAGE_EXTERNAL_STORAGE` plus legacy `READ/WRITE_EXTERNAL_STORAGE` with `maxSdkVersion`. This needs a clear permission UX.
@@ -201,7 +202,7 @@ Verified in the code or docs at session start:
 9. **Missing `app/proguard-rules.pro`.** See section 8.
 10. **Licensing is inconsistent.** `README.md` says Apache-2.0. The `NosferatuApp.kt` header and `LICENSE` text reference AGPL-3.0. `lib/build.gradle` publishes MuPDF under AGPL. Do not normalize license text without asking.
 11. **Build artifacts in repo root.** `build.log` and `mupdf-font-debug.log` are untracked logs and are gitignored. Do not treat them as sources.
-12. **Dead reader code.** `ReaderActivity` (about 1,470 lines), `EpubCacheManager`, `ThemeAwareCssInjector`, `TestNavigatorFragment`, and `TestReaderInjector` are not reachable from the UI. The Readium dependencies stay in the APK. Remove or fence them when the Readium path is retired.
+12. **Dead reader code.** `EpubCacheManager` is no longer used by `openPublication` (only orphan cleanup may touch it). `TestNavigatorFragment` and `TestReaderInjector` are test helpers. Remove what stays unused once the reader choice is settled.
 13. **Still open from the inefficiency review** (see `PLAN.md`): cover decode at full resolution (`CoverManager` still uses `decodeByteArray` without `inSampleSize`), Compose recomposition work in `MainActivity` (typography and color scheme rebuilt each recomposition), and reader saves that go through a full `LibraryViewModel` instead of the repository directly. Verify each against the code before changing it.
 
 ## 12. Working rules for agents
@@ -210,7 +211,7 @@ Verified in the code or docs at session start:
 - Preserve log tags and diagnostic messages in sync, parser, and reader code (`LibraryRepository`, `BookParser`, `ReaderActivity`, `NosferatuDocumentActivity`). They are intentional.
 - In `ReaderActivity.onCreate`, call `setTheme()` before `setContentView()`.
 - When you add a reading preference, update both the initial `EpubPreferences` block in `ReaderActivity.onCreate` and `applyReaderPreferences()`.
-- When you change the scanner, keep `maxDepth(2)` and the dot-folder and `Android` exclusions unless the user asks otherwise.
+- The scanner is root-only (Kobo-style, no subfolders). Changed on the user's request. Do not add recursion unless the user asks.
 - When you change entities or DAOs, state the data-loss impact in the final message. Bumping the version is accepted during dev. Add a Room `Migration` only if the user asks.
 - When you add a format, wire the `ParserStrategy` in `NosferatuApp` first. Do not assume PDF or CBZ works.
 - Do not edit `lib/` (MuPDF) unless the task needs it. It is a vendored module with its own licensing.
