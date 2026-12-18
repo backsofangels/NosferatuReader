@@ -12,14 +12,15 @@ import kotlinx.coroutines.runBlocking
 
 class LibraryScannerTest {
     @Test
-    fun scanDirectory_filtersAndRespectsDepth() {
+    fun scanDirectory_scansRootOnly() {
         val temp = Files.createTempDirectory("libscan").toFile()
         try {
-            val f1 = File(temp, "a.epub").apply { writeText("x") }
+            File(temp, "a.epub").apply { writeText("x") }
+            File(temp, "notes.txt").apply { writeText("x") }
             val sub = File(temp, "sub").apply { mkdirs() }
-            val f2 = File(sub, "b.epub").apply { writeText("x") }
+            File(sub, "b.epub").apply { writeText("x") }
             val deep = File(sub, "deep").apply { mkdirs() }
-            val f3 = File(deep, "c.epub").apply { writeText("x") }
+            File(deep, "c.epub").apply { writeText("x") }
 
             val strategy = object : ParserStrategy {
                 override suspend fun parse(file: File) = RawMetadata(file.nameWithoutExtension, null, null)
@@ -27,10 +28,8 @@ class LibraryScannerTest {
             val parser = BookParser(mapOf(EbookFormat.EPUB to strategy))
             val scanner = LibraryScanner(parser)
 
-            val result = scanner.scanDirectory(temp)
-            assertTrue(result.any { it.name == "a.epub" })
-            assertTrue(result.any { it.name == "b.epub" })
-            assertFalse(result.any { it.name == "c.epub" })
+            val result = scanner.scanDirectory(temp).map { it.name }
+            assertEquals(listOf("a.epub"), result)
         } finally {
             temp.deleteRecursively()
         }
