@@ -45,6 +45,14 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+        // shortcut: local perf experiment (R8 on, debug-signed so it installs over the debug APK), drop or fold into release once measured
+        perf {
+            initWith release
+            minifyEnabled true
+            shrinkResources true
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
+        }
     }
 
     kotlinOptions {
@@ -80,6 +88,7 @@ dependencies {
     implementation(libs.epublib.core) {
         exclude group: 'org.slf4j'
         exclude group: 'xmlpull'
+        exclude group: 'net.sf.kxml'  // Android already ships XmlPullParser; the jar clashes with it under R8
     }
     implementation libs.slf4j.android
 

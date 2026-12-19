@@ -28,7 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -70,15 +69,12 @@ class MainActivity: AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         hideSystemUI()
-
+        // Before setContent: the first composition already knows the permission, so the library shows without a second pass.
+        checkAndRequestPermissions()
 
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val libraryConfig = (application as NosferatuApp).libraryConfig
-
-            LaunchedEffect(Unit) {
-                checkAndRequestPermissions()
-            }
 
             val appColors = appColorsFor(libraryConfig.backgroundMode)
             val isDark = libraryConfig.backgroundMode.toInt() == 2

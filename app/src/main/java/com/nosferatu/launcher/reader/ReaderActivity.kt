@@ -17,7 +17,6 @@ import kotlin.concurrent.timer
 import java.util.Timer
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -30,20 +29,11 @@ import com.nosferatu.launcher.R
 import com.nosferatu.launcher.library.LibraryConfig
 import com.nosferatu.launcher.library.LibraryViewModel
 import com.nosferatu.launcher.library.LibraryViewModelFactory
-import com.nosferatu.launcher.ui.LocalAppColors
 import com.nosferatu.launcher.ui.appColorsFor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import com.nosferatu.launcher.ui.components.fontsettings.ReaderTextSettings
 import androidx.core.content.res.ResourcesCompat
 import android.graphics.Typeface
-import androidx.compose.material3.Typography
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -182,7 +172,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             // if the view is not present for any reason, ignore
         }
 
-        setupSettingsPanel()
         // Apply initial typeface according to stored preference
         applyTypefaceToReaderUI()
         // Setup custom XML-based status bar (clock + battery)
@@ -206,7 +195,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         ViewCompat.setTooltipText(findViewById(R.id.btn_bookmarks), getString(R.string.bookmarks_title))
 
         // Book Loading Logic
-        val bookPath = intent.getStringExtra("BOOK_PATH") ?: return finish()
+        val bookPath =intent.getStringExtra("BOOK_PATH") ?: return finish()
         val lastLocationJson = intent.getStringExtra("LAST_LOCATION_JSON")
         bookId = intent.getLongExtra("BOOK_ID", -1)
         // Derive a stable string identifier for this book (use filename). This scopes bookmarks per-file.
@@ -376,65 +365,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             Log.w(_tag, "Failed to check system memory: ${e.message}", e)
             false
         }
-    }
-
-    private fun setupSettingsPanel() {
-        val settingsContainer = findViewById<ComposeView>(R.id.font_controls_container)
-
-        settingsContainer.setContent {
-            // Use the global app background for the in-reader font controls
-            val appColors = appColorsFor(libraryConfig.backgroundMode)
-            val isDark = libraryConfig.backgroundMode.toInt() == 2
-            val colorScheme = if (isDark) {
-                darkColorScheme().copy(
-                    background = appColors.bg,
-                    surface = appColors.surface,
-                    onBackground = appColors.onBg,
-                    onSurface = appColors.onBg
-                )
-            } else {
-                lightColorScheme(
-                    background = appColors.bg,
-                    surface = appColors.surface,
-                    onBackground = appColors.onBg,
-                    onSurface = appColors.onBg
-                )
-            }
-            // Build typography for overlay using the same runtime font detection
-            val baseTypography = Typography()
-            val ctx = this@ReaderActivity
-            val resId = ctx.resources.getIdentifier("literata_regular", "font", ctx.packageName)
-            val chosenFamily = if (resId != 0) FontFamily(Font(resId)) else FontFamily.Default
-            val typography = if (libraryConfig.fontChoice.toInt() == 1) baseTypography.copy(
-                displayLarge = baseTypography.displayLarge.copy(fontFamily = chosenFamily),
-                displayMedium = baseTypography.displayMedium.copy(fontFamily = chosenFamily),
-                displaySmall = baseTypography.displaySmall.copy(fontFamily = chosenFamily),
-                headlineLarge = baseTypography.headlineLarge.copy(fontFamily = chosenFamily),
-                headlineMedium = baseTypography.headlineMedium.copy(fontFamily = chosenFamily),
-                headlineSmall = baseTypography.headlineSmall.copy(fontFamily = chosenFamily),
-                titleLarge = baseTypography.titleLarge.copy(fontFamily = chosenFamily),
-                titleMedium = baseTypography.titleMedium.copy(fontFamily = chosenFamily),
-                titleSmall = baseTypography.titleSmall.copy(fontFamily = chosenFamily),
-                bodyLarge = baseTypography.bodyLarge.copy(fontFamily = chosenFamily),
-                bodyMedium = baseTypography.bodyMedium.copy(fontFamily = chosenFamily),
-                bodySmall = baseTypography.bodySmall.copy(fontFamily = chosenFamily),
-                labelLarge = baseTypography.labelLarge.copy(fontFamily = chosenFamily),
-                labelMedium = baseTypography.labelMedium.copy(fontFamily = chosenFamily),
-                labelSmall = baseTypography.labelSmall.copy(fontFamily = chosenFamily)
-            ) else baseTypography
-
-            MaterialTheme(colorScheme = colorScheme, typography = typography) {
-                CompositionLocalProvider(LocalAppColors provides appColors) {
-                    ReaderTextSettings(
-                        libraryConfig = libraryConfig,
-                        onPreferenceChanged = { applyReaderPreferences() }
-                    )
-                }
-            }
-        }
-
-        // The in-reader font controls remain in the layout but are not toggled from a reader button.
-        // Font selection is persisted in `LibraryConfig` and applied via `applyReaderPreferences()`/`applyTypefaceToReaderUI()`.
     }
 
     private fun showReaderSettingsPopup(anchor: View) {
@@ -1284,17 +1214,12 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         val startTime = System.currentTimeMillis()
         Log.d(_tag, "openPublication: START - ${file.name}")
         
-        // 🔴 AGGRESSIVE: Force garbage collection before EPUB rendering
-        // On 1GB device, this helps free up memory for Chromium tile allocation
-        System.gc()
-        Thread.sleep(50)  // Brief pause to let GC complete
-        
         // 🔴 LOG MEMORY STATUS AT EPUB OPEN TIME
         val activityManager = getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         val memInfo = ActivityManager.MemoryInfo()
         activityManager?.getMemoryInfo(memInfo)
         val availableMB = memInfo.availMem / (1024 * 1024)
-        Log.d(_tag, "📊 EPUB OPEN: Available memory = ${availableMB}MB after GC")
+        Log.d(_tag, "📊 EPUB OPEN: Available memory = ${availableMB}MB")
 
         // Estrazione in cache rimossa dal path di apertura: AssetRetriever non accetta directory,
         // quindi la cache non veniva mai usata. Si apre direttamente lo zip originale.
