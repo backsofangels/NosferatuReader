@@ -1352,7 +1352,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             val goForward = if (libraryConfig.invertTouches) !tapRight else tapRight
             val navigator = supportFragmentManager.findFragmentByTag("EpubNavigator") as? EpubNavigatorFragment
                 ?: return false
-            lifecycleScope.launch { navigateByOnePage(navigator, goForward) }
+            navigateByOnePage(navigator, goForward)
             return true
         }
     }
@@ -1360,19 +1360,10 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     override fun onJumpToLocator(locator: Locator) { _lastKnownLocator = locator }
     @ExperimentalReadiumApi override fun onExternalLinkActivated(url: AbsoluteUrl) { /* do nothing */ }
 
-    private suspend fun navigateByOnePage(navigator: EpubNavigatorFragment, forward: Boolean) {
-        val pub = publication ?: return
-        val allPositions = pub.positions()
-        if (allPositions.isEmpty()) {
-            if (forward) navigator.goForward(animated = true) else navigator.goBackward(animated = true)
-            return
-        }
-        val currentProgression = _lastKnownLocator?.locations?.totalProgression ?: 0.0
-        val currentIndex = allPositions.indexOfLast { (it.locations.totalProgression ?: 0.0) <= currentProgression + 0.0001 }
-        val safeIndex = if (currentIndex < 0) 0 else currentIndex
-        val targetIndex = if (forward) safeIndex + 1 else safeIndex - 1
-        val target = allPositions.getOrNull(targetIndex.coerceIn(0, allPositions.lastIndex)) ?: return
-        navigator.go(target, animated = false)
+    // Native pagination, same as a swipe. Stepping through publication.positions() skipped text:
+    // a Readium position is ~1000 characters, less than one screen page on a tablet.
+    private fun navigateByOnePage(navigator: EpubNavigatorFragment, forward: Boolean) {
+        if (forward) navigator.goForward(animated = false) else navigator.goBackward(animated = false)
     }
 
     private fun setupCustomStatusBar() {
@@ -1469,7 +1460,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 when (event.keyCode) {
                     KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN -> {
                         val forward = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP
-                        lifecycleScope.launch { navigateByOnePage(navigator, forward) }
+                        navigateByOnePage(navigator, forward)
                         return true
                     }
                 }
