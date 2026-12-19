@@ -60,7 +60,7 @@ android {
 }
 
 dependencies {
-    api project(':lib')
+    implementation libs.androidx.constraintlayout
 
     implementation(platform(libs.androidx.compose.bom))
 

@@ -23,22 +23,21 @@ Work plan: `PLAN.md` (repo root) tracks the inefficiency fixes in progress. Task
 
 | Item | Value |
 |---|---|
-| Gradle modules | `:app` (application), `:lib` (Android library, MuPDF "mini" reader) |
-| Language | Kotlin (2.1.0) + some Java in `:lib` |
+| Gradle modules | `:app` (application) |
+| Language | Kotlin (2.1.0) |
 | UI | Jetpack Compose (BOM 2025.01.00, Material3) + XML views in the reader screens |
 | Persistence | Room 2.8.4 via KSP, plus SharedPreferences |
 | Concurrency | Kotlin coroutines 1.10.2, Flows |
 | EPUB metadata | epublib 3.1 + custom OPF/zip parsing (`EpubParser`, `OpfMetadata`, `TocParser`) |
 | EPUB reader | Readium Kotlin toolkit 3.1.2 (`readium-shared`, `-streamer`, `-navigator`, `-adapter-pdfium`) |
-| PDF/CBZ reader | MuPDF `com.artifex.mupdf:fitz:1.27.1` through the `:lib` module (`com.artifex.mupdf.mini.*`) |
 | Images | Coil 2.7.0 |
 | AGP / Gradle | AGP 8.13.2, Gradle wrapper 8.14.4 |
-| compileSdk / targetSdk | 36 / 36 (`:lib` uses compile 34, target 35, min 21) |
+| compileSdk / targetSdk | 36 / 36 |
 | minSdk (`:app`) | 25 |
 | JVM target | 1.8 with core library desugaring (`desugar_jdk_libs` 2.1.5) |
 | Dependency versions | `gradle/libs.versions.toml` is the single source |
 
-Repositories are declared in `settings.gradle` with `FAIL_ON_PROJECT_REPOS`. Besides Google and Maven Central, the build needs `https://github.com/psiegman/mvn-repo/raw/master/releases`, JitPack, and `https://maven.ghostscript.com`. Do not add project-level repositories.
+Repositories are declared in `settings.gradle` with `FAIL_ON_PROJECT_REPOS`. Besides Google and Maven Central, the build needs `https://github.com/psiegman/mvn-repo/raw/master/releases` and JitPack. Do not add project-level repositories.
 
 ## 3. Repository layout
 
@@ -50,7 +49,7 @@ app/src/main/java/com/nosferatu/launcher/
                              ReaderConfig, LibraryFilterTab, FlowExtension
   parser/                    BookParser (strategy dispatch), ParserStrategy, EpubParser, TocParser, OpfMetadata
   repository/                LibraryRepository (filesystem <-> Room sync, TOC persistence, position updates)
-  reader/                    NosferatuDocumentActivity (MuPDF host, PRIMARY reader), ReaderActivity (Readium, alternate),
+  reader/                    ReaderActivity (Readium host), ManifestCache,
                              BookmarkStore/Bookmark, EpubCacheManager, ReaderSettingsBottomSheet,
                              ThemeAwareCssInjector, TestNavigatorFragment, TestReaderInjector
   ui/                        MainActivity (Compose shell, permissions, openBook), AppColors, Navigation,
@@ -61,8 +60,6 @@ app/src/main/res/            layout/activity_reader.xml, bottom_sheet_toc.xml, i
 app/src/main/assets/fonts/   literata_regular.ttf (also used by the CSS injector)
 app/src/test/                JVM/Robolectric unit tests (see section 9)
 app/src/androidTest/         Instrumented UI and reader tests (not run in CI)
-lib/src/main/java/com/artifex/mupdf/mini/   MuPDF mini reader: DocumentActivity, PageView, OutlineActivity, Worker, ...
-lib/src/main/res/            MuPDF layouts, drawables, styles (its own theme and colors)
 docs/                        UI notes and reader optimization notes (.gitignore has a docs/*.md rule; check before adding new docs)
 .github/workflows/release.yml  CI: build release APK, sign on tag, publish GitHub release
 ```
@@ -94,10 +91,8 @@ LibraryViewModel.scanBooks()
 - `LibraryScanner.extractMetadata` catches parser exceptions and returns null. `EbookFormat.fromExtension` throws on unknown extensions, so any new caller must guard against that.
 
 ### Reader paths (important, and the docs disagree)
-- **Switch.** `MainActivity.kt` has `USE_READIUM_READER` (currently `true`). `openBook()` launches Readium `reader.ReaderActivity` when true, MuPDF `reader.NosferatuDocumentActivity` when false. Set it to `false` to go back to MuPDF.
-- **Readium path (active).** `ReaderActivity` hosts an `EpubNavigatorFragment`. It persists the locator in `onStop()`, loads TOC from DB first with runtime fallback, and handles the TOC bottom sheet and CSS/font injection. Under 1.5 GB RAM it runs in lean mode (publisher styles off, no bold, no Literata). `openPublication` opens the original zip directly (the extracted-cache step was removed: `AssetRetriever` rejects directories). `ManifestCache` stores the parsed Readium manifest in `cacheDir/readium_manifests/`, keyed by path and invalidated by size/mtime. A hit skips the OPF/nav parse: `pub_open` ~2.0 s to ~0.7 s on the Nexus 7. Bump `ManifestCache.FORMAT` when upgrading Readium. Manifests with obfuscated fonts are not cached. Locators stored by Readium differ from MuPDF page numbers, so switching readers can misread the saved position.
-- **MuPDF path.** `NosferatuDocumentActivity` extends MuPDF's `com.artifex.mupdf.mini.DocumentActivity` and adds host integration: reader settings, bookmark toggle, bookmarks list, status bar, bookmark icon refresh. Its reflow layout is slow on low-spec devices (13.7 s for the Lovecraft EPUB on the Nexus 7). `BookmarkStore` is shared by both readers.
-- `AGENTS.md` and parts of `TECH-STATUS.md` describe Readium as the main reader, which is true again behind the flag. Check them against the code before trusting them.
+- **Readium is the only reader.** MuPDF (the `:lib` module and `NosferatuDocumentActivity`) was removed; it is in git history before the removal commit if needed. `MainActivity.openBook()` launches `reader.ReaderActivity`.
+- `ReaderActivity` hosts an `EpubNavigatorFragment`. It persists the locator in `onStop()`, loads TOC from DB first with runtime fallback, and handles the TOC bottom sheet and CSS/font injection. Under 1.5 GB RAM it runs in lean mode (publisher styles off, no bold, no Literata). `openPublication` opens the original zip directly (the extracted-cache step was removed: `AssetRetriever` rejects directories). `ManifestCache` stores the parsed Readium manifest in `cacheDir/readium_manifests/`, keyed by path and invalidated by size/mtime. A hit skips the OPF/nav parse: `pub_open` ~2.0 s to ~0.7 s on the Nexus 7. Bump `ManifestCache.FORMAT` when upgrading Readium. Manifests with obfuscated fonts are not cached. Positions saved earlier by MuPDF are page numbers, not Readium locators, and may not restore correctly.
 
 ### Persistence
 - Room database `nosferatu_library.db`, **version 5**, with `fallbackToDestructiveMigration(true)`. No `Migration` objects exist.
@@ -108,7 +103,7 @@ LibraryViewModel.scanBooks()
 
 ### Settings
 - `LibraryConfig` persists to SharedPreferences `library_prefs`. It exposes observable Compose state (`mutableFloatStateOf`, `mutableStateOf`).
-- Keys (`LibraryConfig.kt`): `root_path`, `background_mode` (default 0), `font_size_scale` (default 0.85), `font_choice`, `force_bold`, `volume_keys`, `invert_touches`. Line height and page margins are not persisted; `AGENTS.md` mentions them, but the code does not.
+- Keys (`LibraryConfig.kt`): `root_path`, `background_mode` (default 0), `font_size_scale` (default 0.85), `font_choice`, `force_bold`, `volume_keys`, `invert_touches`. Line height and page margins are not persisted.
 - `ReaderConfig.kt` exists in `library/`. Check it before adding reader-only settings so you do not duplicate keys.
 - Every new numeric setting uses `mutableFloatStateOf` so Compose observes it.
 
@@ -125,7 +120,6 @@ Three background modes, stored as a Float under `background_mode` in `library_pr
 - `ui/AppColors.kt`: `AppColors` (semantic tokens, including `selectedRowBackground`), `LocalAppColors`, `bgColorFor()`, `contentColorFor()`, `appColorsFor()`.
 - `MainActivity` provides `LocalAppColors` and reads the saved mode at startup.
 - `ReaderActivity` calls `setTheme()` with one of `Theme_NosferatuReader`, `_Cream`, `_Dark`, and this must happen before `setContentView()`.
-- The MuPDF reader has its own theme in `lib/src/main/res/values/styles.xml` and hard-coded colors in its layouts. Those are a known gap (see `GAPS.md`).
 - Do not hard-code per-theme overlay colors. Use `LocalAppColors.current.selectedRowBackground` and similar tokens.
 
 ## 6. Typography and fonts
@@ -138,7 +132,7 @@ Three background modes, stored as a Float under `background_mode` in `library_pr
 ## 7. UI conventions
 
 - App shell (home, library, settings) is Compose-only.
-- Reader screens are XML (`activity_reader.xml`, MuPDF layouts) plus a `ComposeView` for settings overlays (`TextSettingsOverlay`, `ReaderSettingsBottomSheet`).
+- The reader screen is XML (`activity_reader.xml`) plus a `ComposeView` for settings overlays (`TextSettingsOverlay`, `ReaderSettingsBottomSheet`).
 - Settings single-choice rows: use `ui/components/common/SingleChoiceOptionRow.kt`. Do not add trailing checkmarks or radio buttons without product sign-off.
 - `SelectionSubMenu` in `SettingsScreen.kt` preselects the preset nearest to the saved value. Keep this behavior: custom slider values must map to the closest preset.
 - Use dimension tokens from `res/values/dimens.xml` (for example `row_min_height = 56dp`) through `dimensionResource()`, not hard-coded dp, where practical.
@@ -192,15 +186,15 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 Verified in the code or docs at session start:
 
 1. **Destructive DB migrations.** `fallbackToDestructiveMigration(true)` at version 5. Accepted during dev (see section 4). Revisit before any production release.
-2. **Two readers behind a flag.** `USE_READIUM_READER` in `MainActivity.kt` picks the reader (see section 4). Readium is the current default. Ask which reader a reader change targets if it is not clear.
-3. **Duplicate `LibraryConfig` instances.** Verified: `NosferatuApp`, `MainActivity` (`remember { LibraryConfig(...) }`), `NosferatuDocumentActivity` (`overlayLibraryConfig`), `ReaderActivity`, and `ReaderSettingsBottomSheet` (creates one per use) each build their own. Each has its own observable state, so a change in one screen is not seen by the others until recreation.
+2. **One reader.** Readium only (see section 4). MuPDF was removed for performance on low-spec devices.
+3. **Duplicate `LibraryConfig` instances.** Verified: `MainActivity` uses the app-wide `NosferatuApp.libraryConfig`, but `ReaderActivity` builds its own (`by lazy { LibraryConfig(this) }`) and `ReaderSettingsBottomSheet` builds more (fallback at line 46, another at line 122). Each has its own observable state, so a change in the reader is not seen by the app shell until recreation.
 4. **Format support is EPUB only.** PDF and CBZ are in `EbookFormat` but have no `ParserStrategy`. The scanner filters on `supportedFormats`, so they are skipped.
 5. **Storage permissions.** `MANAGE_EXTERNAL_STORAGE` plus legacy `READ/WRITE_EXTERNAL_STORAGE` with `maxSdkVersion`. This needs a clear permission UX.
 6. **Hard-coded Italian strings** across Kotlin and some XML, so localization is blocked.
 7. **Reflection-based CSS/font injection** in `ReaderActivity` and `ThemeAwareCssInjector`. Brittle across Readium and WebView versions.
 8. **Debug flags in production code.** `NosferatuApp.onCreate()` calls `WebView.setWebContentsDebuggingEnabled(true)` unconditionally. The manifest sets `android:debuggable="true"` on `<application>`. The user has accepted both for now, since the app is not shipping. Gate both before any release.
 9. **Missing `app/proguard-rules.pro`.** See section 8.
-10. **Licensing is inconsistent.** `README.md` says Apache-2.0. The `NosferatuApp.kt` header and `LICENSE` text reference AGPL-3.0. `lib/build.gradle` publishes MuPDF under AGPL. Do not normalize license text without asking.
+10. **Licensing is inconsistent.** `README.md` says Apache-2.0. The `NosferatuApp.kt` header and `LICENSE` text reference AGPL-3.0. Do not normalize license text without asking.
 11. **Build artifacts in repo root.** `build.log` and `mupdf-font-debug.log` are untracked logs and are gitignored. Do not treat them as sources.
 12. **Dead reader code.** `EpubCacheManager` is no longer used by `openPublication` (only orphan cleanup may touch it). `TestNavigatorFragment` and `TestReaderInjector` are test helpers. Remove what stays unused once the reader choice is settled.
 13. **Still open from the inefficiency review** (see `PLAN.md`): cover decode at full resolution (`CoverManager` still uses `decodeByteArray` without `inSampleSize`), Compose recomposition work in `MainActivity` (typography and color scheme rebuilt each recomposition), and reader saves that go through a full `LibraryViewModel` instead of the repository directly. Verify each against the code before changing it.
@@ -208,13 +202,12 @@ Verified in the code or docs at session start:
 ## 12. Working rules for agents
 
 - Before editing, grep every caller of the function you change. Fix the root cause once in shared code.
-- Preserve log tags and diagnostic messages in sync, parser, and reader code (`LibraryRepository`, `BookParser`, `ReaderActivity`, `NosferatuDocumentActivity`). They are intentional.
+- Preserve log tags and diagnostic messages in sync, parser, and reader code (`LibraryRepository`, `BookParser`, `ReaderActivity`). They are intentional.
 - In `ReaderActivity.onCreate`, call `setTheme()` before `setContentView()`.
 - When you add a reading preference, update both the initial `EpubPreferences` block in `ReaderActivity.onCreate` and `applyReaderPreferences()`.
 - The scanner is root-only (Kobo-style, no subfolders). Changed on the user's request. Do not add recursion unless the user asks.
 - When you change entities or DAOs, state the data-loss impact in the final message. Bumping the version is accepted during dev. Add a Room `Migration` only if the user asks.
 - When you add a format, wire the `ParserStrategy` in `NosferatuApp` first. Do not assume PDF or CBZ works.
-- Do not edit `lib/` (MuPDF) unless the task needs it. It is a vendored module with its own licensing.
 - Do not run `git push`, merge PRs, or change remotes without explicit instructions.
 - Keep this file accurate. When you change structure, reader wiring, DB version, or build commands, update the relevant section.
 
@@ -222,14 +215,14 @@ Verified in the code or docs at session start:
 
 | File | Purpose | Status |
 |---|---|---|
-| `README.md` | Product overview and build commands | Partly stale (says Readium is the engine) |
-| `AGENTS.md` | Older agent guide, mostly accurate about data flow and TOC | Partly stale: calls Readium the main reader |
-| `TECH-STATUS.md` | Technical status and risk analysis (Italian) | Current on MuPDF as primary reader |
-| `GAPS.md` | Gap analysis between `activity_reader` and MuPDF `document_activity` (Italian) | Active plan for MuPDF UI parity |
-| `PLAN-UI-ALIGNMENT.md`, `PLAN-Template.md` | UI alignment plan and plan template | Working docs |
-| `MuPDF-DOCS.md` | MuPDF integration notes | Reference |
-| `PLAN.md` | Inefficiency review and fix plan (F1 done) | Active work plan |
-| `docs/READIUM_OPTIMIZATION.md`, `docs/UI-CHANGES.md`, `docs/UI-NOTES.md`, `docs/UI-REVIEW-Kobo-Kindle.md` | Reader and UI notes | Reference |
+| `README.md` | Product overview and build commands | Current (2026-12-19) |
+| `AGENTS.md` | Pointer to this file | Current |
+| `TECH-STATUS.md` | Technical status, performance numbers, debt (Italian) | Current (2026-12-19) |
+| `PRODUCT.md` | Product context and principles | Current |
+| `PLAN-Template.md` | Plan template | Template |
+| `PLAN.md` | Inefficiency review and fix plan | Active; status note at the top lists done and open findings; body partly stale (depth 2, `lib/`) |
+| `docs/UI-CHANGES.md`, `docs/UI-NOTES.md` | Reader UI notes from 2026-04-04 (TOC sheet, bookmarks) | Reference, written against the Readium reader |
+| `docs/READIUM_OPTIMIZATION.md`, `docs/UI-REVIEW-Kobo-Kindle.md` | Local notes, not tracked (`.gitignore` has `docs/*.md`) | Not reviewed, may be stale |
 
 When the docs contradict the code, the code wins. Fix the doc or flag it.
 

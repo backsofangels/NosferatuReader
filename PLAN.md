@@ -1,5 +1,7 @@
 # PLAN.md: inefficiencies and fixes
 
+> Status 2026-12-19: F1, F2, F4 and F7 are done (commit `250c4a6`). F3 (cover decode) and F9 (recomposition work) are still open. F8 is partly done: `MainActivity` uses the app-wide `LibraryConfig`, but `ReaderActivity` and `ReaderSettingsBottomSheet` still build their own. Since this plan was written the scanner became root-only (no `maxDepth(2)`), MuPDF and `lib/` were removed, and `ReaderActivity` (Readium) is the only reader. Where the text below mentions depth 2, `lib/`, the dormant `ReaderActivity` or `NosferatuDocumentActivity`, it is out of date.
+
 ## 1. Objective
 
 Remove the inefficiencies found in the library sync path, the EPUB parsing path, and the library UI, starting with a data bug that duplicates book rows. Keep the reading path, scan depth (`maxDepth(2)`), dot-folder and `Android` exclusions, and all diagnostic log tags unchanged. Do not change the database schema unless a real `Migration` is written (see Guardrails).

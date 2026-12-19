@@ -41,7 +41,6 @@ import com.nosferatu.launcher.NosferatuApp
 import com.nosferatu.launcher.data.EbookEntity
 import com.nosferatu.launcher.library.LibraryViewModel
 import com.nosferatu.launcher.library.LibraryViewModelFactory
-import java.io.File
 import com.nosferatu.launcher.ui.components.books.BooksFilterBar
 import com.nosferatu.launcher.ui.components.books.BooksScreenLibraryList
 import com.nosferatu.launcher.ui.components.common.BottomBar
@@ -55,7 +54,6 @@ import com.nosferatu.launcher.ui.LocalAppColors
 import com.nosferatu.launcher.ui.appColorsFor
 import com.nosferatu.launcher.ui.screens.settings.SettingsScreen
 
-private const val USE_READIUM_READER = true // false = MuPDF NosferatuDocumentActivity
 
 class MainActivity: AppCompatActivity() {
     private val _tag: String = "MainActivity"
@@ -233,37 +231,13 @@ class MainActivity: AppCompatActivity() {
     }
 
     private fun openBook(book: EbookEntity) {
-        // MuPDF DocumentActivity expects the document URI as intent data and an
-        // optional ReturnToLibraryActivity extra. Construct a file:// URI for the
-        // book path and pass the package-scoped ReturnToLibraryActivity flag so
-        // the DocumentActivity can return to the library when finished.
-        val fileUri = File(book.filePath).toUri()
-        Log.d(_tag, "Opening book: ${book.title}, fileUri: $fileUri")
-        if (USE_READIUM_READER) {
-            // Readium ReaderActivity. Set USE_READIUM_READER = false to return to MuPDF.
-            val readium = Intent(this, com.nosferatu.launcher.reader.ReaderActivity::class.java).apply {
-                putExtra("BOOK_PATH", book.filePath)
-                putExtra("BOOK_ID", book.id)
-                putExtra("BOOK_TITLE", book.title)
-                putExtra("LAST_LOCATION_JSON", book.lastLocationJson)
-            }
-            startActivity(readium)
-            return
-        }
-        val intent = Intent(this, com.nosferatu.launcher.reader.NosferatuDocumentActivity::class.java).apply {
-            data = fileUri
-            // Use the package-scoped key that DocumentActivity reads
-            putExtra("${packageName}.ReturnToLibraryActivity", 1)
-            // Pass the book ID for position saving
+        Log.d(_tag, "Opening book: ${book.title}, path: ${book.filePath}")
+        val intent = Intent(this, com.nosferatu.launcher.reader.ReaderActivity::class.java).apply {
+            putExtra("BOOK_PATH", book.filePath)
             putExtra("BOOK_ID", book.id)
-            addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            putExtra("BOOK_TITLE", book.title)
+            putExtra("LAST_LOCATION_JSON", book.lastLocationJson)
         }
         startActivity(intent)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
-        } else {
-            @Suppress("DEPRECATION")
-            overridePendingTransition(0, 0)
-        }
     }
 }
