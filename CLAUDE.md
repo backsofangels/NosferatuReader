@@ -58,6 +58,7 @@ app/src/main/java/com/nosferatu/launcher/
 app/src/main/res/            layout/activity_reader.xml, bottom_sheet_toc.xml, item_toc*.xml, reader_settings_popup.xml,
                              reader_status_bar.xml; values/ (colors, dimens, strings, themes, attrs); font/literata_regular.ttf
 app/src/main/assets/fonts/   literata_regular.ttf (also used by the CSS injector)
+app/src/main/assets/scripts/reader/  JS run inside the reader page (anchor-save.js, anchor-restore.js: keep the reading point on a font size change); loaded by ReaderActivity.readerScript()
 app/src/test/                JVM/Robolectric unit tests (see section 9)
 app/src/androidTest/         Instrumented UI and reader tests (not run in CI)
 docs/                        UI notes and reader optimization notes (.gitignore has a docs/*.md rule; check before adding new docs)

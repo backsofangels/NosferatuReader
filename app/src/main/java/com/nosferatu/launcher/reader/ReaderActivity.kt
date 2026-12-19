@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -96,6 +97,11 @@ import androidx.compose.foundation.layout.Column
 class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     private val _tag = "ReaderActivity"
     private val LOW_MEMORY_THRESHOLD_MB = 1500  // 1.5 GB threshold for lean mode
+    private val RELAYOUT_DELAY_MS = 400L  // wait before re-anchoring after a preference change
+    // JS run inside the reader page, kept in assets/scripts/reader/.
+    private fun readerScript(name: String) = assets.open("scripts/reader/$name").bufferedReader().use { it.readText() }
+    private val anchorSaveJs by lazy { readerScript("anchor-save.js") }
+    private val anchorRestoreJs by lazy { readerScript("anchor-restore.js") }
     // Internal exception used only for control-flow to indicate asset was used
     private class AssetUsedException : Exception()
     private var publication: Publication? = null
@@ -466,7 +472,20 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         )
 
         Log.d(_tag, "applyReaderPreferences: Font=${newPreferences.fontSize}, Bold=${libraryConfig.forceBold}, PublisherStyles=${newPreferences.publisherStyles}, LowMemory=$isLowMemoryDevice")
-        navigator?.submitPreferences(newPreferences)
+        if (navigator != null) {
+            // Readium restores the position from the progression of the old page start, so a size change
+            // moved the reader (back, or forward past text). Remember the first visible text before the
+            // change and scroll to the page that holds it after the relayout.
+            lifecycleScope.launch {
+                val anchored = navigator.evaluateJavascript(anchorSaveJs)?.contains("ok") == true
+                navigator.submitPreferences(newPreferences)
+                if (anchored) {
+                    // shortcut: fixed wait for the relayout, replace with a layout-done signal if Readium exposes one
+                    delay(RELAYOUT_DELAY_MS)
+                    navigator.evaluateJavascript(anchorRestoreJs)
+                }
+            }
+        }
         testNavigator?.submitPreferences(newPreferences)
         // 🎨 Re-inject CSS after applying preferences so theme/font changes take effect
         try {
