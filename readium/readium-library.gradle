@@ -1,0 +1,36 @@
+// Shared Android library setup for the vendored Readium modules.
+// Replaces upstream's buildSrc "readium.library-conventions" (no publishing, no ktlint, no dokka).
+// Applied from each module's build.gradle after its plugins block.
+
+apply plugin: 'org.jetbrains.kotlin.plugin.parcelize'
+
+android {
+    resourcePrefix 'readium_'
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 25
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+        coreLibraryDesugaringEnabled true
+    }
+
+    kotlinOptions {
+        jvmTarget = '1.8'
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+}
+
+kotlin {
+    explicitApi()
+}
+
+dependencies {
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
+}

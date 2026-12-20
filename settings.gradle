@@ -21,3 +21,15 @@ dependencyResolutionManagement {
 
 rootProject.name = "nosferatu-launcher"
 include ':app'
+
+// Readium toolkit 3.1.2, built from source (see readium/README.md)
+include ':readium-shared'
+project(':readium-shared').projectDir = file('readium/shared')
+include ':readium-streamer'
+project(':readium-streamer').projectDir = file('readium/streamer')
+include ':readium-navigator'
+project(':readium-navigator').projectDir = file('readium/navigator')
+include ':readium-adapter-pdfium-document'
+project(':readium-adapter-pdfium-document').projectDir = file('readium/adapters/pdfium/document')
+include ':readium-adapter-pdfium-navigator'
+project(':readium-adapter-pdfium-navigator').projectDir = file('readium/adapters/pdfium/navigator')
