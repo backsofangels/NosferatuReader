@@ -156,6 +156,8 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 - Instrumented tests (`app/src/androidTest`) need a device or emulator. Run them only when asked.
 - Release builds are unsigned locally. CI signs them.
 - `app/build.gradle` declares `proguard-rules.pro` for release, but that file does not exist. `minifyEnabled` is false, so the build still passes today. Add the file before enabling minification.
+- After `adb install` the app runs in `interpret-only` (JIT, no AOT) on Android 7. Timings taken then are about 2x slower for the reader open. Before measuring performance run `adb shell cmd package compile -m speed -f com.nosferatu.launcher`.
+- `app/build.gradle` has a `perf` build type (R8 on, debug-signed, `debuggable` still true) for local measurements only: `.\gradlew.bat :app:assemblePerf`.
 - `gradle.properties` sets `org.gradle.caching=true` and `parallel=true`. Use `--no-build-cache` if you suspect a stale cached result.
 
 ## 9. Tests
