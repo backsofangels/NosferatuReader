@@ -145,7 +145,7 @@ fun <T> SelectionSubMenu(
             IconButton(onClick = onBack, modifier = Modifier.size(dimensionResource(id = R.dimen.touch_target_min))) {
                 Icon(painter = painterResource(id = R.drawable.ic_arrow_back), contentDescription = stringResource(id = R.string.cd_back), tint = contentColor)
             }
-            Text(text = title.uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = contentColor)
+            Text(text = title.uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = contentColor)
         }
         HorizontalDivider(thickness = dimensionResource(id = com.nosferatu.launcher.R.dimen.divider_1), color = contentColor.copy(alpha = 0.2f))
 
@@ -187,7 +187,7 @@ fun BooleanSubMenu(
             IconButton(onClick = onBack) {
                 Icon(painter = painterResource(id = R.drawable.ic_arrow_back), contentDescription = stringResource(id = R.string.cd_back), tint = contentColor)
             }
-            Text(text = title.uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = contentColor)
+            Text(text = title.uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = contentColor)
         }
         HorizontalDivider(thickness = dimensionResource(id = R.dimen.divider_1), color = contentColor.copy(alpha = 0.2f))
 
@@ -221,7 +221,7 @@ fun CategorySubMenu(
             IconButton(onClick = onBack) {
                 Icon(painter = painterResource(id = R.drawable.ic_arrow_back), contentDescription = stringResource(id = R.string.cd_back), tint = contentColor)
             }
-            Text(text = title.uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = contentColor)
+            Text(text = title.uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = contentColor)
         }
         HorizontalDivider(thickness = dimensionResource(id = R.dimen.divider_1), color = contentColor.copy(alpha = 0.2f))
 
@@ -263,7 +263,7 @@ private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color)
                     .padding(dimensionResource(id = R.dimen.spacing_16)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = stringResource(id = R.string.settings_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = contentColor)
+                Text(text = stringResource(id = R.string.settings_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = contentColor)
             }
         }
 

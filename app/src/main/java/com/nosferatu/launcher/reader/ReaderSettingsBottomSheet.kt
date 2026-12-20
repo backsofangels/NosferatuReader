@@ -41,7 +41,7 @@ class ReaderSettingsBottomSheet : BottomSheetDialogFragment() {
         try { compose.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) } catch (_: Exception) {}
 
         compose.setContent {
-            val act = activity as? ReaderActivity
+            val act = activity as? ReaderHost
             val ctx = requireContext()
             val libraryConfig = act?.provideLibraryConfig() ?: LibraryConfig(ctx)
             val readerConfig = act?.provideReaderConfig() ?: ReaderConfig(ctx)
@@ -76,7 +76,7 @@ class ReaderSettingsBottomSheet : BottomSheetDialogFragment() {
                     ) {
                         ReaderTextSettings(
                             libraryConfig = libraryConfig,
-                            onPreferenceChanged = { (activity as? ReaderActivity)?.applyReaderPreferences() }
+                            onPreferenceChanged = { (activity as? ReaderHost)?.applyReaderPreferences() }
                         )
                         val whiteLabel = stringResource(id = R.string.color_white)
                         val creamLabel = stringResource(id = R.string.color_cream)
@@ -84,17 +84,17 @@ class ReaderSettingsBottomSheet : BottomSheetDialogFragment() {
 
                         SingleChoiceOptionRow(label = whiteLabel, selected = (selectionBgMode == 0), onClick = {
                             readerConfig.updateReadingBackgroundMode(0f)
-                            (activity as? ReaderActivity)?.applyReaderPreferences()
+                            (activity as? ReaderHost)?.applyReaderPreferences()
                             dismiss()
                         })
                         SingleChoiceOptionRow(label = creamLabel, selected = (selectionBgMode == 1), onClick = {
                             readerConfig.updateReadingBackgroundMode(1f)
-                            (activity as? ReaderActivity)?.applyReaderPreferences()
+                            (activity as? ReaderHost)?.applyReaderPreferences()
                             dismiss()
                         })
                         SingleChoiceOptionRow(label = blackLabel, selected = (selectionBgMode == 2), onClick = {
                             readerConfig.updateReadingBackgroundMode(2f)
-                            (activity as? ReaderActivity)?.applyReaderPreferences()
+                            (activity as? ReaderHost)?.applyReaderPreferences()
                             dismiss()
                         })
                     }

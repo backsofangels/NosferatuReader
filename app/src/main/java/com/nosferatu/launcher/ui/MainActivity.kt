@@ -28,7 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -41,7 +40,6 @@ import com.nosferatu.launcher.NosferatuApp
 import com.nosferatu.launcher.data.EbookEntity
 import com.nosferatu.launcher.library.LibraryViewModel
 import com.nosferatu.launcher.library.LibraryViewModelFactory
-import java.io.File
 import com.nosferatu.launcher.ui.components.books.BooksFilterBar
 import com.nosferatu.launcher.ui.components.books.BooksScreenLibraryList
 import com.nosferatu.launcher.ui.components.common.BottomBar
@@ -54,6 +52,7 @@ import com.nosferatu.launcher.ui.AppColors
 import com.nosferatu.launcher.ui.LocalAppColors
 import com.nosferatu.launcher.ui.appColorsFor
 import com.nosferatu.launcher.ui.screens.settings.SettingsScreen
+
 
 class MainActivity: AppCompatActivity() {
     private val _tag: String = "MainActivity"
@@ -70,15 +69,12 @@ class MainActivity: AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         hideSystemUI()
-
+        // Before setContent: the first composition already knows the permission, so the library shows without a second pass.
+        checkAndRequestPermissions()
 
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-            val libraryConfig = remember { LibraryConfig(this@MainActivity) }
-
-            LaunchedEffect(Unit) {
-                checkAndRequestPermissions()
-            }
+            val libraryConfig = (application as NosferatuApp).libraryConfig
 
             val appColors = appColorsFor(libraryConfig.backgroundMode)
             val isDark = libraryConfig.backgroundMode.toInt() == 2
@@ -231,26 +227,15 @@ class MainActivity: AppCompatActivity() {
     }
 
     private fun openBook(book: EbookEntity) {
-        // MuPDF DocumentActivity expects the document URI as intent data and an
-        // optional ReturnToLibraryActivity extra. Construct a file:// URI for the
-        // book path and pass the package-scoped ReturnToLibraryActivity flag so
-        // the DocumentActivity can return to the library when finished.
-        val fileUri = File(book.filePath).toUri()
-        Log.d(_tag, "Opening book: ${book.title}, fileUri: $fileUri")
-        val intent = Intent(this, com.nosferatu.launcher.reader.NosferatuDocumentActivity::class.java).apply {
-            data = fileUri
-            // Use the package-scoped key that DocumentActivity reads
-            putExtra("${packageName}.ReturnToLibraryActivity", 1)
-            // Pass the book ID for position saving
+        Log.d(_tag, "Opening book: ${book.title}, path: ${book.filePath}")
+        // Native engine by default. Use reader.ReaderActivity (Readium) here to go back to the WebView reader.
+        val intent = Intent(this, com.nosferatu.launcher.reader.NativeReaderActivity::class.java).apply {
+            putExtra("BOOK_PATH", book.filePath)
             putExtra("BOOK_ID", book.id)
-            addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            putExtra("BOOK_TITLE", book.title)
+            putExtra("BOOK_AUTHOR", book.author)
+            putExtra("LAST_LOCATION_JSON", book.lastLocationJson)
         }
         startActivity(intent)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
-        } else {
-            @Suppress("DEPRECATION")
-            overridePendingTransition(0, 0)
-        }
     }
 }

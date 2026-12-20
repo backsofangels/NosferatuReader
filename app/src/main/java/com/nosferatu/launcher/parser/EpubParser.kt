@@ -53,7 +53,8 @@ class EpubParser : ParserStrategy {
                 RawMetadata(
                     title = opfMetadata.title ?: file.nameWithoutExtension,
                     author = opfMetadata.author,
-                    coverData = coverBytes
+                    coverData = coverBytes,
+                    toc = TocParser().parseOpened(zip, file)
                 )
             }
         } catch (e: Exception) {

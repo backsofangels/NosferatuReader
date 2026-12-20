@@ -17,7 +17,10 @@
 
 package com.nosferatu.launcher
 
+import android.app.Activity
 import android.app.Application
+import android.os.Bundle
+import android.os.Looper
 import android.webkit.WebView
 import com.nosferatu.launcher.data.EbookFormat
 import com.nosferatu.launcher.data.database.AppDatabase
@@ -30,7 +33,7 @@ import org.readium.r2.navigator.BuildConfig
 
 class NosferatuApp : Application() {
     private val database by lazy { AppDatabase.getDatabase(this) }
-    private val libraryConfig by lazy { LibraryConfig(this) }
+    val libraryConfig by lazy { LibraryConfig(this) }
     private val coverManager by lazy { CoverManager(this) }
 
     // Strategies configuration
@@ -57,6 +60,23 @@ class NosferatuApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        WebView.setWebContentsDebuggingEnabled(true)
+        // Touching WebView loads Chromium (~300 ms on the Nexus 7): do it once the first activity has drawn, not on the launch path.
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityResumed(activity: Activity) {
+                unregisterActivityLifecycleCallbacks(this)
+                activity.window.decorView.post {
+                    Looper.myQueue().addIdleHandler {
+                        WebView.setWebContentsDebuggingEnabled(true)
+                        false
+                    }
+                }
+            }
+            override fun onActivityCreated(a: Activity, b: Bundle?) {}
+            override fun onActivityStarted(a: Activity) {}
+            override fun onActivityPaused(a: Activity) {}
+            override fun onActivityStopped(a: Activity) {}
+            override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {}
+            override fun onActivityDestroyed(a: Activity) {}
+        })
     }
 }

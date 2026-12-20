@@ -68,7 +68,7 @@ fun SliderRow(
         Text(
             text = label.uppercase(),
             style = MaterialTheme.typography.labelMedium.copy(
-                fontWeight = FontWeight.Black,
+                fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
             ),
             color = LocalAppColors.current.onBg.copy(alpha = 0.6f)
@@ -154,7 +154,7 @@ fun ControlTextButton(
         Text(
             text = symbol,
             fontSize = 24.sp, // Increased font size from 20.sp to 24.sp
-            fontWeight = FontWeight.Light,
+            fontWeight = FontWeight.Normal,
             color = LocalAppColors.current.onBg
         )
     }

@@ -32,7 +32,11 @@ class CoverManager(context: Context) {
 
         return try {
             Log.d(_tag, "Decoding and saving cover for book $bookName")
-            val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size) ?: run {
+            // Subsample on decode: the cover is scaled to 600px anyway. Decoder rounds down to a power of 2, so the result stays >= 600px on the short side.
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
+            val sample = (minOf(bounds.outWidth, bounds.outHeight) / 600).coerceAtLeast(1)
+            val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: run {
                 Log.e(_tag, "Failed to decode cover bitmap for book $bookName")
                 return null
             }
@@ -43,6 +47,8 @@ class CoverManager(context: Context) {
             FileOutputStream(outputFile).use { out ->
                 scaledBitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
             }
+            if (scaledBitmap !== bitmap) bitmap.recycle()
+            scaledBitmap.recycle()
 
             Log.d(_tag, "Cover saved successfully for book $bookName at ${outputFile.absolutePath}")
             outputFile.absolutePath

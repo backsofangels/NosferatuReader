@@ -4,15 +4,17 @@ A minimalist and high-contrast e-reader specifically designed for **Nosferatu OS
 
 ## Purpose
 
-NosferatuReader evolves from a simple invisible bridge into a complete native reading experience. Built with a brutalist and functional philosophy, it is optimized for tablet devices and designed to eliminate every distraction between the reader and the text.
+NosferatuReader evolves from a simple invisible bridge into a complete native reading experience. Built with a brutalist and functional philosophy, it is optimized for tablet devices, including low-spec ones (tested on a 1 GB Nexus 7), and designed to eliminate every distraction between the reader and the text.
 
 ## Features
 
-* **Native Reading Engine**: Powered by the Readium toolkit, ensuring full support for the EPUB standard.
-* **Brutalist Interface**: UI written entirely in Jetpack Compose, featuring high-contrast (Black/White) design for maximum legibility.
-* **Library Management**: Automatic local file synchronization with metadata extraction (Title, Author, Covers).
-* **Immersive Experience**: Full-screen reading mode with minimal progress indicators and on-demand typographic controls.
-* **Persistence**: Automatically saves the last reading position and user preferences (font size) using Room and SharedPreferences.
+* **Native Reading Engine**: Powered by the Readium toolkit, with full support for the EPUB standard. Devices under 1.5 GB of RAM get a lean rendering mode, and the parsed publication manifest is cached so books reopen faster.
+* **Brutalist Interface**: Library, home and settings written in Jetpack Compose, with a high-contrast (Black/White) design for maximum legibility. Three background modes: default, cream, dark.
+* **Library Management**: Local file synchronization with metadata extraction (Title, Author, Covers, Table of Contents). Only the files directly in the chosen folder are scanned, no subfolders.
+* **Immersive Experience**: Full-screen reading mode with minimal progress indicators, on-demand typographic controls, table of contents and bookmarks.
+* **Persistence**: Automatically saves the last reading position and user preferences (font size, font, background) using Room and SharedPreferences.
+
+Only EPUB is supported today. PDF and CBZ are not discovered or opened.
 
 ## Requirements
 
@@ -21,12 +23,15 @@ NosferatuReader evolves from a simple invisible bridge into a complete native re
 * **Target Environment**: Nosferatu OS (or any AOSP-based system).
 
 ## Project Structure
-The project is organized into the following main packages:
+Single Gradle module (`:app`), organized into the following main packages:
 * ``data``: Handles database entities and DAOs.
-* ``library``: Scans the file system, manages covers, and handles configurations.
-* ``parser``: Metadata extraction strategies for EPUB files.
-* ``reader``: Implementation of the Readium-based reading activity.
-* ``ui``: Compose components for the Home and Library screens.
+* ``library``: Scans the root folder, manages covers, and handles configurations.
+* ``parser``: Metadata and table-of-contents extraction for EPUB files.
+* ``repository``: Synchronizes the file system with the database.
+* ``reader``: The Readium-based reading activity, bookmarks and the manifest cache.
+* ``ui``: Compose components for the Home, Library and Settings screens.
+
+See [CLAUDE.md](CLAUDE.md) for architecture, conventions and known issues.
 
 ## Build Instructions
 
@@ -41,6 +46,9 @@ This project uses the standard Gradle build system. You can build the APK using 
 
 # Build release APK
 ./gradlew assembleRelease
+
+# Run unit tests
+./gradlew test
 ```
 
  ##License

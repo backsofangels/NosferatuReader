@@ -1,11 +1,14 @@
 package com.nosferatu.launcher.data
 
+import com.nosferatu.launcher.parser.TocItem
+
 data class Ebook(
     val title: String,
     val author: String?,
     val filePath: String,
     val format: EbookFormat,
-    val coverImage: CoverImage? = null
+    val coverImage: CoverImage? = null,
+    val toc: List<TocItem> = emptyList()
 ) {
     fun toEntity(lastModified: Long, coverPath: String?): EbookEntity {
         return EbookEntity(

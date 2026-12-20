@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.background
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,8 +58,21 @@ fun BooksScreenBookItem(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(LocalAppColors.current.accent)
-                )
+                        .background(LocalAppColors.current.surface)
+                        .border(dimensionResource(id = com.nosferatu.launcher.R.dimen.divider_thin), LocalAppColors.current.onBg.copy(alpha = 0.4f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = book.title,
+                        modifier = Modifier.padding(dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_xs)),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                        color = LocalAppColors.current.onBg
+                    )
+                }
             }
         }
 
@@ -69,7 +83,7 @@ fun BooksScreenBookItem(
         ) {
             Text(
                 text = book.title,
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                 color = LocalAppColors.current.onBg,
                 fontSize = 15.sp,
                 maxLines = 1,
@@ -100,11 +114,11 @@ fun BooksScreenBookItem(
             val isReading = !isNew
             Text(
                 text = if (isNew) stringResource(id = com.nosferatu.launcher.R.string.status_unread) else stringResource(id = com.nosferatu.launcher.R.string.status_reading),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
                 color = if (isReading) LocalAppColors.current.accent else LocalAppColors.current.onBg
             )
-            Text(text = book.format, fontSize = 11.sp, color = LocalAppColors.current.onBgFaint)
+            Text(text = book.format, fontSize = 12.sp, color = LocalAppColors.current.onBgFaint)
         }
     }
 }

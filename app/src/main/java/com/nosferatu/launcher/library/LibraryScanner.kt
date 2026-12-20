@@ -13,13 +13,10 @@ class LibraryScanner(private val parser: BookParser) {
         val formats = parser.supportedFormats.map { it.name.lowercase() }.toSet()
         Log.d(_tag, "Supported formats: $formats")
 
-        val files = directory.walkTopDown()
-            .onEnter { folder ->
-                !folder.name.startsWith(".") && folder.name != "Android"
-            }
-            .maxDepth(2)
-            .filter { it.isFile && it.extension.lowercase() in formats }
-            .toList()
+        // Stile Kobo: solo i file direttamente nella root scelta, niente sottocartelle.
+        val files = directory.listFiles { f -> f.isFile && f.extension.lowercase() in formats }
+            ?.sortedBy { it.name }
+            ?: emptyList()
         
         Log.d(_tag, "Found ${files.size} supported files in ${directory.absolutePath}")
         return files
