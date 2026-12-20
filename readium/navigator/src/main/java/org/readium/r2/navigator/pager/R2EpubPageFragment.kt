@@ -239,10 +239,12 @@ internal class R2EpubPageFragment : Fragment() {
             false
         }
 
-        resourceUrl?.let {
-            isLoading = true
-            _isLoaded.value = false
-            webView.loadUrl(it.toString())
+        _isLoaded.value = false
+        if (canLoadNow()) {
+            startLoading()
+        } else {
+            // Fallback: never leave a neighbour blank if the current page stalls.
+            webView.postDelayed({ startLoading() }, NEIGHBOUR_LOAD_TIMEOUT_MS)
         }
 
         setupPadding()
@@ -254,6 +256,31 @@ internal class R2EpubPageFragment : Fragment() {
         }
 
         return containerView
+    }
+
+    private var loadStarted = false
+
+    /**
+     * Neighbour pages wait for the current page to be loaded before starting their own load:
+     * on low-end devices all the web views share a single renderer thread, so loading the three
+     * pages together delays the first paint of the page the user is waiting for.
+     */
+    private fun canLoadNow(): Boolean {
+        val current = (navigator?.resourcePager?.adapter as? R2PagerAdapter)
+            ?.getCurrentFragment() as? R2EpubPageFragment
+            ?: return true
+        return current === this || current.isLoaded.value
+    }
+
+    /** Starts loading the resource. Idempotent. */
+    internal fun startLoading() {
+        val webView = webView ?: return
+        if (loadStarted || _binding == null) return
+        val url = resourceUrl ?: return
+        loadStarted = true
+        isLoading = true
+        _isLoaded.value = false
+        webView.loadUrl(url.toString())
     }
 
     private var isPageFinished = false
@@ -394,6 +421,12 @@ internal class R2EpubPageFragment : Fragment() {
         isLoading = false
         _isLoaded.value = true
 
+        if (isCurrentResource) {
+            val adapter = navigator?.resourcePager?.adapter as? R2PagerAdapter
+            (adapter?.getPreviousFragment() as? R2EpubPageFragment)?.startLoading()
+            (adapter?.getNextFragment() as? R2EpubPageFragment)?.startLoading()
+        }
+
         if (view == null) return
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -488,6 +521,7 @@ internal class R2EpubPageFragment : Fragment() {
 
     companion object {
         private const val textZoomBundleKey = "org.readium.textZoom"
+        private const val NEIGHBOUR_LOAD_TIMEOUT_MS = 4000L
 
         fun newInstance(
             url: AbsoluteUrl,

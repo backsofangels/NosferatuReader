@@ -31,7 +31,7 @@ Upstream builds with a `buildSrc` convention plugin and Kotlin DSL. Here each mo
 
 Keep this list up to date so the next upgrade can be re-applied.
 
-- None yet.
+- `navigator/.../pager/R2EpubPageFragment.kt` and `R2PagerAdapter.kt`: the previous and next reflowable pages start their `loadUrl` only after the current page is visible (`canLoadNow`, `startLoading`, 4 s fallback). On a single-renderer WebView (Android 7, Nexus 7) the current page became visible in ~0.8 s instead of ~1.6-2.1 s (3 opens each, Frankenstein, AOT compiled). Re-apply on upgrade.
 
 ## Upgrading
 

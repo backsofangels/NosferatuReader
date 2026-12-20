@@ -65,6 +65,8 @@ internal class R2PagerAdapter internal constructor(
             currentFragment = `object` as Fragment
             nextFragment = mFragments.get(getItemId(position + 1))
             previousFragment = mFragments.get(getItemId(position - 1))
+            // A page that was waiting as a neighbour must load now that it became the current one.
+            (currentFragment as? R2EpubPageFragment)?.startLoading()
         }
         super.setPrimaryItem(container, position, `object`)
     }
