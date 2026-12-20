@@ -32,6 +32,7 @@ Upstream builds with a `buildSrc` convention plugin and Kotlin DSL. Here each mo
 Keep this list up to date so the next upgrade can be re-applied.
 
 - `navigator/.../pager/R2EpubPageFragment.kt` and `R2PagerAdapter.kt`: the previous and next reflowable pages start their `loadUrl` only after the current page is visible (`canLoadNow`, `startLoading`, 4 s fallback). On a single-renderer WebView (Android 7, Nexus 7) the current page became visible in ~0.8 s instead of ~1.6-2.1 s (3 opens each, Frankenstein, AOT compiled). Re-apply on upgrade.
+- `navigator/.../epub/css/ReadiumCss.kt`: `injectHtml` no longer parses the chapter with Jsoup; `injectLang` finds the `<html>` and `<body>` tags with a regex (Jsoup cost ~100 ms on its first use, on the critical path of the first page). Nexus 7: first page visible ~70 ms faster on Frankenstein, ~170 ms on Lovecraft (medians of 3-4 opens).
 
 ## Upgrading
 
