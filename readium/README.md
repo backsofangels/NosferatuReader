@@ -1,0 +1,38 @@
+# Readium (vendored)
+
+Source of the Readium Kotlin toolkit, built as part of this project instead of being pulled from Maven.
+
+- Upstream: https://github.com/readium/kotlin-toolkit
+- Version: tag `3.1.2` (commit `71074ea0c424eabbc39a93b48a4cefe366f7741b`)
+- License: BSD-3-Clause, see [LICENSE](LICENSE). Keep it, and keep the per-file copyright headers, in every source and binary distribution.
+
+## What is here
+
+| Folder | Gradle module | Upstream path |
+|---|---|---|
+| `shared/` | `:readium-shared` | `readium/shared` |
+| `streamer/` | `:readium-streamer` | `readium/streamer` (EPUB, PDF and CBZ parsers) |
+| `navigator/` | `:readium-navigator` | `readium/navigator` (EPUB, PDF and CBZ/image navigators) |
+| `adapters/pdfium/document/` | `:readium-adapter-pdfium-document` | `readium/adapters/pdfium/document` |
+| `adapters/pdfium/navigator/` | `:readium-adapter-pdfium-navigator` | `readium/adapters/pdfium/navigator` |
+
+CBZ has no adapter of its own: it lives in `streamer` (`parser/image/ImageParser`) and `navigator` (`image/`).
+
+## What is not here
+
+`lcp` (needs the proprietary EDRLab liblcp), `adapters/pspdfkit` (commercial PSPDFKit), `adapters/exoplayer`, `navigators/*`, `opds`, `test-app`, `demos`, and all upstream tests (`src/test`, `src/androidTest`).
+Do not add `lcp` or `pspdfkit` without checking their licenses first.
+
+## Build glue (ours, not upstream)
+
+Upstream builds with a `buildSrc` convention plugin and Kotlin DSL. Here each module has a Groovy `build.gradle` that applies [readium-library.gradle](readium-library.gradle). Dependencies and versions match the upstream 3.1.2 POMs, so the runtime classpath is the same as with the Maven artifacts. The unused `media3` dependency of `navigator` was dropped.
+
+## Local modifications
+
+Keep this list up to date so the next upgrade can be re-applied.
+
+- `navigator/.../pager/R2EpubPageFragment.kt` and `R2PagerAdapter.kt`: the previous and next reflowable pages start their `loadUrl` only after the current page is visible (`canLoadNow`, `startLoading`, 4 s fallback). On a single-renderer WebView (Android 7, Nexus 7) the current page became visible in ~0.8 s instead of ~1.6-2.1 s (3 opens each, Frankenstein, AOT compiled). Re-apply on upgrade.
+
+## Upgrading
+
+Copy the same folders from the new upstream tag, re-apply the local modifications above, and bump `ManifestCache.FORMAT` in the app.

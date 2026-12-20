@@ -93,10 +93,10 @@ dependencies {
     implementation libs.slf4j.android
 
     // Readium Stack
-    implementation libs.readium.shared
-    implementation libs.readium.streamer
-    implementation libs.readium.navigator
-    implementation libs.readium.adapter.pdfium
+    implementation project(':readium-shared')
+    implementation project(':readium-streamer')
+    implementation project(':readium-navigator')
+    implementation project(':readium-adapter-pdfium-navigator')
 
     // Database: Room
     implementation libs.androidx.room.runtime

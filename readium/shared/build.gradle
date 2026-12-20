@@ -1,0 +1,20 @@
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.serialization)
+}
+apply from: "$rootDir/readium/readium-library.gradle"
+
+android {
+    namespace 'org.readium.r2.shared'
+}
+
+dependencies {
+    implementation libs.rd.androidx.annotation
+    implementation libs.rd.timber
+    implementation libs.rd.kotlin.reflect
+    implementation libs.kotlinx.coroutines.android
+    implementation libs.rd.kotlinx.datetime
+    implementation libs.rd.kotlinx.serialization.json
+    implementation libs.rd.jsoup
+}

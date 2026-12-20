@@ -23,13 +23,13 @@ Work plan: `PLAN.md` (repo root) tracks the inefficiency fixes in progress. Task
 
 | Item | Value |
 |---|---|
-| Gradle modules | `:app` (application) |
+| Gradle modules | `:app` (application), plus `:readium-shared`, `:readium-streamer`, `:readium-navigator`, `:readium-adapter-pdfium-document`, `:readium-adapter-pdfium-navigator` (Readium 3.1.2 built from source in `readium/`, see `readium/README.md`) |
 | Language | Kotlin (2.1.0) |
 | UI | Jetpack Compose (BOM 2025.01.00, Material3) + XML views in the reader screens |
 | Persistence | Room 2.8.4 via KSP, plus SharedPreferences |
 | Concurrency | Kotlin coroutines 1.10.2, Flows |
 | EPUB metadata | epublib 3.1 + custom OPF/zip parsing (`EpubParser`, `OpfMetadata`, `TocParser`) |
-| EPUB reader | Readium Kotlin toolkit 3.1.2 (`readium-shared`, `-streamer`, `-navigator`, `-adapter-pdfium`) |
+| EPUB reader | Readium Kotlin toolkit 3.1.2, vendored in `readium/` (BSD-3-Clause, license kept in `readium/LICENSE`); local patches are listed in `readium/README.md` |
 | Images | Coil 2.7.0 |
 | AGP / Gradle | AGP 8.13.2, Gradle wrapper 8.14.4 |
 | compileSdk / targetSdk | 36 / 36 |
@@ -59,6 +59,7 @@ app/src/main/res/            layout/activity_reader.xml, bottom_sheet_toc.xml, i
                              reader_status_bar.xml; values/ (colors, dimens, strings, themes, attrs); font/literata_regular.ttf
 app/src/main/assets/fonts/   literata_regular.ttf (also used by the CSS injector)
 app/src/main/assets/scripts/reader/  JS run inside the reader page (anchor-save.js, anchor-restore.js: keep the reading point on a font size change); loaded by ReaderActivity.readerScript()
+readium/                     Vendored Readium 3.1.2 modules (shared, streamer, navigator, adapters/pdfium) with Groovy build glue; edit freely, log changes in readium/README.md
 app/src/test/                JVM/Robolectric unit tests (see section 9)
 app/src/androidTest/         Instrumented UI and reader tests (not run in CI)
 docs/                        UI notes and reader optimization notes (.gitignore has a docs/*.md rule; check before adding new docs)
