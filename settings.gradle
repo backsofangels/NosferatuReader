@@ -22,6 +22,9 @@ dependencyResolutionManagement {
 rootProject.name = "nosferatu-launcher"
 include ':app'
 
+// Native reading engine (StaticLayout on a Canvas, no WebView), see nosferatu-reading-engine/README.md
+include ':nosferatu-reading-engine'
+
 // Readium toolkit 3.1.2, built from source (see readium/README.md)
 include ':readium-shared'
 project(':readium-shared').projectDir = file('readium/shared')

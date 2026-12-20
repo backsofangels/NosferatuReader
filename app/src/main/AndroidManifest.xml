@@ -37,8 +37,8 @@
             android:theme="@style/Theme.NosferatuReader"
             android:exported="true" />
         <activity
-            android:name=".nativepoc.NativeReaderActivity"
-            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:name=".reader.NativeReaderActivity"
+            android:theme="@style/Theme.NosferatuReader"
             android:exported="true" />
     </application>
 </manifest>

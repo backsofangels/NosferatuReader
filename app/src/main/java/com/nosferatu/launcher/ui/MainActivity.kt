@@ -228,10 +228,12 @@ class MainActivity: AppCompatActivity() {
 
     private fun openBook(book: EbookEntity) {
         Log.d(_tag, "Opening book: ${book.title}, path: ${book.filePath}")
-        val intent = Intent(this, com.nosferatu.launcher.reader.ReaderActivity::class.java).apply {
+        // Native engine by default. Use reader.ReaderActivity (Readium) here to go back to the WebView reader.
+        val intent = Intent(this, com.nosferatu.launcher.reader.NativeReaderActivity::class.java).apply {
             putExtra("BOOK_PATH", book.filePath)
             putExtra("BOOK_ID", book.id)
             putExtra("BOOK_TITLE", book.title)
+            putExtra("BOOK_AUTHOR", book.author)
             putExtra("LAST_LOCATION_JSON", book.lastLocationJson)
         }
         startActivity(intent)

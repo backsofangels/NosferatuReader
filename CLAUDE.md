@@ -23,7 +23,7 @@ Work plan: `PLAN.md` (repo root) tracks the inefficiency fixes in progress. Task
 
 | Item | Value |
 |---|---|
-| Gradle modules | `:app` (application), plus `:readium-shared`, `:readium-streamer`, `:readium-navigator`, `:readium-adapter-pdfium-document`, `:readium-adapter-pdfium-navigator` (Readium 3.1.2 built from source in `readium/`, see `readium/README.md`) |
+| Gradle modules | `:app` (application), `:nosferatu-reading-engine` (native EPUB renderer, branch `feature/native`, see its README), plus `:readium-shared`, `:readium-streamer`, `:readium-navigator`, `:readium-adapter-pdfium-document`, `:readium-adapter-pdfium-navigator` (Readium 3.1.2 built from source in `readium/`, see `readium/README.md`) |
 | Language | Kotlin (2.1.0) |
 | UI | Jetpack Compose (BOM 2025.01.00, Material3) + XML views in the reader screens |
 | Persistence | Room 2.8.4 via KSP, plus SharedPreferences |
@@ -49,7 +49,8 @@ app/src/main/java/com/nosferatu/launcher/
                              ReaderConfig, LibraryFilterTab, FlowExtension
   parser/                    BookParser (strategy dispatch), ParserStrategy, EpubParser, TocParser, OpfMetadata
   repository/                LibraryRepository (filesystem <-> Room sync, TOC persistence, position updates)
-  reader/                    ReaderActivity (Readium host), ManifestCache,
+  reader/                    NativeReaderActivity (default reader, hosts the engine), ReaderHost (contract with the settings sheet), ReaderStatusBar,
+                             ReaderActivity (Readium host, fallback), ManifestCache,
                              BookmarkStore/Bookmark, EpubCacheManager, ReaderSettingsBottomSheet,
                              ThemeAwareCssInjector, TestNavigatorFragment, TestReaderInjector
   ui/                        MainActivity (Compose shell, permissions, openBook), AppColors, Navigation,
@@ -59,6 +60,7 @@ app/src/main/res/            layout/activity_reader.xml, bottom_sheet_toc.xml, i
                              reader_status_bar.xml; values/ (colors, dimens, strings, themes, attrs); font/literata_regular.ttf
 app/src/main/assets/fonts/   literata_regular.ttf (also used by the CSS injector)
 app/src/main/assets/scripts/reader/  JS run inside the reader page (anchor-save.js, anchor-restore.js: keep the reading point on a font size change); loaded by ReaderActivity.readerScript()
+nosferatu-reading-engine/     Native reader library (StaticLayout on a Canvas, no WebView): ReaderView, themes, tap zones, volume keys, font size. the default reader's engine, see its README
 readium/                     Vendored Readium 3.1.2 modules (shared, streamer, navigator, adapters/pdfium) with Groovy build glue; edit freely, log changes in readium/README.md
 app/src/test/                JVM/Robolectric unit tests (see section 9)
 app/src/androidTest/         Instrumented UI and reader tests (not run in CI)
@@ -93,8 +95,9 @@ LibraryViewModel.scanBooks()
 - `LibraryScanner.extractMetadata` catches parser exceptions and returns null. `EbookFormat.fromExtension` throws on unknown extensions, so any new caller must guard against that.
 
 ### Reader paths (important, and the docs disagree)
-- **Readium is the only reader.** MuPDF (the `:lib` module and `NosferatuDocumentActivity`) was removed; it is in git history before the removal commit if needed. `MainActivity.openBook()` launches `reader.ReaderActivity`.
-- `ReaderActivity` hosts an `EpubNavigatorFragment`. It persists the locator in `onStop()`, loads TOC from DB first with runtime fallback, and handles the TOC bottom sheet and CSS/font injection. Under 1.5 GB RAM it runs in lean mode (publisher styles off, no bold, no Literata). `openPublication` opens the original zip directly (the extracted-cache step was removed: `AssetRetriever` rejects directories). `ManifestCache` stores the parsed Readium manifest in `cacheDir/readium_manifests/`, keyed by path and invalidated by size/mtime. A hit skips the OPF/nav parse: `pub_open` ~2.0 s to ~0.7 s on the Nexus 7. Bump `ManifestCache.FORMAT` when upgrading Readium. Manifests with obfuscated fonts are not cached. Positions saved earlier by MuPDF are page numbers, not Readium locators, and may not restore correctly.
+- **Default reader: the native engine.** `MainActivity.openBook()` launches `reader.NativeReaderActivity`, which hosts `nosferatu-reading-engine` (`ReaderView`: one chapter of HTML laid out with `StaticLayout` on a Canvas, no WebView) inside the same `activity_reader.xml` (menu, seek bar, footer, bookmarks, TOC list). `EpubBook` reads the spine from the OPF and chapter sizes from the zip directory (progress = size-weighted). Positions are saved as Readium-compatible locators (href + progression + totalProgression) through `LibraryRepository.updateBookPosition` on an app-level scope (a viewModelScope write was cancelled by Back on the Nexus 7), so a book resumes across both readers. If the engine throws on open it starts `ReaderActivity` instead. The engine reads a CSS subset (italic/bold/align/indent/hidden by class, tag, id, `body#x .cls`), `#id` anchors (TOC fragments) and internal links/footnotes (Back returns to the link). Opening mid-chapter and the next chapter are fast: the host keeps a `ChapterIndex` per book in `cacheDir/nre_index_*` (safe to delete) and prefetches the next chapter. The `force_bold` and `font_choice` settings apply (Literata or system serif, no low-memory exception unlike Readium). Not in the engine yet: CSS margins/colors, tables, justification. Switch `openBook()` back to `ReaderActivity` for books that need those.
+- **Fallback reader: Readium.** MuPDF (the `:lib` module and `NosferatuDocumentActivity`) was removed; it is in git history before the removal commit if needed.
+- `ReaderActivity` (Readium fallback) hosts an `EpubNavigatorFragment`. It persists the locator in `onStop()`, loads TOC from DB first with runtime fallback, and handles the TOC bottom sheet and CSS/font injection. Under 1.5 GB RAM it runs in lean mode (publisher styles off, no bold, no Literata). `openPublication` opens the original zip directly (the extracted-cache step was removed: `AssetRetriever` rejects directories). `ManifestCache` stores the parsed Readium manifest in `cacheDir/readium_manifests/`, keyed by path and invalidated by size/mtime. A hit skips the OPF/nav parse: `pub_open` ~2.0 s to ~0.7 s on the Nexus 7. Bump `ManifestCache.FORMAT` when upgrading Readium. Manifests with obfuscated fonts are not cached. Positions saved earlier by MuPDF are page numbers, not Readium locators, and may not restore correctly.
 
 ### Persistence
 - Room database `nosferatu_library.db`, **version 5**, with `fallbackToDestructiveMigration(true)`. No `Migration` objects exist.
@@ -169,6 +172,7 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
   - `parser/`: `BookParserTest`, `RawMetadataTest`, `TocParserTest`
   - `repository/`: `LibraryRepositoryTest`, `LibraryRepositorySyncTest`
   - `android/util/Log.kt`: test shim for `android.util.Log`
+- `nosferatu-reading-engine/src/test`: `PageLogicTest`, `BookMathTest`, `HtmlCleanTest`, `CssTest`, `ChapterIndexTest` (40 JVM tests of pagination, tap zones, progress, href matching, HTML cleanup and the CSS subset). Run with `.\gradlew.bat :nosferatu-reading-engine:testDebugUnitTest`.
 - Test stack: JUnit 4, Mockito 4.11 (inline), mockito-kotlin, kotlinx-coroutines-test, Robolectric 4.10.3, Room testing helpers.
 - Mockito on Java 21 needs `-Dnet.bytebuddy.experimental=true`. It is already set in `app/build.gradle`.
 - Instrumented tests: `ReaderActivityTest`, `ReaderNavigatorSimulatedTest`, `LibraryInstrumentedTest`, `LibraryScreenTest`, `SettingsScreenTest`. They are not run in CI.
@@ -190,7 +194,7 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 Verified in the code or docs at session start:
 
 1. **Destructive DB migrations.** `fallbackToDestructiveMigration(true)` at version 5. Accepted during dev (see section 4). Revisit before any production release.
-2. **One reader.** Readium only (see section 4). MuPDF was removed for performance on low-spec devices.
+2. **Two readers.** Native engine by default, Readium as fallback (see section 4). MuPDF was removed for performance on low-spec devices.
 3. **Duplicate `LibraryConfig` instances.** Verified: `MainActivity` uses the app-wide `NosferatuApp.libraryConfig`, but `ReaderActivity` builds its own (`by lazy { LibraryConfig(this) }`) and `ReaderSettingsBottomSheet` builds more (fallback at line 46, another at line 122). Each has its own observable state, so a change in the reader is not seen by the app shell until recreation.
 4. **Format support is EPUB only.** PDF and CBZ are in `EbookFormat` but have no `ParserStrategy`. The scanner filters on `supportedFormats`, so they are skipped.
 5. **Storage permissions.** `MANAGE_EXTERNAL_STORAGE` plus legacy `READ/WRITE_EXTERNAL_STORAGE` with `maxSdkVersion`. This needs a clear permission UX.
@@ -201,7 +205,8 @@ Verified in the code or docs at session start:
 10. **Licensing is inconsistent.** `README.md` says Apache-2.0. The `NosferatuApp.kt` header and `LICENSE` text reference AGPL-3.0. Do not normalize license text without asking.
 11. **Build artifacts in repo root.** `build.log` and `mupdf-font-debug.log` are untracked logs and are gitignored. Do not treat them as sources.
 12. **Dead reader code.** `EpubCacheManager` is no longer used by `openPublication` (only orphan cleanup may touch it). `TestNavigatorFragment` and `TestReaderInjector` are test helpers. Remove what stays unused once the reader choice is settled.
-13. **Still open from the inefficiency review** (see `PLAN.md`): cover decode at full resolution (`CoverManager` still uses `decodeByteArray` without `inSampleSize`), Compose recomposition work in `MainActivity` (typography and color scheme rebuilt each recomposition), and reader saves that go through a full `LibraryViewModel` instead of the repository directly. Verify each against the code before changing it.
+13. **`ReaderActivity` can lose the reading position.** It saves through its own `LibraryViewModel`, whose scope Back cancels; the write may not land on a slow device. `NativeReaderActivity` avoids it with an app-level scope. Not fixed in `ReaderActivity`.
+14. **Still open from the inefficiency review** (see `PLAN.md`): cover decode at full resolution (`CoverManager` still uses `decodeByteArray` without `inSampleSize`), Compose recomposition work in `MainActivity` (typography and color scheme rebuilt each recomposition), and reader saves that go through a full `LibraryViewModel` instead of the repository directly. Verify each against the code before changing it.
 
 ## 12. Working rules for agents
 

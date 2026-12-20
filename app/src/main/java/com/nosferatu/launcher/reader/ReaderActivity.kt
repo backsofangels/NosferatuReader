@@ -84,7 +84,7 @@ import com.nosferatu.launcher.ui.components.common.SingleChoiceOptionRow
 import androidx.compose.foundation.layout.Column
 
 @OptIn(ExperimentalReadiumApi::class)
-class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
+class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener, ReaderHost {
     private val _tag = "ReaderActivity"
     private val LOW_MEMORY_THRESHOLD_MB = 1500  // 1.5 GB threshold for lean mode
     private val RELAYOUT_DELAY_MS = 400L  // wait before re-anchoring after a preference change
@@ -336,8 +336,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     // Expose configs to fragments so they can update the shared instances
-    fun provideLibraryConfig(): LibraryConfig = libraryConfig
-    fun provideReaderConfig(): ReaderConfig = readerConfig
+    override fun provideLibraryConfig(): LibraryConfig = libraryConfig
+    override fun provideReaderConfig(): ReaderConfig = readerConfig
 
     /**
      * 🔴 OPTIMIZATION: Rilevare se il device è low-memory (< 1.5 GB RAM)
@@ -376,7 +376,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         }
     }
 
-    fun applyReaderPreferences() {
+    override fun applyReaderPreferences() {
         val fragment = supportFragmentManager.findFragmentByTag("EpubNavigator")
         val navigator = fragment as? EpubNavigatorFragment
         val testNavigator = fragment as? TestNavigatorFragment

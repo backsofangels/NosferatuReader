@@ -93,6 +93,7 @@ dependencies {
     implementation libs.slf4j.android
 
     // Readium Stack
+    implementation project(':nosferatu-reading-engine')
     implementation project(':readium-shared')
     implementation project(':readium-streamer')
     implementation project(':readium-navigator')
