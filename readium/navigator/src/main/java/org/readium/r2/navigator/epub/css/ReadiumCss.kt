@@ -7,9 +7,6 @@
 package org.readium.r2.navigator.epub.css
 
 import android.net.Uri
-import org.jsoup.Jsoup
-import org.jsoup.nodes.Document
-import org.jsoup.nodes.Element
 import org.readium.r2.navigator.preferences.FontFamily
 import org.readium.r2.navigator.preferences.ReadingProgression
 import org.readium.r2.shared.ExperimentalReadiumApi
@@ -33,12 +30,11 @@ internal data class ReadiumCss(
     // FIXME: Replace existing attributes instead of adding new ones
     @Throws
     internal fun injectHtml(html: String): String {
-        val document = Jsoup.parse(html)
         val content = StringBuilder(html)
         injectStyles(content)
         injectCssProperties(content)
         injectDir(content)
-        injectLang(content, document)
+        injectLang(content, html)
         return content.toString()
     }
 
@@ -208,26 +204,24 @@ internal data class ReadiumCss(
      *
      * https://github.com/readium/readium-css/blob/develop/docs/CSS16-internationalization.md#language
      */
-    private fun injectLang(content: StringBuilder, document: Document) {
+    private fun injectLang(content: StringBuilder, html: String) {
         val language = layout.language?.code ?: return
 
-        fun Element.hasLang(): Boolean =
-            hasAttr("xml:lang") || hasAttr("lang")
-
-        fun Element.lang(): String? =
-            attr("xml:lang").takeIf { it.isNotEmpty() }
-                ?: attr("lang").takeIf { it.isNotEmpty() }
-
-        val html = document.selectFirst("html")
-        if (html?.hasLang() == true) {
+        // shortcut: the tags are found with a regex instead of a full HTML parse (Jsoup cost ~100 ms
+        // on its first use on a low-end device); a `>` inside an attribute value would cut the tag short.
+        val htmlTag = htmlTagRegex.find(html)?.value
+        if (htmlTag != null && htmlTag.langAttributes().isNotEmpty()) {
             return
         }
 
-        val body = document.body()
-        if (body.hasLang()) {
+        val bodyLang = bodyTagRegex.find(html)?.value?.langAttributes().orEmpty()
+        if (bodyLang.isNotEmpty()) {
+            // Same precedence as before: xml:lang, then lang, then the publication language.
+            val value = bodyLang.firstOrNull { it.first == "xml:lang" && it.second.isNotEmpty() }?.second
+                ?: bodyLang.firstOrNull { it.first == "lang" && it.second.isNotEmpty() }?.second
             content.insert(
                 content.indexForTagAttributes("html"),
-                " xml:lang=\"${body.lang() ?: language}\""
+                " xml:lang=\"${value ?: language}\""
             )
         } else {
             val injectable = " xml:lang=\"$language\""
@@ -235,6 +229,12 @@ internal data class ReadiumCss(
             content.insert(content.indexForTagAttributes("body"), injectable)
         }
     }
+
+    /** The (name, value) pairs of the `lang` and `xml:lang` attributes of an opening tag. */
+    private fun String.langAttributes(): List<Pair<String, String>> =
+        langAttrRegex.findAll(this).map { m ->
+            m.groupValues[1].lowercase() to (m.groups[2]?.value ?: m.groups[3]?.value ?: "")
+        }.toList()
 
     private fun CharSequence.indexForOpeningTag(tag: String): Int =
         (
@@ -255,6 +255,13 @@ internal data class ReadiumCss(
                 ?: throw IllegalArgumentException("No <$tag> opening tag found in this resource")
             ) + tag.length + 1
 }
+
+private val htmlTagRegex = Regex("""<html\b[^>]*>""", RegexOption.IGNORE_CASE)
+private val bodyTagRegex = Regex("""<body\b[^>]*>""", RegexOption.IGNORE_CASE)
+private val langAttrRegex = Regex(
+    """\s((?:xml:)?lang)\s*=\s*(?:"([^"]*)"|'([^']*)')""",
+    RegexOption.IGNORE_CASE
+)
 
 private val dirRegex = Regex(
     """(<(?:html|body)[^\>]*)\s+dir=[\"']\w*[\"']""",
