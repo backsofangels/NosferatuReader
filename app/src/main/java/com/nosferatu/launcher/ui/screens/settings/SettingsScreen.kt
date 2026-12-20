@@ -61,7 +61,7 @@ fun SettingsScreen(libraryConfig: LibraryConfig) {
                     onOpenSetting = { key ->
                         when (key) {
                             SettingKey.FONT_CHOICE, SettingKey.FONT_SIZE, SettingKey.BACKGROUND_COLOR,
-                            SettingKey.FORCE_BOLD, SettingKey.VOLUME_KEYS, SettingKey.INVERT_TOUCHES ->
+                            SettingKey.FORCE_BOLD, SettingKey.LINE_SPACING, SettingKey.MARGINS, SettingKey.PUBLISHER_STYLES, SettingKey.VOLUME_KEYS, SettingKey.INVERT_TOUCHES ->
                                 currentNav = SettingsNavigation.SubMenu(key, parentCategoryRes = nav.categoryRes)
                             else -> Log.d("Settings", "Azione per $key")
                         }
@@ -89,6 +89,24 @@ fun SettingsScreen(libraryConfig: LibraryConfig) {
                         onBack = { currentNav = if (nav.parentCategoryRes != null) SettingsNavigation.Category(nav.parentCategoryRes) else SettingsNavigation.Main },
                         onSelect = { libraryConfig.updateFontChoice(it.value) }
                     )
+                    SettingKey.LINE_SPACING -> SelectionSubMenu(
+                        title = stringResource(id = com.nosferatu.launcher.R.string.setting_line_spacing),
+                        currentValue = libraryConfig.lineSpacing,
+                        options = LineSpacingOption.entries.toTypedArray(),
+                        getLabelRes = { it.labelRes },
+                        getValue = { it.value },
+                        onBack = { currentNav = if (nav.parentCategoryRes != null) SettingsNavigation.Category(nav.parentCategoryRes) else SettingsNavigation.Main },
+                        onSelect = { libraryConfig.updateLineSpacing(it.value) }
+                    )
+                    SettingKey.MARGINS -> SelectionSubMenu(
+                        title = stringResource(id = com.nosferatu.launcher.R.string.setting_margins),
+                        currentValue = libraryConfig.sideMargin,
+                        options = MarginOption.entries.toTypedArray(),
+                        getLabelRes = { it.labelRes },
+                        getValue = { it.value },
+                        onBack = { currentNav = if (nav.parentCategoryRes != null) SettingsNavigation.Category(nav.parentCategoryRes) else SettingsNavigation.Main },
+                        onSelect = { libraryConfig.updateSideMargin(it.value) }
+                    )
                     SettingKey.BACKGROUND_COLOR -> SelectionSubMenu(
                         title = stringResource(id = com.nosferatu.launcher.R.string.setting_background_color),
                         currentValue = libraryConfig.backgroundMode,
@@ -103,6 +121,12 @@ fun SettingsScreen(libraryConfig: LibraryConfig) {
                         currentValue = libraryConfig.forceBold,
                         onBack = { currentNav = if (nav.parentCategoryRes != null) SettingsNavigation.Category(nav.parentCategoryRes) else SettingsNavigation.Main },
                         onSelect = { libraryConfig.updateForceBold(it) }
+                    )
+                    SettingKey.PUBLISHER_STYLES -> BooleanSubMenu(
+                        title = stringResource(id = com.nosferatu.launcher.R.string.setting_publisher_styles),
+                        currentValue = libraryConfig.publisherStyles,
+                        onBack = { currentNav = if (nav.parentCategoryRes != null) SettingsNavigation.Category(nav.parentCategoryRes) else SettingsNavigation.Main },
+                        onSelect = { libraryConfig.updatePublisherStyles(it) }
                     )
                     SettingKey.VOLUME_KEYS -> BooleanSubMenu(
                         title = stringResource(id = com.nosferatu.launcher.R.string.setting_volume_keys),

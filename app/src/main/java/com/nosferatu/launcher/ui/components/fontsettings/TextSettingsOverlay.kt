@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -19,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nosferatu.launcher.library.LibraryConfig
 import com.nosferatu.launcher.ui.LocalAppColors
+import com.nosferatu.launcher.ui.components.common.SingleChoiceOptionRow
 // ...existing imports kept; removed unused ones to clean warnings
 
 @Composable
@@ -31,8 +33,10 @@ fun ReaderTextSettings(
         modifier = Modifier
             .fillMaxWidth()
             .background(colors.bg)
-            .padding(24.dp)
+            .padding(top = 24.dp)
     ) {
+      // The sliders are inset; the rows below run edge to edge like the theme rows the sheet adds after them.
+      Column(modifier = Modifier.padding(horizontal = 24.dp)) {
         SliderRow(
             label = stringResource(id = R.string.dimension_label),
             currentValue = libraryConfig.fontSizeScale,
@@ -44,6 +48,39 @@ fun ReaderTextSettings(
                 onPreferenceChanged()
             }
         )
+        SliderRow(
+            label = stringResource(id = R.string.line_spacing_label),
+            currentValue = libraryConfig.lineSpacing,
+            minValue = 1.0f,
+            maxValue = 2.0f,
+            steps = 9,
+            onValueChange = {
+                libraryConfig.updateLineSpacing(it)
+                onPreferenceChanged()
+            }
+        )
+        SliderRow(
+            label = stringResource(id = R.string.margins_label),
+            currentValue = libraryConfig.sideMargin,
+            minValue = 0.02f,
+            maxValue = 0.18f,
+            steps = 7,
+            onValueChange = {
+                libraryConfig.updateSideMargin(it)
+                onPreferenceChanged()
+            }
+        )
+      }
+        // Quick switch for a book that looks off: the choice lives in Settings too, which lists everything.
+        SingleChoiceOptionRow(
+            label = stringResource(id = if (libraryConfig.publisherStyles) R.string.publisher_styles_on else R.string.publisher_styles_off),
+            selected = libraryConfig.publisherStyles,
+            onClick = {
+                libraryConfig.updatePublisherStyles(!libraryConfig.publisherStyles)
+                onPreferenceChanged()
+            }
+        )
+        HorizontalDivider(modifier = Modifier.padding(top = 8.dp), color = colors.onBg.copy(alpha = 0.12f))
     }
 }
 
@@ -81,9 +118,10 @@ fun SliderRow(
             verticalAlignment = Alignment.CenterVertically, // Allinea i centri di pulsanti e slider
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // `steps` counts the stops between the ends, so the slider has steps + 1 intervals: the buttons move by one.
             ControlTextButton(stringResource(id = R.string.symbol_minus)) {
                 if (currentValue > minValue) {
-                    val stepSize = (maxValue - minValue) / (if (steps > 0) steps else 10)
+                    val stepSize = (maxValue - minValue) / (if (steps > 0) steps + 1 else 10)
                     onValueChange((currentValue - stepSize).coerceAtLeast(minValue))
                 }
             }
@@ -132,7 +170,7 @@ fun SliderRow(
 
             ControlTextButton(stringResource(id = R.string.symbol_plus)) {
                 if (currentValue < maxValue) {
-                    val stepSize = (maxValue - minValue) / (if (steps > 0) steps else 10)
+                    val stepSize = (maxValue - minValue) / (if (steps > 0) steps + 1 else 10)
                     onValueChange((currentValue + stepSize).coerceAtMost(maxValue))
                 }
             }

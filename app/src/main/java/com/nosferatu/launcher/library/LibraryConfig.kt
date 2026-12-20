@@ -22,6 +22,9 @@ class LibraryConfig(private val context: Context) {
         private const val KEY_FONT_SIZE = "font_size_scale"
         private const val KEY_FONT_CHOICE = "font_choice"
         private const val KEY_FORCE_BOLD = "force_bold"
+        private const val KEY_LINE_SPACING = "line_spacing"
+        private const val KEY_SIDE_MARGIN = "side_margin"
+        private const val KEY_PUBLISHER_STYLES = "publisher_styles"
         private const val KEY_VOLUME_KEYS = "volume_keys"
         private const val KEY_INVERT_TOUCHES = "invert_touches"
         // Avoid accessing Android Environment at class initialization time so JVM unit tests
@@ -37,6 +40,8 @@ class LibraryConfig(private val context: Context) {
         // Smaller font = smaller rendering viewport = fewer tiles = less memory
         private const val DEFAULT_FONT_SIZE = 0.85f
         private const val DEFAULT_BACKGROUND_MODE = 0.0f // 0 = bianco, 1 = panna, 2 = nero
+        private const val DEFAULT_LINE_SPACING = 1.5f // multiplo dell'interlinea del font, 1.0..2.0
+        private const val DEFAULT_SIDE_MARGIN = 0.1f // margine sinistro e destro, frazione della larghezza, 0.02..0.18
     }
 
     var rootPath: String
@@ -75,6 +80,33 @@ class LibraryConfig(private val context: Context) {
         fontSizeScale = newValue
         prefs.edit().putFloat(KEY_FONT_SIZE, newValue).apply()
         Log.d(TAG, "Font size scale aggiornato e salvato: $newValue")
+    }
+
+    var lineSpacing by mutableFloatStateOf(prefs.getFloat(KEY_LINE_SPACING, DEFAULT_LINE_SPACING))
+        private set
+
+    fun updateLineSpacing(newValue: Float) {
+        lineSpacing = newValue
+        prefs.edit().putFloat(KEY_LINE_SPACING, newValue).apply()
+        Log.d(TAG, "Line spacing aggiornato e salvato: $newValue")
+    }
+
+    var sideMargin by mutableFloatStateOf(prefs.getFloat(KEY_SIDE_MARGIN, DEFAULT_SIDE_MARGIN))
+        private set
+
+    fun updateSideMargin(newValue: Float) {
+        sideMargin = newValue
+        prefs.edit().putFloat(KEY_SIDE_MARGIN, newValue).apply()
+        Log.d(TAG, "Side margin aggiornato e salvato: $newValue")
+    }
+
+    var publisherStyles by mutableStateOf(prefs.getBoolean(KEY_PUBLISHER_STYLES, true))
+        private set
+
+    fun updatePublisherStyles(newValue: Boolean) {
+        publisherStyles = newValue
+        prefs.edit().putBoolean(KEY_PUBLISHER_STYLES, newValue).apply()
+        Log.d(TAG, "Publisher styles aggiornato e salvato: $newValue")
     }
 
     var backgroundMode by mutableFloatStateOf(prefs.getFloat(KEY_BACKGROUND_MODE, DEFAULT_BACKGROUND_MODE))

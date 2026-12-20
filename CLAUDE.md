@@ -108,7 +108,7 @@ LibraryViewModel.scanBooks()
 
 ### Settings
 - `LibraryConfig` persists to SharedPreferences `library_prefs`. It exposes observable Compose state (`mutableFloatStateOf`, `mutableStateOf`).
-- Keys (`LibraryConfig.kt`): `root_path`, `background_mode` (default 0), `font_size_scale` (default 0.85), `font_choice`, `force_bold`, `volume_keys`, `invert_touches`. Line height and page margins are not persisted.
+- Keys (`LibraryConfig.kt`): `root_path`, `background_mode` (default 0), `font_size_scale` (default 0.85), `font_choice`, `force_bold`, `line_spacing` (default 1.5, range 1.0..2.0; presets in Settings, slider in the reader sheet; Readium applies it only with publisher styles off), `side_margin` (default 0.1 = 10% of the width per side, range 0.02..0.18; top and bottom are fixed), `publisher_styles` (default true; false makes the native reader ignore the book's CSS, which is faster; Readium gets it too, always off in lean mode), `volume_keys`, `invert_touches`.
 - `ReaderConfig.kt` exists in `library/`. Check it before adding reader-only settings so you do not duplicate keys.
 - Every new numeric setting uses `mutableFloatStateOf` so Compose observes it.
 

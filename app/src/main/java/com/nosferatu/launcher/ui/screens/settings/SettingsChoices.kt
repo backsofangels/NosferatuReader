@@ -11,6 +11,20 @@ enum class FontSizeOption(val labelRes: Int, val value: Float) {
     }
 }
 
+/** Preset of the line spacing slider in the reader; a custom value from the slider selects the nearest one. */
+enum class LineSpacingOption(val labelRes: Int, val value: Float) {
+    COMPACT(com.nosferatu.launcher.R.string.line_spacing_compact, 1.3f),
+    NORMAL(com.nosferatu.launcher.R.string.line_spacing_normal, 1.5f),
+    AIRY(com.nosferatu.launcher.R.string.line_spacing_airy, 1.8f);
+}
+
+/** Preset of the margins slider in the reader (fraction of the width, each side); a custom value selects the nearest. */
+enum class MarginOption(val labelRes: Int, val value: Float) {
+    NARROW(com.nosferatu.launcher.R.string.margins_narrow, 0.05f),
+    NORMAL(com.nosferatu.launcher.R.string.margins_normal, 0.10f),
+    WIDE(com.nosferatu.launcher.R.string.margins_wide, 0.15f);
+}
+
 enum class BackgroundColorOption(val labelRes: Int, val value: Float) {
     WHITE(com.nosferatu.launcher.R.string.color_white, 0.0f),
     CREAM(com.nosferatu.launcher.R.string.color_cream, 1.0f),

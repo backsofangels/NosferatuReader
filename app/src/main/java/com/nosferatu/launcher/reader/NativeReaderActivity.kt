@@ -184,6 +184,9 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
             volumeKeys = libraryConfig.volumeKeys,
             typeface = if (libraryConfig.fontChoice.toInt() == 1) literata else null,
             bold = libraryConfig.forceBold,
+            lineSpacing = libraryConfig.lineSpacing,
+            sideMargin = libraryConfig.sideMargin,
+            publisherStyles = libraryConfig.publisherStyles,
         )
     }
 

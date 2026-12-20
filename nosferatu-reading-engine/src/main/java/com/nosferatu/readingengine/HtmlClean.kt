@@ -28,21 +28,26 @@ internal object HtmlClean {
     private val BLOCKS = setOf("p", "div", "blockquote", "li", "h1", "h2", "h3", "h4", "h5", "h6")
     private val INDENTED = setOf("p", "div", "blockquote")
 
-    /** [resources] loads a file by path relative to the chapter (linked stylesheets). */
-    fun prepare(html: String, resources: ((String) -> ByteArray?)? = null): Prepared {
+    /**
+     * [resources] loads a file by path relative to the chapter (linked stylesheets). With [styles] false the book's CSS
+     * (stylesheets, classes and `style` attributes) is ignored, which skips reading and parsing it; ids still get markers.
+     */
+    fun prepare(html: String, styles: Boolean = true, resources: ((String) -> ByteArray?)? = null): Prepared {
         val css = StringBuilder()
-        val headStart = html.indexOf("<head", ignoreCase = true)
-        val headEnd = if (headStart >= 0) html.indexOf("</head>", headStart, ignoreCase = true) else -1
-        if (resources != null && headEnd >= 0) {
-            for (m in linkTag.findAll(html.substring(headStart, headEnd))) {
-                val tag = m.value
-                if (attr(tag, "rel")?.contains("stylesheet", ignoreCase = true) != true) continue
-                attr(tag, "href")?.let { resources(it) }?.let { css.append(it.toString(Charsets.UTF_8)).append('\n') }
+        if (styles) {
+            val headStart = html.indexOf("<head", ignoreCase = true)
+            val headEnd = if (headStart >= 0) html.indexOf("</head>", headStart, ignoreCase = true) else -1
+            if (resources != null && headEnd >= 0) {
+                for (m in linkTag.findAll(html.substring(headStart, headEnd))) {
+                    val tag = m.value
+                    if (attr(tag, "rel")?.contains("stylesheet", ignoreCase = true) != true) continue
+                    attr(tag, "href")?.let { resources(it) }?.let { css.append(it.toString(Charsets.UTF_8)).append('\n') }
+                }
             }
+            if (html.contains("<style", ignoreCase = true)) styleBlock.findAll(html).forEach { css.append(it.groupValues[1]).append('\n') }
         }
-        if (html.contains("<style", ignoreCase = true)) styleBlock.findAll(html).forEach { css.append(it.groupValues[1]).append('\n') }
         val rules = if (css.isEmpty()) Css.Index.EMPTY else Css.Index(Css.parse(css.toString()))
-        return rewrite(strip(html), rules)
+        return rewrite(strip(html), rules, styles)
     }
 
     private fun strip(html: String): String {
@@ -77,8 +82,8 @@ internal object HtmlClean {
         var indent = 0 // em spaces
     }
 
-    private fun rewrite(s: String, rules: Css.Index): Prepared {
-        if (rules.isEmpty && !s.contains("id=") && !s.contains("name=") && !s.contains("style=")) return markOnly(s)
+    private fun rewrite(s: String, rules: Css.Index, styles: Boolean): Prepared {
+        if (rules.isEmpty && !s.contains("id=") && !s.contains("name=") && (!styles || !s.contains("style="))) return markOnly(s)
         val out = StringBuilder(s.length + 256)
         val marks = ArrayList<Int>()
         var lastMark = 0
@@ -128,9 +133,9 @@ internal object HtmlClean {
             val markable = !selfClose && name in BLOCKS && stack.isEmpty() && out.length - lastMark >= MARK_GAP
             val tagAt = out.length
             fun mark() { if (markable) { out.append("<nrm").append(marks.size).append("/>"); marks.add(tagAt); lastMark = tagAt } }
-            val classes = attr(tag, "class")?.trim()?.split(whitespace)?.filter { it.isNotEmpty() } ?: emptyList()
+            val classes = if (!styles) emptyList() else attr(tag, "class")?.trim()?.split(whitespace)?.filter { it.isNotEmpty() } ?: emptyList()
             val id = attr(tag, "id") ?: if (name == "a") attr(tag, "name") else null
-            val inline = attr(tag, "style")?.let { Css.declarations(it) }
+            val inline = if (!styles) null else attr(tag, "style")?.let { Css.declarations(it) }
             if (classes.isEmpty() && id == null && inline == null && rules.isEmpty) {
                 out.append(tag)
                 mark()

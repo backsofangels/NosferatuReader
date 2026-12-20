@@ -272,9 +272,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener, Read
                         fontSize = libraryConfig.fontSizeScale.toDouble(),
                         // 🔴 OPTIMIZATION: Disable bold on low-memory (reduces glyph rendering complexity)
                         fontWeight = if (libraryConfig.forceBold && !isLowMemoryDevice) 2.0 else null,
+                        lineHeight = libraryConfig.lineSpacing.toDouble(), // Readium lo applica solo con publisherStyles = false
+                        pageMargins = (libraryConfig.sideMargin / 0.1f).toDouble(), // fattore: 1.0 = margine normale
                         columnCount = ColumnCount.ONE,
                         // 🔴 OPTIMIZATION: Disabilitare publisher styles su device low-end
-                        publisherStyles = !shouldDisablePublisherStyles,
+                        publisherStyles = libraryConfig.publisherStyles && !shouldDisablePublisherStyles,
                         theme = when (libraryConfig.backgroundMode.toInt()) {
                             1 -> Theme.SEPIA
                             2 -> Theme.DARK
@@ -391,9 +393,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener, Read
             fontSize = libraryConfig.fontSizeScale.toDouble(),
             // 🔴 OPTIMIZATION: Disable bold on low-memory (reduces rendering overhead)
             fontWeight = if (libraryConfig.forceBold && !isLowMemoryDevice) 2.0 else null,
+            lineHeight = libraryConfig.lineSpacing.toDouble(), // Readium lo applica solo con publisherStyles = false
+            pageMargins = (libraryConfig.sideMargin / 0.1f).toDouble(), // fattore: 1.0 = margine normale
             columnCount = ColumnCount.ONE,
             // 🔴 OPTIMIZATION: Non applicare publisher styles su low-memory
-            publisherStyles = !shouldDisablePublisherStyles,
+            publisherStyles = libraryConfig.publisherStyles && !shouldDisablePublisherStyles,
             theme = when (effectiveBgModeInt) {
                 1 -> Theme.SEPIA
                 2 -> Theme.DARK

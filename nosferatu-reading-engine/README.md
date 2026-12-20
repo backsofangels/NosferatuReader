@@ -45,6 +45,13 @@ spine item from a TOC or locator href, tolerant of relative paths and fragments.
 - Font and bold: `ReaderSettings.typeface` (the host passes Literata or null for the system serif) and `bold` (all text bold;
   with a regular-only font this is synthetic bold). Changing either relays out and keeps the reading point; the parsed
   text is reused.
+- Line spacing: `ReaderSettings.lineSpacing` (multiple of the font's line height, 1.5 by default). Changing it relays out and
+  keeps the reading point; chapters with images are parsed again, because the images are scaled to leave room for it.
+- Publisher styles: `ReaderSettings.publisherStyles` (true by default). Off, the cleaner ignores the book's stylesheets, classes and
+  `style` attributes (no CSS read or parsed, ids and anchors still work), so a chapter is plain text and opens faster. The parse
+  cache, the cleaned-HTML cache and each [ChapterIndex] remember the mode; an index from the other mode is not used for a window.
+- Side margin: `ReaderSettings.sideMargin` (fraction of the view width per side, 0.1 by default). Changing it relays out like
+  the font size; the drawing and link taps use the margin of the layout on screen, so a page never shifts before the new layout is ready.
 - Prefetch: once a chapter is fully laid out, the host calls `prefetch(html, resources, key)` for the next one, which is
   parsed in the background and kept (the last 3 chapters stay cached, keyed on the `String` instance the host passes).
   Chapters with images are skipped. Turning to the next chapter then costs only the layout.
@@ -61,7 +68,7 @@ spine item from a TOC or locator href, tolerant of relative paths and fragments.
 
 ## Not done yet
 
-Line height and margins, CSS margins and colors, tables, justified text (`StaticLayout` justifies only from API 26; the target device is API 25), an anchor index so a TOC jump to `#id`
+Top and bottom margins, CSS margins and colors, tables, justified text (`StaticLayout` justifies only from API 26; the target device is API 25), an anchor index so a TOC jump to `#id`
 opens fast.
 
 Dropped on purpose: selection and highlights, vertical text, fixed-layout EPUB (the app falls back to Readium).
@@ -71,8 +78,8 @@ Dropped on purpose: selection and highlights, vertical text, fixed-layout EPUB (
 - `Html.fromHtml` is an approximation: no tables, no float, no embedded fonts; the CSS is the subset above.
 - The CSS pass costs about 0.5 s on a 63 KB chapter (prepare +140 ms, parse +420 ms) on the background thread. The parsed text
   is reused across relayouts unless the chapter has images (those are scaled to the page).
-- Sizes come from dp and the view size, so it adapts to other tablets, but the proportions (side margin 9.75%
-  of the width, 18dp top and bottom, line spacing 1.49) were tuned on one 800x1280 screen only.
+- Sizes come from dp and the view size, so it adapts to other tablets, but the proportions (default side margin 10%
+  of the width, 18dp top and bottom, default line spacing 1.5) were tuned on one 800x1280 screen only.
 - Parse and layout cost grows with the chapter: ~140 ms parse and ~230 ms layout for 32 KB, ~370 ms and ~1.1 s for 204 KB,
   on the background thread. Opening a chapter at fraction 0 shows the first page before that finishes; opening in the
   middle does the same through a [ChapterIndex] (see Prefetch and Open in the middle above), but not for the first visit

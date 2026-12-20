@@ -81,7 +81,9 @@ class ReaderView @JvmOverloads constructor(
                 layout?.paint?.apply { color = value.theme.text; linkColor = value.theme.text }
                 invalidate()
             }
-            if (value.fontSizeScale != old.fontSizeScale || value.typeface !== old.typeface || value.bold != old.bold) startPass()
+            if (value.fontSizeScale != old.fontSizeScale || value.typeface !== old.typeface || value.bold != old.bold ||
+                value.lineSpacing != old.lineSpacing || value.sideMargin != old.sideMargin ||
+                value.publisherStyles != old.publisherStyles) startPass()
         }
 
     /**
@@ -116,18 +118,20 @@ class ReaderView @JvmOverloads constructor(
 
     // Shared with the background thread.
     @Volatile private var generation = 0
-    // The cache key includes the box the images were scaled to, which depends on the view size.
+    // The cache key includes the box the images were scaled to, which depends on the view size and the line spacing.
     private class Parsed(
-        val src: String, val textWidth: Int, val pageHeight: Int, val text: Spanned, val anchors: Map<String, Int>,
+        val src: String, val textWidth: Int, val pageHeight: Int, val spacing: Float, val styles: Boolean,
+        val text: Spanned, val anchors: Map<String, Int>,
     ) {
         // Only images are scaled to the box. A chapter without any can be laid out again at another size without a new
-        // parse; with images the width must match and the page must not be shorter (they would not fit it).
+        // parse; with images the width and spacing must match and the page must not be shorter (they would not fit it).
         private val sized = text.getSpans(0, text.length, ImageSpan::class.java).isNotEmpty()
-        fun fits(src: String, w: Int, h: Int) = this.src === src && (!sized || (textWidth == w && h >= pageHeight))
+        fun fits(src: String, w: Int, h: Int, spacing: Float, styles: Boolean) =
+            this.src === src && this.styles == styles && (!sized || (textWidth == w && h >= pageHeight && this.spacing == spacing))
     }
     // Background thread only: the last few chapters parsed whole (most recent last) and the last one cleaned.
     private val cache = ArrayList<Parsed>()
-    private class Prep(val src: String, val prepared: HtmlClean.Prepared)
+    private class Prep(val src: String, val styles: Boolean, val prepared: HtmlClean.Prepared)
     private var lastPrep: Prep? = null
 
     private val executor = ThreadPoolExecutor(
@@ -188,9 +192,13 @@ class ReaderView @JvmOverloads constructor(
     fun prefetch(html: String, resources: ResourceSource?, key: Int) {
         if (width <= 0 || height <= 0 || html.length > PREFETCH_MAX_CHARS) return
         if (html.contains("<img", ignoreCase = true) || html.contains("<svg", ignoreCase = true)) return
-        val textWidth = width - 2 * padX(width)
+        val textWidth = width - 2 * padX(width, settings.sideMargin)
         val pageHeight = height - 2 * padY()
-        executor.execute { if (cacheGet(html, textWidth, pageHeight) == null) parseWhole(html, resources, key, textWidth, pageHeight) }
+        val spacing = settings.lineSpacing
+        val styles = settings.publisherStyles
+        executor.execute {
+            if (cacheGet(html, textWidth, pageHeight, spacing, styles) == null) parseWhole(html, resources, key, textWidth, pageHeight, spacing, styles)
+        }
     }
 
     fun nextPage(): Boolean {
@@ -257,7 +265,7 @@ class ReaderView @JvmOverloads constructor(
         val top = l.getLineTop(pageStarts[page])
         val bottom = if (page + 1 < pageStarts.size) l.getLineTop(pageStarts[page + 1]) else l.height
         canvas.save()
-        canvas.translate(padX(width).toFloat(), (padY() - top).toFloat())
+        canvas.translate(sidePad(l).toFloat(), (padY() - top).toFloat()) // from the layout, which may predate a margin change
         canvas.clipRect(0, top, l.width, bottom)
         l.draw(canvas)
         canvas.restore()
@@ -292,7 +300,7 @@ class ReaderView @JvmOverloads constructor(
         val line = l.getLineForVertical(ly)
         val slop = dp(LINK_SLOP_DP.toFloat())
         for (dx in intArrayOf(0, -slop, slop)) {
-            val lx = x - padX(width) + dx
+            val lx = x - sidePad(l) + dx
             if (lx < l.getLineLeft(line) || lx > l.getLineRight(line)) continue
             val off = l.getOffsetForHorizontal(line, lx)
             val span = text.getSpans(off, off + 1, URLSpan::class.java)
@@ -312,8 +320,8 @@ class ReaderView @JvmOverloads constructor(
         listener?.onPageChanged(page, pageStarts.size)
     }
 
-    // Same proportions as the Readium page on a 800px wide tablet: 78px side margin, 24px top at density 1.33.
-    private fun padX(viewWidth: Int) = (viewWidth * 0.0975f).toInt()
+    private fun padX(viewWidth: Int, margin: Float) = (viewWidth * margin).toInt()
+    private fun sidePad(l: Layout) = (width - l.width) / 2
     private fun padY() = dp(18f)
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
@@ -324,7 +332,7 @@ class ReaderView @JvmOverloads constructor(
         if (w <= 0 || h <= 0) return
         val gen = ++generation
         val s = settings
-        val textWidth = w - 2 * padX(w)
+        val textWidth = w - 2 * padX(w, s.sideMargin)
         val pageHeight = h - 2 * padY()
         val sizePx = TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_DIP, 16f * s.fontSizeScale, resources.displayMetrics,
@@ -342,13 +350,13 @@ class ReaderView @JvmOverloads constructor(
 
     private fun runPass(p: Pass) {
         if (p.gen != generation) return // superseded, e.g. a font size slider dragged faster than we lay out
-        var whole = cacheGet(p.src, p.textWidth, p.pageHeight)
+        var whole = cacheGet(p.src, p.textWidth, p.pageHeight, p.s.lineSpacing, p.s.publisherStyles)
         if (whole == null && p.first && fastFirstPage && p.anchorId == null) {
             if (p.fraction == 0f) showHead(p)
-            else if (p.fraction < 1f && p.index != null) showWindow(p, p.index)
+            else if (p.fraction < 1f && p.index != null && p.index.styles == p.s.publisherStyles) showWindow(p, p.index)
         }
         if (p.gen != generation) return
-        if (whole == null) whole = parseWhole(p.src, p.imgs, p.key, p.textWidth, p.pageHeight)
+        if (whole == null) whole = parseWhole(p.src, p.imgs, p.key, p.textWidth, p.pageHeight, p.s.lineSpacing, p.s.publisherStyles)
         if (p.gen != generation) return
         val built = build(whole.text, whole.anchors, p.s, p.sizePx, p.textWidth, p.pageHeight, "full", 0, whole.text.length, false, false, -1)
         post { if (p.gen == generation) show(built) }
@@ -358,8 +366,8 @@ class ReaderView @JvmOverloads constructor(
     private fun showHead(p: Pass) {
         val cut = p.src.indexOf("</p>", HEAD_CHARS).let { if (it < 0) p.src.length else it + 4 }
         if (cut >= p.src.length) return
-        val prepared = HtmlClean.prepare(p.src.substring(0, cut) + "</body></html>") { href -> p.imgs?.load(href) }
-        val parsed = parse(prepared, 0, prepared.html.length, "head", p.imgs, p.textWidth, p.pageHeight)
+        val prepared = HtmlClean.prepare(p.src.substring(0, cut) + "</body></html>", p.s.publisherStyles) { href -> p.imgs?.load(href) }
+        val parsed = parse(prepared, 0, prepared.html.length, "head", p.imgs, p.textWidth, p.pageHeight, p.s.lineSpacing)
         val built = build(parsed.text, parsed.anchors, p.s, p.sizePx, p.textWidth, p.pageHeight, "head", 0, parsed.text.length, false, true, -1)
         post { if (p.gen == generation) show(built) }
     }
@@ -372,12 +380,12 @@ class ReaderView @JvmOverloads constructor(
         val target = Math.round(p.fraction * idx.textLength)
         val k = idx.markFor(target)
         if (k < 0) return
-        val prepared = prepare(p.src, p.imgs)
+        val prepared = prepare(p.src, p.imgs, p.s.publisherStyles)
         val html = prepared.html
         val from = idx.htmlOffsets[k]
         if (from !in 0 until html.length || html[from] != '<') return
         val to = html.indexOf("</p>", minOf(from + WINDOW_CHARS, html.length)).let { if (it < 0) html.length else it + 4 }
-        val parsed = parse(prepared, from, to, "window", p.imgs, p.textWidth, p.pageHeight)
+        val parsed = parse(prepared, from, to, "window", p.imgs, p.textWidth, p.pageHeight, p.s.lineSpacing)
         val inWindow = target - idx.textOffsets[k]
         if (inWindow >= parsed.text.length) return
         val built = build(
@@ -387,26 +395,26 @@ class ReaderView @JvmOverloads constructor(
         post { if (p.gen == generation) show(built) }
     }
 
-    private fun prepare(src: String, imgs: ResourceSource?): HtmlClean.Prepared {
-        lastPrep?.takeIf { it.src === src }?.let { return it.prepared }
+    private fun prepare(src: String, imgs: ResourceSource?, styles: Boolean): HtmlClean.Prepared {
+        lastPrep?.takeIf { it.src === src && it.styles == styles }?.let { return it.prepared }
         val t = SystemClock.uptimeMillis()
-        val prepared = HtmlClean.prepare(src) { href -> imgs?.load(href) }
-        Log.d(TAG, "prepare ${src.length} chars: ${SystemClock.uptimeMillis() - t}ms, ${prepared.marks.size} marks")
-        lastPrep = Prep(src, prepared)
+        val prepared = HtmlClean.prepare(src, styles) { href -> imgs?.load(href) }
+        Log.d(TAG, "prepare ${src.length} chars (styles $styles): ${SystemClock.uptimeMillis() - t}ms, ${prepared.marks.size} marks")
+        lastPrep = Prep(src, styles, prepared)
         return prepared
     }
 
-    private fun cacheGet(src: String, w: Int, h: Int): Parsed? =
-        cache.firstOrNull { it.fits(src, w, h) }?.also { cache.remove(it); cache.add(it) }
+    private fun cacheGet(src: String, w: Int, h: Int, spacing: Float, styles: Boolean): Parsed? =
+        cache.firstOrNull { it.fits(src, w, h, spacing, styles) }?.also { cache.remove(it); cache.add(it) }
 
     /** Parses a whole chapter, keeps it, and reports its [ChapterIndex]. */
-    private fun parseWhole(src: String, imgs: ResourceSource?, key: Int, textWidth: Int, pageHeight: Int): Parsed {
-        val prepared = prepare(src, imgs)
-        val r = parse(prepared, 0, prepared.html.length, "full", imgs, textWidth, pageHeight)
+    private fun parseWhole(src: String, imgs: ResourceSource?, key: Int, textWidth: Int, pageHeight: Int, spacing: Float, styles: Boolean): Parsed {
+        val prepared = prepare(src, imgs, styles)
+        val r = parse(prepared, 0, prepared.html.length, "full", imgs, textWidth, pageHeight, spacing)
         val seen = r.markText.indices.filter { r.markText[it] >= 0 }
-        val index = ChapterIndex(r.text.length, IntArray(seen.size) { r.markText[seen[it]] }, IntArray(seen.size) { prepared.marks[seen[it]] })
-        val whole = Parsed(src, textWidth, pageHeight, r.text, r.anchors)
-        cache.removeAll { it.src === src }
+        val index = ChapterIndex(r.text.length, IntArray(seen.size) { r.markText[seen[it]] }, IntArray(seen.size) { prepared.marks[seen[it]] }, styles)
+        val whole = Parsed(src, textWidth, pageHeight, spacing, styles, r.text, r.anchors)
+        cache.removeAll { it.src === src && it.styles == styles }
         cache.add(whole)
         while (cache.size > CACHE_SIZE) cache.removeAt(0)
         post { listener?.onChapterIndexed(key, index) }
@@ -416,10 +424,12 @@ class ReaderView @JvmOverloads constructor(
     private class Parse(val text: Spanned, val anchors: Map<String, Int>, val markText: IntArray)
 
     /** Parses `prepared.html[from, to)`; a cut that is not the whole chapter gets its tags closed. */
-    private fun parse(prepared: HtmlClean.Prepared, from: Int, to: Int, tag: String, imgs: ResourceSource?, textWidth: Int, pageHeight: Int): Parse {
+    private fun parse(
+        prepared: HtmlClean.Prepared, from: Int, to: Int, tag: String, imgs: ResourceSource?, textWidth: Int, pageHeight: Int, spacing: Float,
+    ): Parse {
         val t = SystemClock.uptimeMillis()
         // The line spacing multiplier also stretches a line that holds an image, so leave room for it.
-        val maxH = (pageHeight / LINE_SPACING).toInt() - 4
+        val maxH = (pageHeight / spacing).toInt() - 4
         val getter = Html.ImageGetter { src -> loadImage(imgs, src, textWidth, maxH) }
         val anchors = HashMap<String, Int>()
         val markText = IntArray(prepared.marks.size) { -1 }
@@ -483,7 +493,7 @@ class ReaderView @JvmOverloads constructor(
         }
         var t = SystemClock.uptimeMillis()
         val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, textWidth)
-            .setLineSpacing(0f, LINE_SPACING)
+            .setLineSpacing(0f, s.lineSpacing)
             .setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)
             .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
             .build()
@@ -536,7 +546,6 @@ class ReaderView @JvmOverloads constructor(
         private const val WINDOW_CHARS = 12000
         private const val CACHE_SIZE = 3
         private const val PREFETCH_MAX_CHARS = 400_000
-        private const val LINE_SPACING = 1.49f
         private const val BIG_IMAGE_PX = 150
         private const val LINK_SLOP_DP = 10
     }

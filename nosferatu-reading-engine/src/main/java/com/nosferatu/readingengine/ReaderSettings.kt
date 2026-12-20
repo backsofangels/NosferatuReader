@@ -15,6 +15,9 @@ enum class ReadingTheme(val background: Int, val text: Int) {
  * @param volumeKeys turns pages with the volume keys (up = forward).
  * @param typeface body font; null is the system serif. Keep one instance: a new one counts as a change and relays out.
  * @param bold draws all the text bold, whatever the book says.
+ * @param lineSpacing line height as a multiple of the font's own (1 = tight, 2 = double).
+ * @param sideMargin left and right margin, each as a fraction of the view width (0.1 = 10%).
+ * @param publisherStyles apply the book's own CSS (italics, alignment, indents...); off shows plain text and is faster.
  */
 data class ReaderSettings(
     val theme: ReadingTheme = ReadingTheme.LIGHT,
@@ -23,4 +26,7 @@ data class ReaderSettings(
     val volumeKeys: Boolean = false,
     val typeface: Typeface? = null,
     val bold: Boolean = false,
+    val lineSpacing: Float = 1.5f,
+    val sideMargin: Float = 0.1f,
+    val publisherStyles: Boolean = true,
 )

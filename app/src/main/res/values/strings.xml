@@ -52,6 +52,22 @@
     <string name="font_size_medium">Media</string>
     <string name="font_size_large">Grande</string>
     <string name="force_bold_title">Forza Grassetto</string>
+    <!-- Line spacing -->
+    <string name="setting_line_spacing">Interlinea</string>
+    <string name="line_spacing_label">Interlinea</string>
+    <string name="line_spacing_compact">Compatta</string>
+    <string name="line_spacing_normal">Normale</string>
+    <string name="line_spacing_airy">Ampia</string>
+    <!-- Publisher styles -->
+    <string name="setting_publisher_styles">Stile dell\'Editore</string>
+    <string name="publisher_styles_on">Stile dell\'editore: sì</string>
+    <string name="publisher_styles_off">Stile dell\'editore: no</string>
+    <!-- Margins -->
+    <string name="setting_margins">Margini</string>
+    <string name="margins_label">Margini</string>
+    <string name="margins_narrow">Stretti</string>
+    <string name="margins_normal">Normali</string>
+    <string name="margins_wide">Larghi</string>
     <string name="option_enabled">Abilitato</string>
     <string name="option_disabled">Disabilitato</string>
     <string name="percent_format">%1$d%%</string>
