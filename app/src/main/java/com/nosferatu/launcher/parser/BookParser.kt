@@ -42,7 +42,8 @@ class BookParser(
             author = raw?.author ?: "Autore Sconosciuto",
             filePath = file.absolutePath,
             format = format,
-            coverImage = raw?.coverData?.let { CoverImage(it) }
+            coverImage = raw?.coverData?.let { CoverImage(it) },
+            toc = raw?.toc ?: emptyList()
         )
         Log.d(_tag, "Successfully created Ebook object: ${ebook.title} by ${ebook.author}")
         return ebook

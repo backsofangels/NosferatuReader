@@ -21,14 +21,14 @@ A calm, firm, high-contrast minimal reader. Chosen by the user as the differenti
 ## Operating Context
 
 - Device: tablets on Nosferatu OS or any AOSP-based system.
-- Books live in a user-chosen local folder tree (scanner depth 2, dot-folders and `Android` skipped).
+- Books live in a user-chosen local folder. The scanner reads only the files directly in that folder, no subfolders (Kobo style).
 - Reading happens full-screen with on-demand typographic controls and minimal progress indicators.
-- Reader engine: MuPDF is the live reader for all formats. Readium exists in code but is not reachable from the UI.
+- Reader engine: Readium, for EPUB. Low-memory devices (under 1.5 GB RAM) get a lean rendering mode.
 
 ## Capabilities and Constraints
 
 - Formats the user requires future work to preserve as first-class: EPUB, PDF, CBZ.
-- Current state: EPUB has a parser and is discovered by the scanner. PDF and CBZ are read by MuPDF but are not discovered by the scanner (no `ParserStrategy`). Adding discovery for PDF and CBZ is an open product decision.
+- Current state: only EPUB works end to end (parser, scanner discovery, reader). PDF and CBZ exist in the data model but have no `ParserStrategy`, and the reader is now Readium only (the former MuPDF reader was removed). Supporting PDF and CBZ again needs both discovery and a reader, and is an open product decision.
 - Reading preferences persisted: font size, font choice, bold, background mode, volume keys, invert touches. Line height and margins are not persisted.
 - Three background modes: Default (#FFFFFF), Cream (#FFF8E1), Dark (#222222).
 - Undecided: how PDF and CBZ should appear in the library (same grid as EPUB or separate).

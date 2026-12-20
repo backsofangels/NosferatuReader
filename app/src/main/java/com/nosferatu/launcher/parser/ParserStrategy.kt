@@ -9,7 +9,8 @@ interface ParserStrategy {
 data class RawMetadata(
     val title: String?,
     val author: String?,
-    val coverData: ByteArray? = null
+    val coverData: ByteArray? = null,
+    val toc: List<TocItem> = emptyList()
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

@@ -1,0 +1,20 @@
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.android)
+}
+apply from: "$rootDir/readium/readium-library.gradle"
+
+android {
+    namespace 'org.readium.r2.streamer'
+}
+
+dependencies {
+    api project(':readium-shared')
+
+    implementation libs.rd.timber
+    // conflicting support libraries, same exclusion as upstream
+    implementation(libs.rd.koi.core) {
+        exclude module: 'support-v4'
+    }
+    implementation libs.kotlinx.coroutines.android
+}

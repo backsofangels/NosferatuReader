@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,11 +29,11 @@ fun BooksScreenLibraryList(
     onOpenBook: (EbookEntity) -> Unit,
     onToggleAuthor: (String) -> Unit
 ) {
+    val groupedBooks = remember(state.books) { state.books.groupBy { it.author ?: "Autore Sconosciuto" } }
+
     LazyColumn(modifier = Modifier.fillMaxSize().background(LocalAppColors.current.bg)) {
         when (state.booksFilterTab) {
             LibraryFilterTab.AUTHORS -> {
-                val groupedBooks = state.books.groupBy { it.author ?: "Autore Sconosciuto" }
-
                 expandableGroup(
                     groups = groupedBooks,
                     expandedKeys = state.expandedAuthors,

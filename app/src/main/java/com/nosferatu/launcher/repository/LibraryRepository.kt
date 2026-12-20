@@ -4,13 +4,14 @@ import android.net.Uri
 import android.util.Log
 import androidx.documentfile.provider.DocumentFile
 import com.nosferatu.launcher.data.BookDao
+import com.nosferatu.launcher.data.EbookEntity
 import com.nosferatu.launcher.data.TocDao
 import com.nosferatu.launcher.data.TocEntryEntity
-import com.nosferatu.launcher.parser.TocParser
 import com.nosferatu.launcher.library.CoverManager
 import com.nosferatu.launcher.library.LibraryConfig
 import com.nosferatu.launcher.library.LibraryScanner
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 class LibraryRepository(
@@ -35,6 +36,8 @@ class LibraryRepository(
 
         Log.d(_tag, "Root: ${rootDirectory.absolutePath} - Esiste: ${rootDirectory.exists()} - Leggibile: ${rootDirectory.canRead()}")
 
+        removeDuplicateBooks()
+
         // Add books/update books
         filesOnDisk.forEach { file ->
             Log.d(_tag, "Processing file: ${file.absolutePath}")
@@ -48,8 +51,7 @@ class LibraryRepository(
             }
 
             // If book already imported and TOC was previously imported and file unchanged, skip work
-            val wasTocImported = try { bookDao.isTocImported(file.absolutePath) } catch (e: Exception) { null }
-            if (existingBook != null && wasTocImported == true && existingBook.lastModified == file.lastModified()) {
+            if (existingBook != null && existingBook.tocImported && existingBook.lastModified == file.lastModified()) {
                 Log.d(_tag, "Skipping file (TOC already imported and unchanged): ${file.absolutePath} (bookId=${existingBook.id})")
                 return@forEach
             }
@@ -62,30 +64,38 @@ class LibraryRepository(
 
             val coverPath = coverManager.saveCover(metadata.title, metadata.coverImage)
 
+            // Keep the existing row's id and reading position: REPLACE on the same id updates in place
             val entity = metadata.toEntity(
                 lastModified = file.lastModified(),
                 coverPath = coverPath
+            ).copy(
+                id = existingBook?.id ?: 0,
+                lastLocationJson = existingBook?.lastLocationJson,
+                progression = existingBook?.progression ?: 0.0
             )
 
             // Insert or replace the book entry
-            try {
-                bookDao.insertBook(entity)
+            val stored = try {
+                val id = bookDao.insertBook(entity)
                 Log.d(_tag, "Inserted/updated book: ${entity.title} path=${entity.filePath}")
+                // Old cover is replaced only after the row points at the new one
+                coverManager.deleteCover(existingBook?.coverPath?.takeIf { it != coverPath })
+                entity.copy(id = id)
             } catch (e: Exception) {
                 Log.w(_tag, "Insert/update failed for ${file.absolutePath}: ${e.message}")
+                null
             }
 
             // If a TocDao is available, parse TOC and persist entries for this book (unless flagged)
             if (tocDao != null) {
                 try {
-                    val stored = bookDao.getBookByPath(file.absolutePath)
                     if (stored == null) {
                         Log.w(_tag, "Unable to determine book id after insert for ${file.absolutePath}, skipping TOC persistence")
                     } else if (stored.tocImported && stored.lastModified == file.lastModified()) {
                         Log.d(_tag, "TOC already imported for bookId=${stored.id}, skipping TOC parsing")
                     } else {
                         Log.d(_tag, "Parsing TOC for file: ${file.absolutePath}")
-                        val tocItems = TocParser().parse(file)
+                        val tocItems = metadata.toc
                         Log.d(_tag, "TocParser returned ${tocItems.size} items for file: ${file.absolutePath}")
 
                         val entries = tocItems.map { item ->
@@ -117,12 +127,25 @@ class LibraryRepository(
             }
         }
 
-        val pathsInDb = bookDao.getAllFilePaths()
         val pathsOnDisk = filesOnDisk.map { it.absolutePath }.toSet()
-        val orphans = pathsInDb.filterNot { it in pathsOnDisk }
+        bookDao.getAllBooksFlow().first().filter { it.filePath !in pathsOnDisk }.forEach { row ->
+            tocDao?.deleteForBook(row.id)
+            coverManager.deleteCover(row.coverPath)
+            bookDao.deleteBook(row)
+        }
+    }
 
-        if (orphans.isNotEmpty()) {
-            bookDao.deleteByPaths(orphans)
+    // Older syncs inserted a new row per re-import. Keep one row per path: prefer a row with reading position, then highest progression, then newest id.
+    private suspend fun removeDuplicateBooks() {
+        val duplicates = bookDao.getAllBooksFlow().first().groupBy { it.filePath }.filterValues { it.size > 1 }
+        duplicates.forEach { (path, rows) ->
+            val keep = rows.maxWith(compareBy<EbookEntity>({ it.lastLocationJson != null }, { it.progression }, { it.id }))
+            Log.w(_tag, "Merging ${rows.size} rows for $path into id=${keep.id}")
+            rows.filter { it.id != keep.id }.forEach { row ->
+                tocDao?.deleteForBook(row.id)
+                coverManager.deleteCover(row.coverPath?.takeIf { it != keep.coverPath })
+                bookDao.deleteBook(row)
+            }
         }
     }
 

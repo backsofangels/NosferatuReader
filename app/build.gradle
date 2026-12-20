@@ -45,6 +45,14 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+        // shortcut: local perf experiment (R8 on, debug-signed so it installs over the debug APK), drop or fold into release once measured
+        perf {
+            initWith release
+            minifyEnabled true
+            shrinkResources true
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
+        }
     }
 
     kotlinOptions {
@@ -60,7 +68,7 @@ android {
 }
 
 dependencies {
-    api project(':lib')
+    implementation libs.androidx.constraintlayout
 
     implementation(platform(libs.androidx.compose.bom))
 
@@ -80,14 +88,16 @@ dependencies {
     implementation(libs.epublib.core) {
         exclude group: 'org.slf4j'
         exclude group: 'xmlpull'
+        exclude group: 'net.sf.kxml'  // Android already ships XmlPullParser; the jar clashes with it under R8
     }
     implementation libs.slf4j.android
 
     // Readium Stack
-    implementation libs.readium.shared
-    implementation libs.readium.streamer
-    implementation libs.readium.navigator
-    implementation libs.readium.adapter.pdfium
+    implementation project(':nosferatu-reading-engine')
+    implementation project(':readium-shared')
+    implementation project(':readium-streamer')
+    implementation project(':readium-navigator')
+    implementation project(':readium-adapter-pdfium-navigator')
 
     // Database: Room
     implementation libs.androidx.room.runtime

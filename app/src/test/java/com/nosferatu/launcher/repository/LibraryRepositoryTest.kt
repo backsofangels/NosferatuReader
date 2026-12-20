@@ -52,7 +52,7 @@ class LibraryRepositoryTest {
 
             whenever(libraryConfig.getRootDirectory()).thenReturn(tmp)
             whenever(bookDao.getBookByPath(f.absolutePath)).thenReturn(null)
-            whenever(bookDao.getAllFilePaths()).thenReturn(listOf())
+            whenever(bookDao.getAllBooksFlow()).thenReturn(kotlinx.coroutines.flow.flowOf(emptyList()))
             whenever(coverManager.saveCover(any(), any())).thenReturn("/tmp/cover.jpg")
 
             repo.syncLibrary()
