@@ -1,6 +1,7 @@
 package com.nosferatu.readingengine
 
 import android.graphics.Typeface
+import java.util.Locale
 
 /** Page colors, same values as the Readium CSS themes the app uses today. */
 enum class ReadingTheme(val background: Int, val text: Int) {
@@ -18,6 +19,11 @@ enum class ReadingTheme(val background: Int, val text: Int) {
  * @param lineSpacing line height as a multiple of the font's own (1 = tight, 2 = double).
  * @param sideMargin left and right margin, each as a fraction of the view width (0.1 = 10%).
  * @param publisherStyles apply the book's own CSS (italics, alignment, indents...); off shows plain text and is faster.
+ * @param justify spread each line to the full width (Android 8+; ignored below).
+ * @param hyphenation break long words at the line end, with the patterns of [locale].
+ * @param locale language of the text, for hyphenation; null is the system language.
+ * @param tapCenter side of the central block (fraction of the view, both axes) that opens the menu instead of turning the page.
+ * @param volumeChapter the volume keys skip a whole chapter instead of a page.
  */
 data class ReaderSettings(
     val theme: ReadingTheme = ReadingTheme.LIGHT,
@@ -29,4 +35,9 @@ data class ReaderSettings(
     val lineSpacing: Float = 1.5f,
     val sideMargin: Float = 0.1f,
     val publisherStyles: Boolean = true,
+    val justify: Boolean = false,
+    val hyphenation: Boolean = false,
+    val locale: Locale? = null,
+    val tapCenter: Float = 0.4f,
+    val volumeChapter: Boolean = false,
 )

@@ -20,6 +20,7 @@ class ReaderStatusBar(private val activity: Activity) {
     private lateinit var clock: TextView
     private lateinit var percent: TextView
     private lateinit var fill: View
+    private lateinit var battery: View
     private val format = SimpleDateFormat("HH:mm", Locale.getDefault())
     private val batteryWidthPx = (18 * activity.resources.displayMetrics.density).toInt()
 
@@ -34,8 +35,15 @@ class ReaderStatusBar(private val activity: Activity) {
         clock = bar.findViewById(R.id.reader_status_clock)
         percent = bar.findViewById(R.id.reader_battery_percentage)
         fill = bar.findViewById(R.id.reader_battery_fill)
+        battery = bar.findViewById(R.id.reader_status_battery)
         val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply { addAction(Intent.ACTION_TIME_TICK) }
         refresh(activity.registerReceiver(receiver, filter))
+    }
+
+    /** Hides an item without moving the others or the strip's height. */
+    fun showItems(showClock: Boolean, showBattery: Boolean) {
+        clock.visibility = if (showClock) View.VISIBLE else View.INVISIBLE
+        battery.visibility = if (showBattery) View.VISIBLE else View.INVISIBLE
     }
 
     fun detach() {

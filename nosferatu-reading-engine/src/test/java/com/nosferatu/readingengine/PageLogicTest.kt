@@ -44,6 +44,14 @@ class PageLogicTest {
         assertEquals(TapZone.BACKWARD, PageLogic.tapZone(350f, 100f, 800, 1200, false))
     }
 
+    @Test fun centerSizeSetsTheMenuBlock() {
+        // 800x1200: with 0.2 the block is x 320..480, y 480..720; with 0.6 it is x 160..640, y 240..960
+        assertEquals(TapZone.FORWARD, PageLogic.tapZone(500f, 600f, 800, 1200, false, center = 0.2f))
+        assertEquals(TapZone.CENTER, PageLogic.tapZone(400f, 600f, 800, 1200, false, center = 0.2f))
+        assertEquals(TapZone.CENTER, PageLogic.tapZone(600f, 300f, 800, 1200, false, center = 0.6f))
+        assertEquals(TapZone.FORWARD, PageLogic.tapZone(700f, 300f, 800, 1200, false, center = 0.6f))
+    }
+
     @Test fun invertSwapsSides() {
         assertEquals(TapZone.BACKWARD, PageLogic.tapZone(700f, 600f, 800, 1200, true))
         assertEquals(TapZone.FORWARD, PageLogic.tapZone(100f, 600f, 800, 1200, true))

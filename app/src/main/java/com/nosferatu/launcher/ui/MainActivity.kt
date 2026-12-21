@@ -153,7 +153,9 @@ class MainActivity: AppCompatActivity() {
                                             filter = uiState.booksFilterTab,
                                             onFilterChange = { newFilter ->
                                                 viewModel.onFilterChange(newFilter)
-                                            }
+                                            },
+                                            onSortClick = { viewModel.cycleSort() },
+                                            onQueryChange = { viewModel.onQueryChange(it) }
                                         )
                                         BooksScreenLibraryList(
                                             uiState,
@@ -164,7 +166,7 @@ class MainActivity: AppCompatActivity() {
                                         )
                                     }
                                 }
-                                ScreenSelectionTab.More -> SettingsScreen(libraryConfig = libraryConfig)
+                                ScreenSelectionTab.More -> SettingsScreen(libraryConfig = libraryConfig, onLibraryFolderChanged = { viewModel.scanBooks() })
                             }
                         }
                     }

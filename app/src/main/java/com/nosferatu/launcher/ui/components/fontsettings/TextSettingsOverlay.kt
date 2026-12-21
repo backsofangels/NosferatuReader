@@ -10,6 +10,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.nosferatu.launcher.R
 import androidx.compose.ui.Alignment
@@ -29,6 +31,9 @@ fun ReaderTextSettings(
     onPreferenceChanged: () -> Unit
 ) {
     val colors = LocalAppColors.current
+    val resolver = LocalContext.current.contentResolver
+    // Where the slider starts while the reader still follows the system.
+    val systemBrightness = remember { (android.provider.Settings.System.getInt(resolver, android.provider.Settings.System.SCREEN_BRIGHTNESS, 128) / 255f).coerceIn(0.05f, 1f) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -67,6 +72,17 @@ fun ReaderTextSettings(
             steps = 7,
             onValueChange = {
                 libraryConfig.updateSideMargin(it)
+                onPreferenceChanged()
+            }
+        )
+        SliderRow(
+            label = stringResource(id = R.string.brightness_label),
+            currentValue = if (libraryConfig.brightness >= 0f) libraryConfig.brightness else systemBrightness,
+            minValue = 0.05f,
+            maxValue = 1.0f,
+            steps = 18,
+            onValueChange = {
+                libraryConfig.updateBrightness(it)
                 onPreferenceChanged()
             }
         )

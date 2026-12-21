@@ -45,3 +45,24 @@ enum class FontChoiceOption(val labelRes: Int, val value: Float) {
             entries.find { kotlin.math.abs(it.value - value) < 0.01f } ?: DEFAULT
     }
 }
+
+/** Presets of the reader brightness; a custom value from the slider in the reader selects the nearest. */
+enum class BrightnessOption(val labelRes: Int, val value: Float) {
+    SYSTEM(com.nosferatu.launcher.R.string.brightness_system, -1f),
+    LOW(com.nosferatu.launcher.R.string.brightness_low, 0.15f),
+    MEDIUM(com.nosferatu.launcher.R.string.brightness_medium, 0.4f),
+    HIGH(com.nosferatu.launcher.R.string.brightness_high, 0.7f),
+    MAX(com.nosferatu.launcher.R.string.brightness_max, 1f);
+}
+
+/** Size of the central block of the page that opens the menu (the rest of the page turns it). */
+enum class TapZoneOption(val labelRes: Int, val value: Float) {
+    SMALL(com.nosferatu.launcher.R.string.tap_zone_small, 0.2f),
+    NORMAL(com.nosferatu.launcher.R.string.tap_zone_normal, 0.4f),
+    LARGE(com.nosferatu.launcher.R.string.tap_zone_large, 0.6f);
+}
+
+enum class VolumeStepOption(val labelRes: Int, val value: Float) {
+    PAGE(com.nosferatu.launcher.R.string.volume_step_page, 0f),
+    CHAPTER(com.nosferatu.launcher.R.string.volume_step_chapter, 1f);
+}

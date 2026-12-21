@@ -10,6 +10,7 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.ProgressBar
@@ -35,6 +36,7 @@ import com.nosferatu.readingengine.ReaderView
 import com.nosferatu.readingengine.ReadingTheme
 import com.nosferatu.readingengine.TapZone
 import java.io.File
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -129,6 +131,8 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
         findViewById<View>(R.id.btn_bookmarks).setOnClickListener { openBookmarksPanel() }
         setupSeekBar()
         statusBar.attach(findViewById(R.id.reader_status_bar_container))
+        statusBar.showItems(libraryConfig.statusClock, libraryConfig.statusBattery)
+        applyWindowSettings()
         findViewById<TextView>(R.id.menu_book_title).text = intent.getStringExtra("BOOK_TITLE")?.uppercase()
         findViewById<TextView>(R.id.menu_book_author).text = intent.getStringExtra("BOOK_AUTHOR")
 
@@ -143,6 +147,7 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
                 }
                 Log.d(TAG, "opened ${start.book.spine.size} chapters, start chapter ${start.index} at ${(start.fraction * 100).roundToInt()}% +${SystemClock.uptimeMillis() - t0}ms")
                 book = start.book
+                reader.settings = readerSettings() // now that the book language is known
                 canSave = !start.restoreFailed
                 if (start.restoreFailed) Log.w(TAG, "saved position not found in the spine, starting at the beginning")
                 start.book.title?.let { findViewById<TextView>(R.id.menu_book_title).text = it.uppercase() }
@@ -168,6 +173,16 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
         // The bars are themed from XML attrs, so a new reading theme needs a fresh inflate (position comes back through STATE_LOCATOR).
         if (effectiveMode() != themeMode) return recreate()
         reader.settings = readerSettings()
+        applyWindowSettings()
+    }
+
+    private fun applyWindowSettings() {
+        val b = libraryConfig.brightness
+        window.attributes = window.attributes.apply {
+            screenBrightness = if (b < 0f) WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE else b.coerceIn(0.01f, 1f)
+        }
+        if (libraryConfig.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     private var themeMode = 0
@@ -195,6 +210,11 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
             lineSpacing = libraryConfig.lineSpacing,
             sideMargin = libraryConfig.sideMargin,
             publisherStyles = libraryConfig.publisherStyles,
+            justify = libraryConfig.justify,
+            hyphenation = libraryConfig.hyphenation,
+            locale = book?.language?.let { Locale.forLanguageTag(it) },
+            tapCenter = libraryConfig.tapCenter,
+            volumeChapter = libraryConfig.volumeStep >= 0.5f,
         )
     }
 
@@ -227,6 +247,15 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
             if (next !in b.spine.indices) return
             canSave = true
             openChapter(next, if (forward) 0f else 1f)
+        }
+
+        override fun onChapterSkip(forward: Boolean) {
+            val b = book ?: return
+            if (loadJob?.isActive == true) return
+            val next = chapter + if (forward) 1 else -1
+            if (next !in b.spine.indices) return
+            canSave = true
+            openChapter(next, 0f)
         }
 
         override fun onPageChanged(page: Int, pageCount: Int) {
@@ -337,7 +366,10 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
     private fun updateUi(total: Double) {
         val percent = (total * 100).toInt().coerceIn(0, 100)
         val title = findViewById<TextView>(R.id.menu_book_title).text
-        findViewById<TextView>(R.id.immersive_footer_text).text = getString(R.string.reader_footer_format, title, percent)
+        findViewById<TextView>(R.id.immersive_footer_text).text = listOfNotNull(
+            title.takeIf { libraryConfig.statusTitle },
+            getString(R.string.percent_format, percent).takeIf { libraryConfig.statusPercent },
+        ).joinToString(" - ")
         findViewById<ProgressBar>(R.id.immersive_progress_bar).progress = percent
         findViewById<TextView>(R.id.menu_page_text).text = getString(R.string.percent_format, percent)
         if (!isSeeking) findViewById<SeekBar>(R.id.menu_seek_bar).progress = percent

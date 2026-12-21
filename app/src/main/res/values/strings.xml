@@ -91,4 +91,39 @@
     <string name="reader_settings_font_title">Carattere</string>
     <string name="toc_title">Indice</string>
     <string name="toc_navigation_failed">Impossibile navigare al capitolo selezionato</string>
+    <!-- Reading extras -->
+    <string name="setting_justify">Testo giustificato</string>
+    <string name="setting_hyphenation">Sillabazione</string>
+    <string name="setting_brightness">Luminosità</string>
+    <string name="brightness_label">Luminosità</string>
+    <string name="brightness_system">Del sistema</string>
+    <string name="brightness_low">Bassa</string>
+    <string name="brightness_medium">Media</string>
+    <string name="brightness_high">Alta</string>
+    <string name="brightness_max">Massima</string>
+    <string name="setting_keep_screen_on">Schermo sempre acceso</string>
+    <string name="category_status_bar">Barra di stato</string>
+    <string name="setting_status_clock">Mostra l\'ora</string>
+    <string name="setting_status_battery">Mostra la batteria</string>
+    <string name="setting_status_title">Mostra il titolo</string>
+    <string name="setting_status_percent">Mostra la percentuale</string>
+    <string name="setting_tap_zone">Zona centrale del tocco</string>
+    <string name="tap_zone_small">Piccola</string>
+    <string name="tap_zone_normal">Normale</string>
+    <string name="tap_zone_large">Grande</string>
+    <string name="setting_volume_step">Tasti volume</string>
+    <string name="volume_step_page">Girano la pagina</string>
+    <string name="volume_step_chapter">Saltano il capitolo</string>
+    <string name="setting_library_folder">Cartella della libreria</string>
+    <string name="folder_use_this">Usa questa cartella</string>
+    <string name="folder_up">.. (cartella superiore)</string>
+    <string name="folder_empty">Nessuna sottocartella</string>
+    <!-- Library sort and search -->
+    <string name="sort_recent">Più recenti</string>
+    <string name="sort_title">Titolo</string>
+    <string name="sort_author">Autore</string>
+    <string name="sort_label">Ordina: %1$s</string>
+    <string name="search_hint">Cerca titolo o autore</string>
+    <string name="search_empty">Nessun libro trovato</string>
+    <string name="cd_search">Cerca</string>
 </resources>

@@ -11,6 +11,7 @@ import android.graphics.RectF
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.Typeface
+import android.os.Build
 import android.os.SystemClock
 import android.text.Html
 import android.text.Layout
@@ -66,6 +67,9 @@ class ReaderView @JvmOverloads constructor(
 
         /** A page turn was asked past the last ([forward] true) or first page of the chapter. */
         fun onChapterEdge(forward: Boolean) {}
+
+        /** The volume keys asked to skip to the next ([forward] true) or previous chapter, from its start. */
+        fun onChapterSkip(forward: Boolean) {}
     }
 
     var listener: Listener? = null
@@ -83,7 +87,8 @@ class ReaderView @JvmOverloads constructor(
             }
             if (value.fontSizeScale != old.fontSizeScale || value.typeface !== old.typeface || value.bold != old.bold ||
                 value.lineSpacing != old.lineSpacing || value.sideMargin != old.sideMargin ||
-                value.publisherStyles != old.publisherStyles) startPass()
+                value.publisherStyles != old.publisherStyles || value.justify != old.justify ||
+                value.hyphenation != old.hyphenation || (value.hyphenation && value.locale != old.locale)) startPass()
         }
 
     /**
@@ -244,14 +249,18 @@ class ReaderView @JvmOverloads constructor(
         turned()
     }
 
-    /** Volume keys turn pages when [ReaderSettings.volumeKeys] is on. Call from the host's key dispatch. */
+    /** Volume keys turn pages (or skip chapters) when [ReaderSettings.volumeKeys] is on. Call from the host's key dispatch. */
     fun handleKeyEvent(event: KeyEvent): Boolean {
-        if (!settings.volumeKeys || event.action != KeyEvent.ACTION_DOWN) return false
-        return when (event.keyCode) {
-            KeyEvent.KEYCODE_VOLUME_UP -> { nextPage(); true }
-            KeyEvent.KEYCODE_VOLUME_DOWN -> { prevPage(); true }
-            else -> false
+        if (!settings.volumeKeys) return false
+        val forward = when (event.keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP -> true
+            KeyEvent.KEYCODE_VOLUME_DOWN -> false
+            else -> return false
         }
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            if (settings.volumeChapter) listener?.onChapterSkip(forward) else if (forward) nextPage() else prevPage()
+        }
+        return true
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -278,7 +287,7 @@ class ReaderView @JvmOverloads constructor(
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (e.action == MotionEvent.ACTION_UP) {
             linkAt(e.x, e.y)?.let { href -> if (listener?.onLinkClicked(href) == true) return true }
-            val zone = PageLogic.tapZone(e.x, e.y, width, height, settings.invertTouches)
+            val zone = PageLogic.tapZone(e.x, e.y, width, height, settings.invertTouches, settings.tapCenter)
             if (listener?.onTap(zone) != true) {
                 when (zone) {
                     TapZone.FORWARD -> nextPage()
@@ -490,13 +499,16 @@ class ReaderView @JvmOverloads constructor(
             typeface = (s.typeface ?: Typeface.SERIF).let { if (s.bold) Typeface.create(it, Typeface.BOLD) else it }
             color = s.theme.text
             linkColor = s.theme.text // 0 by default, which draws links transparent
+            if (s.locale != null) textLocale = s.locale
         }
         var t = SystemClock.uptimeMillis()
-        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, textWidth)
+        val builder = StaticLayout.Builder.obtain(text, 0, text.length, paint, textWidth)
             .setLineSpacing(0f, s.lineSpacing)
             .setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)
-            .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
-            .build()
+            .setHyphenationFrequency(if (s.hyphenation) Layout.HYPHENATION_FREQUENCY_NORMAL else Layout.HYPHENATION_FREQUENCY_NONE)
+        // shortcut: below Android 8 there is no justification in StaticLayout; the setting does nothing there.
+        if (s.justify && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) builder.setJustificationMode(Layout.JUSTIFICATION_MODE_INTER_WORD)
+        val layout = builder.build()
         Log.d(TAG, "layout[$tag] ${layout.lineCount} lines: ${SystemClock.uptimeMillis() - t}ms")
 
         t = SystemClock.uptimeMillis()
