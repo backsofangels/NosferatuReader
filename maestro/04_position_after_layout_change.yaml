@@ -1,0 +1,24 @@
+# A change of font size or of publisher style keeps the reading point (within 2%).
+appId: com.nosferatu.launcher
+---
+- runFlow:
+    file: lib/open_book.yaml
+    env:
+      TITLE: "Frankenstein.*"
+- runFlow: lib/jump.yaml
+- evalScript: ${output.before = output.pct}
+- tapOn:
+    point: "50%,50%"
+- tapOn: "Impostazioni lettore"
+- tapOn: "+"
+- tapOn: "+"
+- tapOn: "Stile dell'editore.*"
+- back
+- tapOn:
+    point: "50%,50%"
+- assertVisible:
+    id: immersive_footer_text
+- copyTextFrom:
+    id: immersive_footer_text
+- evalScript: ${output.after = parseInt(maestro.copiedText.match(/(\d+)%/)[1])}
+- assertTrue: ${Math.abs(output.after - output.before) <= 2}

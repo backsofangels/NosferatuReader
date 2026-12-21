@@ -1,0 +1,21 @@
+appId: com.nosferatu.launcher
+---
+- runFlow:
+    file: lib/open_book.yaml
+    env:
+      TITLE: "Frankenstein.*"
+- tapOn:
+    point: "50%,50%"
+- assertVisible: "Impostazioni lettore"
+# bookmark
+- tapOn: "Aggiungi o rimuovi segnalibro"
+- tapOn: "Segnalibri"
+- back
+# toc
+- tapOn: "Apri indice"
+- assertVisible: "Indice"
+- back
+# the menu closes on a centre tap
+- tapOn:
+    point: "50%,50%"
+- assertNotVisible: "Impostazioni lettore"
