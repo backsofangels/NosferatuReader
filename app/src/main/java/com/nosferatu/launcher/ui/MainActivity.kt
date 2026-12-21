@@ -29,6 +29,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -129,10 +132,27 @@ class MainActivity: AppCompatActivity() {
 
             MaterialTheme(colorScheme = colorScheme, typography = typography) {
                 CompositionLocalProvider(LocalAppColors provides appColors) {
+                    val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+                    val uiScope = androidx.compose.runtime.rememberCoroutineScope()
+                    val undoLabel = stringResource(R.string.book_undo)
+                    val finishedMsg = stringResource(R.string.book_marked_finished)
+                    val resetMsg = stringResource(R.string.book_progress_reset)
+                    val changeWithUndo = { book: com.nosferatu.launcher.data.EbookEntity, msg: String, change: () -> Unit ->
+                        change()
+                        uiScope.launch {
+                            snackbar.currentSnackbarData?.dismiss()
+                            if (snackbar.showSnackbar(msg, actionLabel = undoLabel, duration = androidx.compose.material3.SnackbarDuration.Short) == androidx.compose.material3.SnackbarResult.ActionPerformed) viewModel.restoreProgress(book)
+                        }
+                    }
                     Scaffold(
                         modifier = Modifier
                             .fillMaxSize()
                             .systemBarsPadding(),
+                        snackbarHost = {
+                            androidx.compose.material3.SnackbarHost(snackbar) {
+                                androidx.compose.material3.Snackbar(it, containerColor = appColors.onBg, contentColor = appColors.bg, actionColor = appColors.bg, actionContentColor = appColors.bg)
+                            }
+                        },
                         bottomBar = {
                             BottomBar(
                                 selectedTab = uiState.screenSelectionTab,
@@ -147,9 +167,13 @@ class MainActivity: AppCompatActivity() {
                                 ScreenSelectionTab.Home -> HomeScreen(
                                     uiState,
                                     onOpenBook = { openBook(it) },
-                                    onSyncClick = { viewModel.scanBooks() }
+                                    onSyncClick = { viewModel.scanBooks() },
+                                    rootPath = libraryConfig.rootPath,
+                                    onGrantPermission = { checkAndRequestPermissions() }
                                 )
                                 ScreenSelectionTab.MyBooks -> {
+                                    var status by remember { mutableStateOf(com.nosferatu.launcher.ui.components.books.StatusFilter.ALL) }
+                                    val shown = remember(uiState.books, status) { uiState.books.filter { status.matches(it) } }
                                     Column {
                                         BooksFilterBar(
                                             uiState = uiState,
@@ -158,16 +182,26 @@ class MainActivity: AppCompatActivity() {
                                                 viewModel.onFilterChange(newFilter)
                                             },
                                             onSortClick = { viewModel.cycleSort() },
-                                            onQueryChange = { viewModel.onQueryChange(it) }
+                                            onQueryChange = { viewModel.onQueryChange(it) },
+                                            status = status,
+                                            onStatusChange = { status = it }
                                         )
-                                        BooksScreenLibraryList(
-                                            uiState,
+                                        if (!uiState.hasPermission || (uiState.books.isEmpty() && uiState.query.isBlank())) {
+                                            com.nosferatu.launcher.ui.components.common.LibraryEmptyState(uiState.hasPermission, libraryConfig.rootPath) { checkAndRequestPermissions() }
+                                        } else if (shown.isEmpty() && uiState.query.isBlank()) {
+                                            androidx.compose.material3.Text(
+                                                stringResource(R.string.filter_empty),
+                                                modifier = Modifier.padding(16.dp),
+                                                color = appColors.onBgMuted
+                                            )
+                                        } else BooksScreenLibraryList(
+                                            uiState.copy(books = shown),
                                             onOpenBook = { openBook(it) },
                                             onToggleAuthor = { author ->
                                                 viewModel.toggleAuthorExpansion(author)
                                             },
-                                            onMarkFinished = { viewModel.markFinished(it.id) },
-                                            onResetProgress = { viewModel.resetProgress(it.id) }
+                                            onMarkFinished = { b -> changeWithUndo(b, finishedMsg) { viewModel.markFinished(b.id) } },
+                                            onResetProgress = { b -> changeWithUndo(b, resetMsg) { viewModel.resetProgress(b.id) } }
                                         )
                                     }
                                 }

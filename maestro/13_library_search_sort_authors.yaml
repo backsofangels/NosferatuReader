@@ -16,5 +16,5 @@ appId: com.nosferatu.launcher
 - eraseText: 10
 - tapOn: "Autori"
 - assertVisible: "Mary Wollstonecraft Shelley"
-- tapOn: "Mary Wollstonecraft Shelley"
 - assertVisible: "Frankenstein.*"
+# One book per author: the row alone, with the author under the title, no header to collapse.

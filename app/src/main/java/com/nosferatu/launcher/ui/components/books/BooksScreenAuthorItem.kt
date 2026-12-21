@@ -2,6 +2,7 @@ package com.nosferatu.launcher.ui.components.books
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,7 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.dimensionResource
 import com.nosferatu.launcher.R
 import com.nosferatu.launcher.ui.LocalAppColors
@@ -23,6 +25,7 @@ import com.nosferatu.launcher.ui.LocalAppColors
 @Composable
 fun BooksScreenAuthorItem(
     author: String,
+    bookCount: Int,
     isExpanded: Boolean,
     onToggle: () -> Unit
 ) {
@@ -34,18 +37,23 @@ fun BooksScreenAuthorItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = author,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = LocalAppColors.current.onBg
+            )
+            Text(
+                text = androidx.compose.ui.res.pluralStringResource(R.plurals.author_book_count, bookCount, bookCount),
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalAppColors.current.onBgMuted
+            )
+        }
         Text(
-            text = author.uppercase(),
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = LocalAppColors.current.onBg
-        )
-        Icon(
-            painter = painterResource(
-                id = if (isExpanded) R.drawable.ic_expand_less else R.drawable.ic_expand_more
-            ),
-            contentDescription = null,
-            modifier = Modifier.size(dimensionResource(id = com.nosferatu.launcher.R.dimen.icon_small)),
-            tint = LocalAppColors.current.onBg
+            text = "›",
+            fontSize = 20.sp,
+            color = LocalAppColors.current.onBgMuted,
+            modifier = Modifier.rotate(if (isExpanded) 90f else 0f)
         )
     }
 }

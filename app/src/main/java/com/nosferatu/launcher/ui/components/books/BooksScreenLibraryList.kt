@@ -101,11 +101,13 @@ fun BooksScreenLibraryList(
             LibraryFilterTab.AUTHORS -> {
                 expandableGroup(
                     groups = groupedBooks,
-                    expandedKeys = state.expandedAuthors,
+                    // expandedAuthors holds the authors the user toggled: all are open until closed.
+                    expandedKeys = groupedBooks.keys - state.expandedAuthors,
                     onToggle = onToggleAuthor,
                     headerContent = { author, isExpanded ->
                         BooksScreenAuthorItem (
                             author = author,
+                            bookCount = groupedBooks[author]?.size ?: 0,
                             isExpanded = isExpanded,
                             onToggle = { onToggleAuthor(author) }
                         )
@@ -114,6 +116,15 @@ fun BooksScreenLibraryList(
                         BooksScreenBookItem(
                             book = book,
                             showAuthor = false,
+                            onClick = { onOpenBook(book) },
+                            onLongClick = { actionBook = book }
+                        )
+                    },
+                    // An author with one book: the row alone, with the author under the title, no header to open.
+                    singleContent = { book ->
+                        BooksScreenBookItem(
+                            book = book,
+                            showAuthor = true,
                             onClick = { onOpenBook(book) },
                             onLongClick = { actionBook = book }
                         )
@@ -150,11 +161,18 @@ private fun <T> LazyListScope.expandableGroup(
     expandedKeys: Set<String>,
     onToggle: (String) -> Unit,
     headerContent: @Composable (String, Boolean) -> Unit,
-    itemContent: @Composable (T) -> Unit
+    itemContent: @Composable (T) -> Unit,
+    singleContent: (@Composable (T) -> Unit)? = null
 ) {
     val groupEntries = groups.entries.toList()
 
     groupEntries.forEachIndexed { groupIndex, (key, items) ->
+
+        if (singleContent != null && items.size == 1) {
+            item(key = "single_$key") { singleContent(items[0]) }
+            if (groupIndex < groupEntries.size - 1) item(key = "div_$key") { ListDivider() }
+            return@forEachIndexed
+        }
 
         item(key = "header_$key") {
             headerContent(key, expandedKeys.contains(key))

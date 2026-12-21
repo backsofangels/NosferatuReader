@@ -3,7 +3,13 @@ package com.nosferatu.launcher.ui.components.books
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -39,6 +45,7 @@ fun BooksScreenBookItem(
     onClick: () -> Unit,
     onLongClick: () -> Unit = {}
 ) {
+    val moreLabel = stringResource(id = com.nosferatu.launcher.R.string.cd_book_actions)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -111,14 +118,34 @@ fun BooksScreenBookItem(
                     )
                 }
             }
+            val pct = (book.progression.coerceIn(0.0, 1.0) * 100).roundToInt()
+            if (pct > 0) {
+                Row(Modifier.padding(top = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_xs)), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(96.dp).height(4.dp).background(LocalAppColors.current.progressTrack)) {
+                        Box(Modifier.fillMaxWidth(pct / 100f).fillMaxSize().background(LocalAppColors.current.onBg))
+                    }
+                    Text(
+                        text = stringResource(id = com.nosferatu.launcher.R.string.read_percent_format, pct.toString()),
+                        modifier = Modifier.padding(start = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_sm)),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = LocalAppColors.current.onBg
+                    )
+                }
+            }
         }
 
-        val pct = (book.progression.coerceIn(0.0, 1.0) * 100).roundToInt()
         Text(
-            text = if (pct > 0) stringResource(id = com.nosferatu.launcher.R.string.read_percent_format, pct.toString()) else stringResource(id = com.nosferatu.launcher.R.string.status_unread),
-            fontSize = 12.sp,
-            fontWeight = if (pct > 0) FontWeight.Bold else FontWeight.Normal,
-            color = if (pct > 0) LocalAppColors.current.onBg else LocalAppColors.current.onBgMuted
+            text = "⋯",
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            color = LocalAppColors.current.onBg,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .semantics { contentDescription = moreLabel }
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onLongClick)
+                .size(dimensionResource(id = com.nosferatu.launcher.R.dimen.touch_target_min))
+                .wrapContentSize(Alignment.Center)
         )
     }
 }

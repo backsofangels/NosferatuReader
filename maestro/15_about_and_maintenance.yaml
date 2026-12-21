@@ -11,7 +11,7 @@ appId: com.nosferatu.launcher
 - assertVisible: "I testi completi.*"
 - back
 - back
-- tapOn: "Manutenzione"
+- tapOn: "Gestione libreria"
 - tapOn: "Reset libreria"
 - assertVisible: "Cancella tutti i libri.*"
 - tapOn: "Annulla"

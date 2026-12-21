@@ -167,6 +167,8 @@ class LibraryRepository(
 
     suspend fun markFinished(bookId: Long) = bookDao.markFinished(bookId)
 
+    suspend fun restoreProgress(book: EbookEntity) = bookDao.restoreProgress(book.id, book.lastLocationJson, book.progression, book.lastReadAt)
+
     suspend fun deleteBooks() {
         Log.d(_tag, "Deleting all books")
         bookDao.deleteBooks()

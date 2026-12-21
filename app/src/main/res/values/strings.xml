@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Nosferatu Launcher</string>
+    <string name="app_name">NosferatuReader</string>
     <string name="library_is_empty">Empty library</string>
     <string name="button_sync">Sincronizza</string>
     <string name="button_sync_busy">Sincronizzazione in corso…</string>
@@ -17,7 +17,7 @@
     <string name="read_percent_format">%1$s%% LETTO</string>
     <string name="aa_sample">Aa</string>
     <string name="dimension_label">Dimensioni carattere</string>
-    <string name="symbol_minus">-</string>
+    <string name="symbol_minus">−</string>
     <string name="symbol_plus">+</string>
     <string name="in_reading">In lettura</string>
     <string name="font_size_title">Dimensione testo</string>
@@ -119,7 +119,9 @@
     <string name="volume_step_chapter">Saltano il capitolo</string>
     <string name="setting_library_folder">Cartella della libreria</string>
     <string name="folder_use_this">Usa questa cartella</string>
-    <string name="folder_up">.. (cartella superiore)</string>
+    <string name="folder_up">Cartella superiore</string>
+    <string name="folder_books">Libri EPUB in questa cartella: %1$d</string>
+    <string name="folder_no_books">Nessun libro EPUB in questa cartella</string>
     <string name="folder_empty">Nessuna sottocartella</string>
     <!-- Library sort and search -->
     <string name="sort_recent">Più recenti</string>
@@ -160,4 +162,36 @@
     <string name="cancel">Annulla</string>
     <string name="book_reset_confirm">Azzerare l\'avanzamento? La posizione di lettura andrà persa.</string>
     <string name="page_of_chapter">pag. %1$d/%2$d</string>
+    <string name="permission_needed_title">Serve l\'accesso ai file</string>
+    <string name="permission_needed_body">L\'app legge solo i file EPUB della cartella che scegli.</string>
+    <string name="permission_grant">Consenti accesso</string>
+    <string name="library_empty_title">Nessun libro in libreria</string>
+    <string name="library_empty_body">Cerco gli EPUB in: %1$s. Cambia cartella da Impostazioni › Gestione libreria, poi premi Sincronizza.</string>
+    <string name="summary_appearance">Sfondo, carattere, interlinea, margini</string>
+    <string name="summary_status_bar">Orologio, batteria, titolo, percentuale</string>
+    <string name="summary_navigation">Tocchi, tasti volume, zona del menu</string>
+    <string name="summary_library">Cartella, scansione, esporta database</string>
+    <string name="summary_about">Versione, codice sorgente, licenze</string>
+    <string name="home_to_start">Da iniziare</string>
+    <string name="book_undo">Annulla</string>
+    <string name="book_marked_finished">Segnato come letto</string>
+    <string name="book_progress_reset">Avanzamento azzerato</string>
+    <plurals name="author_book_count">
+        <item quantity="one">%d libro</item>
+        <item quantity="other">%d libri</item>
+    </plurals>
+    <string name="cd_book_actions">Azioni del libro</string>
+    <string name="group_text">Testo</string>
+    <string name="group_page">Pagina</string>
+    <string name="group_screen">Schermo</string>
+    <string name="filter_all">Tutti</string>
+    <string name="filter_reading">In corso</string>
+    <string name="filter_unread">Da iniziare</string>
+    <string name="filter_finished">Finiti</string>
+    <string name="filter_empty">Nessun libro in questa categoria</string>
+    <string name="just_started">Appena iniziato</string>
+    <string name="footer_chapter_page">cap. pag. %1$d/%2$d</string>
+    <string name="footer_book_percent">libro %1$d%%</string>
+    <string name="font_preview_sample">Nel mezzo del cammin di nostra vita mi ritrovai per una selva oscura.</string>
+    <string name="home_finished">Finiti</string>
 </resources>

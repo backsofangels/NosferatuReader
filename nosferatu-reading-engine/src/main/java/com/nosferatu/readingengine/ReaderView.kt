@@ -501,6 +501,7 @@ class ReaderView @JvmOverloads constructor(
             linkColor = s.theme.text // 0 by default, which draws links transparent
             if (s.locale != null) textLocale = s.locale
         }
+        (text as? android.text.Spannable)?.let { ParagraphIndent.apply(it, (sizePx * 1.2f).toInt()) }
         var t = SystemClock.uptimeMillis()
         val builder = StaticLayout.Builder.obtain(text, 0, text.length, paint, textWidth)
             .setLineSpacing(0f, s.lineSpacing)

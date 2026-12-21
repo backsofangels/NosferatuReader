@@ -133,6 +133,7 @@ private fun booleanSetting(key: SettingKey, c: LibraryConfig): Pair<Boolean, (Bo
 private fun currentValueText(key: SettingKey, c: LibraryConfig): String? {
     return when (key) {
         SettingKey.LIBRARY_FOLDER -> c.rootPath.substringAfterLast('/')
+        SettingKey.ABOUT -> versionName(androidx.compose.ui.platform.LocalContext.current)
         else -> null
     }
 }
@@ -182,19 +183,32 @@ fun CategorySubMenu(
             IconButton(onClick = onBack) {
                 Icon(painter = painterResource(id = R.drawable.ic_arrow_back), contentDescription = stringResource(id = R.string.cd_back), tint = contentColor)
             }
-            Text(text = title.uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = contentColor)
+            Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = contentColor)
         }
         HorizontalDivider(thickness = dimensionResource(id = R.dimen.divider_1), color = contentColor.copy(alpha = 0.2f))
 
         items.forEachIndexed { index, item ->
             val toggle = booleanSetting(item.key, config)
+            groupTitle(item.key)?.let {
+                Text(stringResource(id = it), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = contentColor,
+                    modifier = Modifier.padding(start = pad, top = if (index == 0) pad else dimensionResource(id = R.dimen.spacing_lg), bottom = dimensionResource(id = R.dimen.spacing_xs)))
+            }
             Box(Modifier.fillMaxWidth().padding(horizontal = pad)) {
                 when {
                     toggle != null -> SwitchRow(stringResource(id = item.titleRes), toggle.first, toggle.second)
                     item.key == SettingKey.FONT_CHOICE -> {
                         val context = LocalContext.current
-                        ChoiceRow(stringResource(id = item.titleRes), FontChoiceOption.entries, { it.labelRes }, { it.value }, config.fontChoice, { config.updateFontChoice(it.value) },
-                            family = { FontCatalog.typeface(context, it.value.toInt())?.let { t -> FontFamily(t) } ?: FontFamily.Serif })
+                        Column {
+                            ChoiceRow(stringResource(id = item.titleRes), FontChoiceOption.entries, { it.labelRes }, { it.value }, config.fontChoice, { config.updateFontChoice(it.value) },
+                                family = { FontCatalog.typeface(context, it.value.toInt())?.let { t -> FontFamily(t) } ?: FontFamily.Serif })
+                            // Sample of the chosen font at the reading size, so the choice is not made from a name alone.
+                            Text(
+                                stringResource(id = R.string.font_preview_sample),
+                                fontFamily = FontCatalog.typeface(context, config.fontChoice.toInt())?.let { t -> FontFamily(t) } ?: FontFamily.Serif,
+                                fontSize = (16 * config.fontSizeScale).sp, color = contentColor,
+                                modifier = Modifier.padding(bottom = dimensionResource(id = R.dimen.spacing_sm))
+                            )
+                        }
                     }
                     item.key == SettingKey.BACKGROUND_COLOR -> ChoiceRow(stringResource(id = item.titleRes), BackgroundColorOption.entries, { it.labelRes }, { it.value }, config.backgroundMode, { config.updateBackgroundMode(it.value) })
                     item.key == SettingKey.BRIGHTNESS -> ChoiceRow(stringResource(id = item.titleRes), BrightnessOption.entries, { it.labelRes }, { it.value }, config.brightness, { config.updateBrightness(it.value) })
@@ -216,7 +230,7 @@ fun CategorySubMenu(
                         currentValueText(item.key, config)?.let {
                             Text(text = it, color = LocalAppColors.current.onBgMuted, style = MaterialTheme.typography.bodyMedium)
                         }
-                        Text(text = "›", color = contentColor.copy(alpha = 0.4f), fontSize = 20.sp, modifier = Modifier.padding(start = dimensionResource(id = R.dimen.spacing_sm)))
+                        if (item.key != SettingKey.EXPORT_DATABASE && item.key != SettingKey.WIPE_LIBRARY) Text(text = "›", color = LocalAppColors.current.onBgMuted, fontSize = 20.sp, modifier = Modifier.padding(start = dimensionResource(id = R.dimen.spacing_sm)))
                     }
                 }
             }
@@ -229,6 +243,23 @@ fun CategorySubMenu(
 }
 
 
+/** Section title shown above the first row of each group of Aspetto e tipografia. */
+private fun groupTitle(key: SettingKey): Int? = when (key) {
+    SettingKey.FONT_CHOICE -> R.string.group_text
+    SettingKey.BACKGROUND_COLOR -> R.string.group_page
+    SettingKey.BRIGHTNESS -> R.string.group_screen
+    else -> null
+}
+
+private fun categorySummary(category: Int): Int? = when (category) {
+    R.string.category_appearance -> R.string.summary_appearance
+    R.string.category_status_bar -> R.string.summary_status_bar
+    R.string.category_navigation -> R.string.summary_navigation
+    R.string.category_library -> R.string.summary_library
+    R.string.category_about -> R.string.summary_about
+    else -> null
+}
+
 @Composable
 private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color) {
     val groupedSettings = settingsList.groupBy { it.categoryRes }.entries.toList()
@@ -236,12 +267,10 @@ private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color)
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = 8.dp)
     ) {
-        // top title row, clickable to open first category
         item {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { if (groupedSettings.isNotEmpty()) onOpenCategory(groupedSettings[0].key) }
                     .padding(dimensionResource(id = R.dimen.spacing_16)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -261,13 +290,18 @@ private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color)
                         .padding(dimensionResource(id = R.dimen.spacing_16)),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = stringResource(id = category),
-                        color = contentColor.copy(alpha = 0.87f),
-                        style = MaterialTheme.typography.bodyLarge
-                    )
+                    Column {
+                        Text(
+                            text = stringResource(id = category),
+                            color = contentColor.copy(alpha = 0.87f),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        categorySummary(category)?.let {
+                            Text(text = stringResource(id = it), color = LocalAppColors.current.onBgMuted, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
                     Spacer(modifier = Modifier.weight(1f))
-                    Text(text = "›", color = contentColor.copy(alpha = 0.4f))
+                    Text(text = "›", color = LocalAppColors.current.onBgMuted)
                 }
             }
 

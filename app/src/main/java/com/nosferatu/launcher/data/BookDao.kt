@@ -22,6 +22,9 @@ interface BookDao {
     @Query("UPDATE books SET lastLocationJson = NULL, progression = 0.0, lastReadAt = 0 WHERE id = :id")
     suspend fun resetProgress(id: Long)
 
+    @Query("UPDATE books SET lastLocationJson = :location, progression = :progression, lastReadAt = :lastReadAt WHERE id = :id")
+    suspend fun restoreProgress(id: Long, location: String?, progression: Double, lastReadAt: Long)
+
     @Query("UPDATE books SET progression = 1.0, lastReadAt = CAST(strftime('%s', 'now') AS INTEGER) * 1000 WHERE id = :id")
     suspend fun markFinished(id: Long)
 

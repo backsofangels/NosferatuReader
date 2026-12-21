@@ -156,7 +156,7 @@ private fun SheetLabel(text: String) {
 }
 
 @Composable
-internal fun FontChip(label: String, family: FontFamily, selected: Boolean, onClick: () -> Unit) {
+internal fun FontChip(label: String, family: FontFamily, selected: Boolean, compact: Boolean = false, onClick: () -> Unit) {
     val colors = LocalAppColors.current
     Box(
         Modifier
@@ -164,9 +164,9 @@ internal fun FontChip(label: String, family: FontFamily, selected: Boolean, onCl
             .background(if (selected) colors.onBg else colors.bg)
             .border(1.dp, if (selected) colors.onBg else colors.divider)
             .clickable(role = Role.Button) { onClick() }
-            .padding(horizontal = dimensionResource(R.dimen.spacing_16)),
+            .padding(horizontal = dimensionResource(if (compact) R.dimen.spacing_md else R.dimen.spacing_16)),
         contentAlignment = Alignment.Center
-    ) { Text(label, fontFamily = family, fontSize = 16.sp, color = if (selected) colors.bg else colors.onBg) }
+    ) { Text(label, fontFamily = family, fontSize = if (compact) 14.sp else 16.sp, color = if (selected) colors.bg else colors.onBg) }
 }
 
 @Composable
@@ -184,7 +184,7 @@ internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> U
             checked = checked, onCheckedChange = null,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = colors.bg, checkedTrackColor = colors.onBg,
-                uncheckedThumbColor = colors.onBgMuted, uncheckedTrackColor = colors.bg, uncheckedBorderColor = colors.onBgMuted
+                uncheckedThumbColor = colors.onBg, uncheckedTrackColor = colors.bg, uncheckedBorderColor = colors.onBg
             )
         )
     }

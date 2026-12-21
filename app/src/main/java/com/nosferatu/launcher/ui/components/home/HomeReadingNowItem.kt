@@ -57,7 +57,7 @@ fun HomeContinueItem(book: EbookEntity, onClick: () -> Unit) {
             Box(Modifier.padding(top = dimensionResource(R.dimen.spacing_16)).fillMaxWidth().height(4.dp).background(colors.progressTrack)) {
                 Box(Modifier.fillMaxWidth(pct / 100f).fillMaxHeight().background(colors.onBg))
             }
-            Text(stringResource(R.string.read_percent_format, pct.toString()), fontSize = 14.sp, color = colors.onBg, modifier = Modifier.padding(top = dimensionResource(R.dimen.spacing_xs)))
+            Text(if (pct == 0) stringResource(R.string.just_started) else stringResource(R.string.read_percent_format, pct.toString()), fontSize = 14.sp, color = colors.onBg, modifier = Modifier.padding(top = dimensionResource(R.dimen.spacing_xs)))
             Box(
                 Modifier
                     .padding(top = dimensionResource(R.dimen.spacing_16))
@@ -71,10 +71,13 @@ fun HomeContinueItem(book: EbookEntity, onClick: () -> Unit) {
 }
 
 @Composable
-fun HomeReadingNowItem(modifier: Modifier = Modifier, book: EbookEntity, onClick: () -> Unit) {
+fun HomeReadingNowItem(modifier: Modifier = Modifier, book: EbookEntity, showPercent: Boolean = true, onClick: () -> Unit) {
     Column(modifier.width(dimensionResource(R.dimen.home_other_cover)).clickable(onClick = onClick).padding(4.dp)) {
         Cover(book, Modifier.fillMaxWidth())
-        Text(
+        if (!showPercent) Text(
+            book.title, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            color = LocalAppColors.current.onBg, modifier = Modifier.padding(top = 8.dp)
+        ) else Text(
             stringResource(R.string.read_percent_format, percent(book).toString()),
             fontSize = 13.sp, color = LocalAppColors.current.onBg, modifier = Modifier.padding(top = 8.dp)
         )

@@ -111,6 +111,7 @@ class LibraryViewModel(
     }
 
     fun wipeLibrary() {
+        _syncResult.value = null
         viewModelScope.launch { repository.wipeLibrary() }
     }
 
@@ -146,6 +147,9 @@ class LibraryViewModel(
     fun resetProgress(bookId: Long) { saveScope.launch { repository.resetProgress(bookId) } }
 
     fun markFinished(bookId: Long) { saveScope.launch { repository.markFinished(bookId) } }
+
+    /** Undo of mark finished / reset: puts back the position the row had. */
+    fun restoreProgress(book: EbookEntity) { saveScope.launch { repository.restoreProgress(book) } }
 
     private companion object {
         val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
