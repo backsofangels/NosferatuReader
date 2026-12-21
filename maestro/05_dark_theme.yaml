@@ -10,6 +10,7 @@ appId: com.nosferatu.launcher
 - tapOn:
     point: "50%,50%"
 - tapOn: "Impostazioni lettore"
+- tapOn: "Pagina"
 - tapOn: "Nero"
 - assertVisible:
     id: immersive_footer_text
@@ -20,6 +21,7 @@ appId: com.nosferatu.launcher
 - tapOn:
     point: "50%,50%"
 - tapOn: "Impostazioni lettore"
+- tapOn: "Pagina"
 - tapOn: "Bianco"
 - assertVisible:
     id: immersive_footer_text

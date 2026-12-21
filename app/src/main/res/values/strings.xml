@@ -142,4 +142,11 @@
     <string name="about_source">Codice sorgente</string>
     <string name="about_license_note">La licenza dell\'app è nel file LICENSE del repository.</string>
     <string name="licenses_note">I testi completi sono nel repository: readium/LICENSE, FONTS.md e assets/fonts/licenses.</string>
+    <string name="sheet_tab_text">Testo</string>
+    <string name="sheet_tab_page">Pagina</string>
+    <string name="sheet_font_label">Carattere</string>
+    <string name="sheet_theme_label">Tema</string>
+    <string name="sheet_brightness_system">Sistema</string>
+    <string name="sheet_increase">Aumenta %1$s</string>
+    <string name="sheet_decrease">Diminuisci %1$s</string>
 </resources>

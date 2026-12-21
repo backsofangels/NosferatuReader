@@ -1,215 +1,240 @@
 package com.nosferatu.launcher.ui.components.fontsettings
 
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import com.nosferatu.launcher.R
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nosferatu.launcher.R
+import com.nosferatu.launcher.library.FontCatalog
 import com.nosferatu.launcher.library.LibraryConfig
+import com.nosferatu.launcher.library.ReaderConfig
 import com.nosferatu.launcher.ui.LocalAppColors
-import com.nosferatu.launcher.ui.components.common.SingleChoiceOptionRow
-// ...existing imports kept; removed unused ones to clean warnings
+import com.nosferatu.launcher.ui.appColorsFor
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.util.Locale
+import kotlin.math.roundToInt
 
+/** Quick reader settings in two pages (Testo, Pagina). Everything else lives in Settings. */
 @Composable
 fun ReaderTextSettings(
     libraryConfig: LibraryConfig,
-    onPreferenceChanged: () -> Unit
+    readerConfig: ReaderConfig,
+    onPreferenceChanged: () -> Unit,
+    onThemeChosen: (Int) -> Unit
 ) {
     val colors = LocalAppColors.current
-    val resolver = LocalContext.current.contentResolver
-    // Where the slider starts while the reader still follows the system.
-    val systemBrightness = remember { (android.provider.Settings.System.getInt(resolver, android.provider.Settings.System.SCREEN_BRIGHTNESS, 128) / 255f).coerceIn(0.05f, 1f) }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.bg)
-            .padding(top = 24.dp)
-    ) {
-      // The sliders are inset; the rows below run edge to edge like the theme rows the sheet adds after them.
-      Column(modifier = Modifier.padding(horizontal = 24.dp)) {
-        SliderRow(
-            label = stringResource(id = R.string.dimension_label),
-            currentValue = libraryConfig.fontSizeScale,
-            minValue = 0.5f,
-            maxValue = 2.5f,
-            steps = 20,
-            onValueChange = {
-                libraryConfig.updateFontSize(it)
-                onPreferenceChanged()
-            }
-        )
-        SliderRow(
-            label = stringResource(id = R.string.line_spacing_label),
-            currentValue = libraryConfig.lineSpacing,
-            minValue = 1.0f,
-            maxValue = 2.0f,
-            steps = 9,
-            onValueChange = {
-                libraryConfig.updateLineSpacing(it)
-                onPreferenceChanged()
-            }
-        )
-        SliderRow(
-            label = stringResource(id = R.string.margins_label),
-            currentValue = libraryConfig.sideMargin,
-            minValue = 0.02f,
-            maxValue = 0.18f,
-            steps = 7,
-            onValueChange = {
-                libraryConfig.updateSideMargin(it)
-                onPreferenceChanged()
-            }
-        )
-        SliderRow(
-            label = stringResource(id = R.string.brightness_label),
-            currentValue = if (libraryConfig.brightness >= 0f) libraryConfig.brightness else systemBrightness,
-            minValue = 0.05f,
-            maxValue = 1.0f,
-            steps = 18,
-            onValueChange = {
-                libraryConfig.updateBrightness(it)
-                onPreferenceChanged()
-            }
-        )
-      }
-        // Quick switch for a book that looks off: the choice lives in Settings too, which lists everything.
-        SingleChoiceOptionRow(
-            label = stringResource(id = if (libraryConfig.publisherStyles) R.string.publisher_styles_on else R.string.publisher_styles_off),
-            selected = libraryConfig.publisherStyles,
-            onClick = {
-                libraryConfig.updatePublisherStyles(!libraryConfig.publisherStyles)
-                onPreferenceChanged()
-            }
-        )
-        HorizontalDivider(modifier = Modifier.padding(top = 8.dp), color = colors.onBg.copy(alpha = 0.12f))
-    }
-}
-
-/**
- * Componente con pulsanti + / - e Slider per controllo granulare.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SliderRow(
-    label: String,
-    currentValue: Float,
-    minValue: Float,
-    maxValue: Float,
-    steps: Int = 0,
-    onValueChange: (Float) -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp)
-    ) {
-        Text(
-            text = label.uppercase(),
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp
-            ),
-            color = LocalAppColors.current.onBg.copy(alpha = 0.6f)
-        )
-
-        Row(
-            modifier = Modifier
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    Column(Modifier.fillMaxWidth().background(colors.bg)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = dimensionResource(R.dimen.spacing_lg))) {
+            SheetTab(stringResource(R.string.sheet_tab_text), page == 0, Modifier.weight(1f)) { page = 0 }
+            SheetTab(stringResource(R.string.sheet_tab_page), page == 1, Modifier.weight(1f)) { page = 1 }
+        }
+        Column(
+            Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically, // Allinea i centri di pulsanti e slider
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                .heightIn(min = dimensionResource(R.dimen.sheet_page_min_height))
+                .padding(horizontal = dimensionResource(R.dimen.spacing_lg), vertical = dimensionResource(R.dimen.spacing_sm))
         ) {
-            // `steps` counts the stops between the ends, so the slider has steps + 1 intervals: the buttons move by one.
-            ControlTextButton(stringResource(id = R.string.symbol_minus)) {
-                if (currentValue > minValue) {
-                    val stepSize = (maxValue - minValue) / (if (steps > 0) steps + 1 else 10)
-                    onValueChange((currentValue - stepSize).coerceAtLeast(minValue))
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(36.dp)
-                    .background(LocalAppColors.current.bg), // evita che colori Material3 interni traspariscano
-                contentAlignment = Alignment.Center
-            ) {
-                Slider(
-                    value = currentValue,
-                    onValueChange = onValueChange,
-                    valueRange = minValue..maxValue,
-                    steps = steps,
-                    modifier = Modifier.fillMaxWidth(),
-                    thumb = {
-                        Box(
-                            Modifier
-                                .width(2.dp)
-                                .height(20.dp)
-                                .background(LocalAppColors.current.onBg)
-                        )
-                    },
-                    track = { sliderState ->
-                        // Disegno manuale della linea per il centramento assoluto
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(LocalAppColors.current.progressTrack.copy(alpha = 0.3f)),
-                            contentAlignment = Alignment.CenterStart
-                        ) {
-                            val fraction = (sliderState.value - minValue) / (maxValue - minValue)
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(fraction)
-                                    .fillMaxHeight()
-                                    .background(LocalAppColors.current.onBg)
-                            )
-                        }
-                    }
-                )
-            }
-
-            ControlTextButton(stringResource(id = R.string.symbol_plus)) {
-                if (currentValue < maxValue) {
-                    val stepSize = (maxValue - minValue) / (if (steps > 0) steps + 1 else 10)
-                    onValueChange((currentValue + stepSize).coerceAtMost(maxValue))
-                }
-            }
+            if (page == 0) TextPage(libraryConfig, onPreferenceChanged) else PagePage(libraryConfig, readerConfig, onPreferenceChanged, onThemeChosen)
         }
     }
 }
 
 @Composable
-fun ControlTextButton(
-    symbol: String,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .size(48.dp) // Increased size from 36.dp to 48.dp
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center
-    ) {
+private fun TextPage(cfg: LibraryConfig, changed: () -> Unit) {
+    val context = LocalContext.current
+    val names = listOf(R.string.font_choice_default, R.string.font_choice_literata, R.string.font_choice_lora, R.string.font_choice_source_serif, R.string.font_choice_atkinson)
+    SheetLabel(stringResource(R.string.sheet_font_label))
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = dimensionResource(R.dimen.spacing_sm)), horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))) {
+        names.forEachIndexed { i, res ->
+            val family = remember(i) { FontCatalog.typeface(context, i)?.let { FontFamily(it) } ?: FontFamily.Serif }
+            FontChip(stringResource(res), family, cfg.fontChoice.roundToInt() == i) { cfg.updateFontChoice(i.toFloat()); changed() }
+        }
+    }
+    val sizeLabel = stringResource(R.string.dimension_label)
+    Stepper(sizeLabel, "${(cfg.fontSizeScale * 100).roundToInt()}%",
+        { cfg.updateFontSize((cfg.fontSizeScale - 0.1f).coerceAtLeast(0.5f)); changed() },
+        { cfg.updateFontSize((cfg.fontSizeScale + 0.1f).coerceAtMost(2.5f)); changed() })
+    val spacingLabel = stringResource(R.string.line_spacing_label)
+    Stepper(spacingLabel, String.format(Locale.getDefault(), "%.1f", cfg.lineSpacing),
+        { cfg.updateLineSpacing((cfg.lineSpacing - 0.1f).coerceAtLeast(1.0f)); changed() },
+        { cfg.updateLineSpacing((cfg.lineSpacing + 0.1f).coerceAtMost(2.0f)); changed() })
+    if (Build.VERSION.SDK_INT >= 26) SwitchRow(stringResource(R.string.setting_justify), cfg.justify) { cfg.updateJustify(it); changed() }
+    SwitchRow(stringResource(R.string.setting_hyphenation), cfg.hyphenation) { cfg.updateHyphenation(it); changed() }
+}
+
+@Composable
+private fun PagePage(cfg: LibraryConfig, readerConfig: ReaderConfig, changed: () -> Unit, onThemeChosen: (Int) -> Unit) {
+    val colors = LocalAppColors.current
+    val resolver = LocalContext.current.contentResolver
+    val systemBrightness = remember { (android.provider.Settings.System.getInt(resolver, android.provider.Settings.System.SCREEN_BRIGHTNESS, 128) / 255f).coerceIn(0.05f, 1f) }
+    val current = if (readerConfig.readingBackgroundMode >= 0f) readerConfig.readingBackgroundMode.toInt() else cfg.backgroundMode.toInt()
+    SheetLabel(stringResource(R.string.sheet_theme_label))
+    Row(Modifier.fillMaxWidth().padding(vertical = dimensionResource(R.dimen.spacing_sm)), horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_md))) {
+        listOf(R.string.color_white, R.string.color_cream, R.string.color_black).forEachIndexed { mode, res ->
+            val swatch = appColorsFor(mode.toFloat())
+            val name = stringResource(res)
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(dimensionResource(R.dimen.sheet_swatch_height))
+                    .background(swatch.bg)
+                    .border(if (mode == current) 3.dp else 1.dp, if (mode == current) colors.accent else colors.divider)
+                    .semantics { contentDescription = name }
+                    .clickable(role = Role.Button) { onThemeChosen(mode) },
+                contentAlignment = Alignment.Center
+            ) { Text("Aa", color = swatch.onBg, fontSize = 22.sp, fontFamily = FontFamily.Serif) }
+        }
+    }
+    val marginsLabel = stringResource(R.string.margins_label)
+    Stepper(marginsLabel, "${(cfg.sideMargin * 100).roundToInt()}%",
+        { cfg.updateSideMargin((cfg.sideMargin - 0.02f).coerceAtLeast(0.02f)); changed() },
+        { cfg.updateSideMargin((cfg.sideMargin + 0.02f).coerceAtMost(0.18f)); changed() })
+    val verticalLabel = stringResource(R.string.setting_vertical_margins)
+    Stepper(verticalLabel, "${(cfg.verticalMargin * 100).roundToInt()}%",
+        { cfg.updateVerticalMargin((cfg.verticalMargin - 0.01f).coerceAtLeast(0.01f)); changed() },
+        { cfg.updateVerticalMargin((cfg.verticalMargin + 0.01f).coerceAtMost(0.08f)); changed() })
+    val shown = if (cfg.brightness >= 0f) cfg.brightness else systemBrightness
+    var drag by remember { mutableFloatStateOf(shown) }
+    LaunchedEffect(shown) { drag = shown }
+    Row(Modifier.fillMaxWidth().heightIn(min = dimensionResource(R.dimen.touch_target_min)), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.brightness_label), color = colors.onBg, modifier = Modifier.width(112.dp))
+        Slider(
+            value = drag,
+            onValueChange = { drag = it },
+            onValueChangeFinished = { cfg.updateBrightness(drag); changed() },
+            valueRange = 0.05f..1f,
+            colors = SliderDefaults.colors(thumbColor = colors.onBg, activeTrackColor = colors.onBg, inactiveTrackColor = colors.progressTrack, activeTickColor = colors.onBg, inactiveTickColor = colors.progressTrack),
+            modifier = Modifier.weight(1f)
+        )
         Text(
-            text = symbol,
-            fontSize = 24.sp, // Increased font size from 20.sp to 24.sp
-            fontWeight = FontWeight.Normal,
-            color = LocalAppColors.current.onBg
+            stringResource(R.string.sheet_brightness_system),
+            color = if (cfg.brightness < 0f) colors.accent else colors.onBgMuted,
+            fontWeight = if (cfg.brightness < 0f) FontWeight.Bold else FontWeight.Normal,
+            modifier = Modifier
+                .heightIn(min = dimensionResource(R.dimen.touch_target_min))
+                .clickable(role = Role.Button) { cfg.updateBrightness(-1f); changed() }
+                .padding(start = dimensionResource(R.dimen.spacing_sm))
+                .wrapContentHeight(Alignment.CenterVertically)
         )
     }
+    SwitchRow(stringResource(R.string.setting_publisher_styles), cfg.publisherStyles) { cfg.updatePublisherStyles(it); changed() }
+}
+
+@Composable
+private fun SheetTab(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val colors = LocalAppColors.current
+    Column(
+        modifier
+            .heightIn(min = dimensionResource(R.dimen.touch_target_min))
+            .clickable(role = Role.Tab) { onClick() },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(label, color = if (selected) colors.onBg else colors.onBgMuted, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, fontSize = 16.sp)
+        Spacer(Modifier.height(dimensionResource(R.dimen.spacing_xs)))
+        Box(Modifier.fillMaxWidth().height(dimensionResource(R.dimen.sheet_tab_underline)).background(if (selected) colors.accent else colors.divider))
+    }
+}
+
+@Composable
+private fun SheetLabel(text: String) {
+    Text(text.uppercase(), color = LocalAppColors.current.onBgMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(top = dimensionResource(R.dimen.spacing_sm)))
+}
+
+@Composable
+private fun FontChip(label: String, family: FontFamily, selected: Boolean, onClick: () -> Unit) {
+    val colors = LocalAppColors.current
+    Box(
+        Modifier
+            .heightIn(min = dimensionResource(R.dimen.touch_target_min))
+            .background(if (selected) colors.onBg else colors.bg)
+            .border(1.dp, if (selected) colors.onBg else colors.divider)
+            .clickable(role = Role.Button) { onClick() }
+            .padding(horizontal = dimensionResource(R.dimen.spacing_16)),
+        contentAlignment = Alignment.Center
+    ) { Text(label, fontFamily = family, fontSize = 16.sp, color = if (selected) colors.bg else colors.onBg) }
+}
+
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val colors = LocalAppColors.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = dimensionResource(R.dimen.touch_target_min))
+            .clickable(role = Role.Switch) { onChange(!checked) },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = colors.onBg, modifier = Modifier.weight(1f))
+        Switch(
+            checked = checked, onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = colors.bg, checkedTrackColor = colors.onBg,
+                uncheckedThumbColor = colors.onBgMuted, uncheckedTrackColor = colors.bg, uncheckedBorderColor = colors.onBgMuted
+            )
+        )
+    }
+}
+
+/** Label, value in the middle, [-] and [+] that repeat while held. One relayout per step, no dragging. */
+@Composable
+private fun Stepper(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
+    val colors = LocalAppColors.current
+    Column(Modifier.fillMaxWidth().padding(vertical = dimensionResource(R.dimen.spacing_xs))) {
+        SheetLabel(label)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            StepButton(stringResource(R.string.symbol_minus), stringResource(R.string.sheet_decrease, label), onMinus)
+            Text(value, color = colors.onBg, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            StepButton(stringResource(R.string.symbol_plus), stringResource(R.string.sheet_increase, label), onPlus)
+        }
+    }
+}
+
+@Composable
+private fun StepButton(symbol: String, description: String, onStep: () -> Unit) {
+    val colors = LocalAppColors.current
+    val step by rememberUpdatedState(onStep)
+    val scope = rememberCoroutineScope()
+    Box(
+        Modifier
+            .width(dimensionResource(R.dimen.sheet_stepper_button_width))
+            .heightIn(min = dimensionResource(R.dimen.touch_target_min))
+            .border(1.dp, colors.onBgMuted)
+            .semantics { contentDescription = description }
+            .pointerInput(Unit) {
+                detectTapGestures(onPress = {
+                    step()
+                    val job = scope.launch { delay(400); while (true) { step(); delay(120) } }
+                    tryAwaitRelease()
+                    job.cancel()
+                })
+            },
+        contentAlignment = Alignment.Center
+    ) { Text(symbol, color = colors.onBg, fontSize = 24.sp) }
 }
