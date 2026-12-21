@@ -1,0 +1,19 @@
+# Settings > Informazioni opens About and the licence list; Reset libreria asks before wiping and Annulla keeps the books.
+appId: com.nosferatu.launcher
+---
+- launchApp
+- tapOn: "Impostazioni"
+- tapOn: "Informazioni"
+- tapOn: "Informazioni sull'app"
+- assertVisible: "Codice sorgente"
+- back
+- tapOn: "Licenze di terze parti"
+- assertVisible: "I testi completi.*"
+- back
+- back
+- tapOn: "Manutenzione"
+- tapOn: "Reset libreria"
+- assertVisible: "Cancella tutti i libri.*"
+- tapOn: "Annulla"
+- tapOn: "Libreria"
+- assertVisible: "Frankenstein.*"

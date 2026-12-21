@@ -29,7 +29,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import com.nosferatu.launcher.ui.components.common.SectionHeader
-import com.nosferatu.launcher.ui.components.common.SingleChoiceOptionRow
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import com.nosferatu.launcher.library.FontCatalog
+import com.nosferatu.launcher.ui.components.fontsettings.FontChip
 import com.nosferatu.launcher.library.LibraryConfig
 import com.nosferatu.launcher.ui.LocalAppColors
 import com.nosferatu.launcher.ui.components.fontsettings.FontSizeStepper
@@ -88,53 +92,8 @@ fun SettingsScreen(libraryConfig: LibraryConfig, onLibraryFolderChanged: () -> U
             is SettingsNavigation.SubMenu -> {
                 val back = { currentNav = if (nav.parentCategoryRes != null) SettingsNavigation.Category(nav.parentCategoryRes) else SettingsNavigation.Main }
                 when (nav.key) {
-                    SettingKey.FONT_CHOICE -> SelectionSubMenu(
-                        title = stringResource(id = R.string.setting_font_choice),
-                        currentValue = libraryConfig.fontChoice,
-                        options = FontChoiceOption.entries.toTypedArray(),
-                        getLabelRes = { it.labelRes },
-                        getValue = { it.value },
-                        onBack = back,
-                        onSelect = { libraryConfig.updateFontChoice(it.value) }
-                    )
-                    SettingKey.BACKGROUND_COLOR -> SelectionSubMenu(
-                        title = stringResource(id = R.string.setting_background_color),
-                        currentValue = libraryConfig.backgroundMode,
-                        options = BackgroundColorOption.entries.toTypedArray(),
-                        getLabelRes = { it.labelRes },
-                        getValue = { it.value },
-                        onBack = back,
-                        onSelect = { libraryConfig.updateBackgroundMode(it.value) }
-                    )
                     SettingKey.ABOUT -> AboutMenu(licenses = false, onBack = back)
                     SettingKey.LICENSES -> AboutMenu(licenses = true, onBack = back)
-                    SettingKey.BRIGHTNESS -> SelectionSubMenu(
-                        title = stringResource(id = R.string.setting_brightness),
-                        currentValue = libraryConfig.brightness,
-                        options = BrightnessOption.entries.toTypedArray(),
-                        getLabelRes = { it.labelRes },
-                        getValue = { it.value },
-                        onBack = back,
-                        onSelect = { libraryConfig.updateBrightness(it.value) }
-                    )
-                    SettingKey.TAP_ZONE -> SelectionSubMenu(
-                        title = stringResource(id = R.string.setting_tap_zone),
-                        currentValue = libraryConfig.tapCenter,
-                        options = TapZoneOption.entries.toTypedArray(),
-                        getLabelRes = { it.labelRes },
-                        getValue = { it.value },
-                        onBack = back,
-                        onSelect = { libraryConfig.updateTapCenter(it.value) }
-                    )
-                    SettingKey.VOLUME_STEP -> SelectionSubMenu(
-                        title = stringResource(id = R.string.setting_volume_step),
-                        currentValue = libraryConfig.volumeStep,
-                        options = VolumeStepOption.entries.toTypedArray(),
-                        getLabelRes = { it.labelRes },
-                        getValue = { it.value },
-                        onBack = back,
-                        onSelect = { libraryConfig.updateVolumeStep(it.value) }
-                    )
                     SettingKey.LIBRARY_FOLDER -> FolderPickerMenu(
                         title = stringResource(id = R.string.setting_library_folder),
                         startPath = libraryConfig.rootPath,
@@ -148,47 +107,6 @@ fun SettingsScreen(libraryConfig: LibraryConfig, onLibraryFolderChanged: () -> U
                     else -> currentNav = SettingsNavigation.Main
                 }
             }
-        }
-    }
-}
-
-@Composable
-fun <T> SelectionSubMenu(
-    title: String,
-    currentValue: Float,
-    options: Array<T>,
-    getLabelRes: (T) -> Int,
-    getValue: (T) -> Float,
-    onBack: () -> Unit,
-    onSelect: (T) -> Unit
-) {
-    // use the actual app theme colours, not derived from the setting value
-    val bg = LocalAppColors.current.bg
-    val contentColor = LocalAppColors.current.onBg
-
-    Column(modifier = Modifier.fillMaxSize().background(bg)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(dimensionResource(id = R.dimen.spacing_16)),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(dimensionResource(id = R.dimen.touch_target_min))) {
-                Icon(painter = painterResource(id = R.drawable.ic_arrow_back), contentDescription = stringResource(id = R.string.cd_back), tint = contentColor)
-            }
-            Text(text = title.uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = contentColor)
-        }
-        HorizontalDivider(thickness = dimensionResource(id = R.dimen.divider_1), color = contentColor.copy(alpha = 0.2f))
-
-        // select the option whose value is nearest to the saved/current value
-        val nearestOption = options.minByOrNull { abs(getValue(it) - currentValue) }
-
-        options.forEach { option ->
-            val isSelected = option == nearestOption
-            SingleChoiceOptionRow(
-                label = stringResource(id = getLabelRes(option)),
-                selected = isSelected,
-                onClick = { onSelect(option) }
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = dimensionResource(id = R.dimen.spacing_16)), thickness = dimensionResource(id = R.dimen.divider_thin), color = contentColor.copy(alpha = 0.12f))
         }
     }
 }
@@ -213,16 +131,34 @@ private fun booleanSetting(key: SettingKey, c: LibraryConfig): Pair<Boolean, (Bo
 /** What a row that opens a page shows on its right: the current choice. */
 @Composable
 private fun currentValueText(key: SettingKey, c: LibraryConfig): String? {
-    @Composable fun <T> nearest(options: Array<T>, value: (T) -> Float, current: Float, label: (T) -> Int) =
-        options.minByOrNull { abs(value(it) - current) }?.let { stringResource(label(it)) }
     return when (key) {
-        SettingKey.FONT_CHOICE -> nearest(FontChoiceOption.entries.toTypedArray(), { it.value }, c.fontChoice) { it.labelRes }
-        SettingKey.BACKGROUND_COLOR -> nearest(BackgroundColorOption.entries.toTypedArray(), { it.value }, c.backgroundMode) { it.labelRes }
-        SettingKey.BRIGHTNESS -> nearest(BrightnessOption.entries.toTypedArray(), { it.value }, c.brightness) { it.labelRes }
-        SettingKey.TAP_ZONE -> nearest(TapZoneOption.entries.toTypedArray(), { it.value }, c.tapCenter) { it.labelRes }
-        SettingKey.VOLUME_STEP -> nearest(VolumeStepOption.entries.toTypedArray(), { it.value }, c.volumeStep) { it.labelRes }
         SettingKey.LIBRARY_FOLDER -> c.rootPath.substringAfterLast('/')
         else -> null
+    }
+}
+
+/** A few exclusive choices shown as chips in the row itself; the one nearest to the saved value is selected. */
+@Composable
+private fun <T> ChoiceRow(
+    label: String,
+    options: List<T>,
+    labelRes: (T) -> Int,
+    value: (T) -> Float,
+    current: Float,
+    onSelect: (T) -> Unit,
+    family: ((T) -> FontFamily)? = null
+) {
+    val selected = options.minByOrNull { abs(value(it) - current) }
+    Column(Modifier.fillMaxWidth().padding(vertical = dimensionResource(id = R.dimen.spacing_sm))) {
+        Text(label.uppercase(), color = LocalAppColors.current.onBgMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()).padding(top = dimensionResource(id = R.dimen.spacing_sm)),
+            horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.spacing_sm))
+        ) {
+            options.forEach { o ->
+                FontChip(stringResource(id = labelRes(o)), family?.invoke(o) ?: FontFamily.Default, o == selected) { onSelect(o) }
+            }
+        }
     }
 }
 
@@ -255,6 +191,15 @@ fun CategorySubMenu(
             Box(Modifier.fillMaxWidth().padding(horizontal = pad)) {
                 when {
                     toggle != null -> SwitchRow(stringResource(id = item.titleRes), toggle.first, toggle.second)
+                    item.key == SettingKey.FONT_CHOICE -> {
+                        val context = LocalContext.current
+                        ChoiceRow(stringResource(id = item.titleRes), FontChoiceOption.entries, { it.labelRes }, { it.value }, config.fontChoice, { config.updateFontChoice(it.value) },
+                            family = { FontCatalog.typeface(context, it.value.toInt())?.let { t -> FontFamily(t) } ?: FontFamily.Serif })
+                    }
+                    item.key == SettingKey.BACKGROUND_COLOR -> ChoiceRow(stringResource(id = item.titleRes), BackgroundColorOption.entries, { it.labelRes }, { it.value }, config.backgroundMode, { config.updateBackgroundMode(it.value) })
+                    item.key == SettingKey.BRIGHTNESS -> ChoiceRow(stringResource(id = item.titleRes), BrightnessOption.entries, { it.labelRes }, { it.value }, config.brightness, { config.updateBrightness(it.value) })
+                    item.key == SettingKey.TAP_ZONE -> ChoiceRow(stringResource(id = item.titleRes), TapZoneOption.entries, { it.labelRes }, { it.value }, config.tapCenter, { config.updateTapCenter(it.value) })
+                    item.key == SettingKey.VOLUME_STEP -> ChoiceRow(stringResource(id = item.titleRes), VolumeStepOption.entries, { it.labelRes }, { it.value }, config.volumeStep, { config.updateVolumeStep(it.value) })
                     item.key == SettingKey.FONT_SIZE -> FontSizeStepper(config) {}
                     item.key == SettingKey.LINE_SPACING -> LineSpacingStepper(config) {}
                     item.key == SettingKey.MARGINS -> SideMarginStepper(config) {}

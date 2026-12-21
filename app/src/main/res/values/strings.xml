@@ -114,7 +114,7 @@
     <string name="tap_zone_small">Piccola</string>
     <string name="tap_zone_normal">Normale</string>
     <string name="tap_zone_large">Grande</string>
-    <string name="setting_volume_step">Tasti volume</string>
+    <string name="setting_volume_step">Azione dei tasti volume</string>
     <string name="volume_step_page">Girano la pagina</string>
     <string name="volume_step_chapter">Saltano il capitolo</string>
     <string name="setting_library_folder">Cartella della libreria</string>
@@ -159,4 +159,5 @@
     <string name="book_reset_progress">Azzera avanzamento</string>
     <string name="cancel">Annulla</string>
     <string name="book_reset_confirm">Azzerare l\'avanzamento? La posizione di lettura andrà persa.</string>
+    <string name="page_of_chapter">pag. %1$d/%2$d</string>
 </resources>

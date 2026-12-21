@@ -156,7 +156,7 @@ private fun SheetLabel(text: String) {
 }
 
 @Composable
-private fun FontChip(label: String, family: FontFamily, selected: Boolean, onClick: () -> Unit) {
+internal fun FontChip(label: String, family: FontFamily, selected: Boolean, onClick: () -> Unit) {
     val colors = LocalAppColors.current
     Box(
         Modifier

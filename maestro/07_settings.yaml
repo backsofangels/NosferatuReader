@@ -8,11 +8,10 @@ appId: com.nosferatu.launcher
 - scrollUntilVisible:
     element: "Luminosità"
 - assertVisible: "Schermo sempre acceso"
-- tapOn: "Luminosità"
+# exclusive choices are chips in the row, no page of their own
 - assertVisible: "Massima"
-# the system Back goes up one level at a time
-- back
-- assertVisible: "Schermo sempre acceso"
+- tapOn: "Massima"
+# the system Back goes up one level
 - back
 - assertVisible: "Barra di stato"
 - tapOn: "Barra di stato"

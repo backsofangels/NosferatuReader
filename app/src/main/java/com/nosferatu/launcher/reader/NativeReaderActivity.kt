@@ -268,7 +268,7 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
                 .put("type", "application/xhtml+xml")
                 .also { json -> tocTitle(chapter)?.let { json.put("title", it) } }
                 .put("locations", JSONObject().put("progression", round6(fraction.toDouble())).put("totalProgression", round6(total)))
-            updateUi(total)
+            updateUi(total, page + 1, pageCount)
             updateBookmarkIcon()
         }
     }
@@ -363,15 +363,16 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
 
     // --- title, progress, menu ------------------------------------------------------------------
 
-    private fun updateUi(total: Double) {
+    private fun updateUi(total: Double, page: Int, pageCount: Int) {
         val percent = (total * 100).toInt().coerceIn(0, 100)
         val title = findViewById<TextView>(R.id.menu_book_title).text
         findViewById<TextView>(R.id.immersive_footer_text).text = listOfNotNull(
             title.takeIf { libraryConfig.statusTitle },
+            getString(R.string.page_of_chapter, page, pageCount).takeIf { libraryConfig.statusPercent },
             getString(R.string.percent_format, percent).takeIf { libraryConfig.statusPercent },
         ).joinToString(" - ")
         findViewById<ProgressBar>(R.id.immersive_progress_bar).progress = percent
-        findViewById<TextView>(R.id.menu_page_text).text = listOfNotNull(tocTitle(chapter), getString(R.string.percent_format, percent)).joinToString(" · ")
+        findViewById<TextView>(R.id.menu_page_text).text = listOfNotNull(tocTitle(chapter), getString(R.string.page_of_chapter, page, pageCount), getString(R.string.percent_format, percent)).joinToString(" · ")
         if (!isSeeking) findViewById<SeekBar>(R.id.menu_seek_bar).progress = percent
     }
 
