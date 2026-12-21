@@ -17,7 +17,6 @@ Git: branch `feature/refactoring` is checked out. `develop` and `main` are the i
 
 Project is in development, not production. Schema bumps that wipe the library are accepted (see section 4, Persistence).
 
-Work plan: `PLAN.md` (repo root) tracks the inefficiency fixes in progress. Task F1 (duplicate rows) is done.
 
 ## 2. Modules and tech stack
 
@@ -64,7 +63,7 @@ nosferatu-reading-engine/     Native reader library (StaticLayout on a Canvas, n
 readium/                     Vendored Readium 3.1.2 modules (shared, streamer, navigator, adapters/pdfium) with Groovy build glue; edit freely, log changes in readium/README.md
 app/src/test/                JVM/Robolectric unit tests (see section 9)
 app/src/androidTest/         Instrumented UI and reader tests (not run in CI)
-docs/                        UI notes and reader optimization notes (.gitignore has a docs/*.md rule; check before adding new docs)
+docs/                        local untracked notes only (.gitignore has a docs/*.md rule)
 .github/workflows/release.yml  CI: build release APK, sign on tag, publish GitHub release
 ```
 
@@ -209,7 +208,7 @@ Verified in the code or docs at session start:
 11. **Build artifacts in repo root.** `build.log` and `mupdf-font-debug.log` are untracked logs and are gitignored. Do not treat them as sources.
 12. **Dead reader code.** `EpubCacheManager` is no longer used by `openPublication` (only orphan cleanup may touch it). `TestNavigatorFragment` and `TestReaderInjector` are test helpers. Remove what stays unused once the reader choice is settled.
 13. **`ReaderActivity` position saves.** It saves in `onStop()` through `LibraryViewModel.saveBookPosition`, which now uses a process-level scope (viewModelScope was cancelled by Back before the write landed). Fixed, not yet seen on a device.
-14. **Still open from the inefficiency review** (see `PLAN.md`): cover decode at full resolution (`CoverManager` still uses `decodeByteArray` without `inSampleSize`), Compose recomposition work in `MainActivity` (typography and color scheme rebuilt each recomposition), and reader saves that go through a full `LibraryViewModel` instead of the repository directly. Verify each against the code before changing it.
+14. **Still open from the inefficiency review**: cover decode at full resolution (`CoverManager` still uses `decodeByteArray` without `inSampleSize`), Compose recomposition work in `MainActivity` (typography and color scheme rebuilt each recomposition), and reader saves that go through a full `LibraryViewModel` instead of the repository directly. Verify each against the code before changing it.
 
 ## 12. Working rules for agents
 
@@ -229,11 +228,9 @@ Verified in the code or docs at session start:
 |---|---|---|
 | `README.md` | Product overview and build commands | Current (2026-12-19) |
 | `AGENTS.md` | Pointer to this file | Current |
-| `TECH-STATUS.md` | Technical status, performance numbers, debt (Italian) | Current (2026-12-19) |
 | `PRODUCT.md` | Product context and principles | Current |
-| `PLAN-Template.md` | Plan template | Template |
-| `PLAN.md` | Inefficiency review and fix plan | Active; status note at the top lists done and open findings; body partly stale (depth 2, `lib/`) |
-| `docs/UI-CHANGES.md`, `docs/UI-NOTES.md` | Reader UI notes from 2026-04-04 (TOC sheet, bookmarks) | Reference, written against the Readium reader |
+| `FONTS.md` | Bundled fonts and licences | Current |
+| `nosferatu-reading-engine/README.md`, `readium/README.md` | Engine and vendored Readium notes | Current |
 | `docs/READIUM_OPTIMIZATION.md`, `docs/UI-REVIEW-Kobo-Kindle.md` | Local notes, not tracked (`.gitignore` has `docs/*.md`) | Not reviewed, may be stale |
 
 When the docs contradict the code, the code wins. Fix the doc or flag it.
