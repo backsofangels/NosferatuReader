@@ -1,7 +1,8 @@
 package com.nosferatu.launcher.ui.components.books
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,18 +28,21 @@ import androidx.compose.ui.res.dimensionResource
 import coil.compose.AsyncImage
 import com.nosferatu.launcher.data.EbookEntity
 import java.io.File
+import kotlin.math.roundToInt
 import com.nosferatu.launcher.ui.LocalAppColors
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun BooksScreenBookItem(
     book: EbookEntity,
     showAuthor: Boolean = true,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onLongClick: () -> Unit = {}
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16)),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -109,16 +113,12 @@ fun BooksScreenBookItem(
             }
         }
 
-        Column(horizontalAlignment = Alignment.End) {
-            val isNew = book.lastLocationJson == null
-            val isReading = !isNew
-            Text(
-                text = if (isNew) stringResource(id = com.nosferatu.launcher.R.string.status_unread) else stringResource(id = com.nosferatu.launcher.R.string.status_reading),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isReading) LocalAppColors.current.accent else LocalAppColors.current.onBg
-            )
-            Text(text = book.format, fontSize = 12.sp, color = LocalAppColors.current.onBgFaint)
-        }
+        val pct = (book.progression.coerceIn(0.0, 1.0) * 100).roundToInt()
+        Text(
+            text = if (pct > 0) stringResource(id = com.nosferatu.launcher.R.string.read_percent_format, pct.toString()) else stringResource(id = com.nosferatu.launcher.R.string.status_unread),
+            fontSize = 12.sp,
+            fontWeight = if (pct > 0) FontWeight.Bold else FontWeight.Normal,
+            color = if (pct > 0) LocalAppColors.current.onBg else LocalAppColors.current.onBgMuted
+        )
     }
 }

@@ -1,102 +1,82 @@
 package com.nosferatu.launcher.ui.components.home
 
-import android.annotation.SuppressLint
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
 import coil.compose.AsyncImage
+import com.nosferatu.launcher.R
 import com.nosferatu.launcher.data.EbookEntity
 import com.nosferatu.launcher.ui.LocalAppColors
-import org.json.JSONObject
 import java.io.File
+import kotlin.math.roundToInt
 
-@SuppressLint("DefaultLocale")
+private fun percent(book: EbookEntity) = (book.progression.coerceIn(0.0, 1.0) * 100).roundToInt()
+
 @Composable
-fun HomeReadingNowItem(
-    modifier: Modifier = Modifier,
-    book: EbookEntity,
-    onClick: () -> Unit
-) {
-    fun formatPercentage(value: Double): String {
-        return if (value % 1 == 0.0) {
-            String.format(java.util.Locale.US, "%.0f", value)
+private fun Cover(book: EbookEntity, modifier: Modifier) {
+    val colors = LocalAppColors.current
+    Box(modifier.aspectRatio(2f / 3f).border(1.dp, colors.onBg.copy(alpha = 0.5f))) {
+        if (book.coverPath != null) {
+            AsyncImage(model = File(book.coverPath), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {
-            String.format(java.util.Locale.US, "%.1f", value)
+            Text(book.title, modifier = Modifier.padding(12.dp).align(Alignment.Center), fontSize = 14.sp, textAlign = TextAlign.Center, color = colors.onBg)
         }
     }
+}
 
-    val bookPercentage = book.lastLocationJson?.let { jsonString ->
-        try {
-            JSONObject(jsonString).optJSONObject("locations")?.let { locations ->
-                val total = locations.optDouble("totalProgression", Double.NaN)
-                val local = locations.optDouble("progression", Double.NaN)
-                val normalized = when {
-                    !total.isNaN() -> total
-                    !local.isNaN() -> local
-                    else -> book.progression
-                }.coerceIn(0.0, 1.0)
-                formatPercentage(normalized * 100.0)
-            } ?: formatPercentage(book.progression.coerceIn(0.0, 1.0) * 100.0)
-        } catch (_: Exception) {
-            formatPercentage(book.progression.coerceIn(0.0, 1.0) * 100.0)
-        }
-    } ?: formatPercentage(book.progression.coerceIn(0.0, 1.0) * 100.0)
-
-    Column(
-        modifier = modifier
-            .width(100.dp)
+/** The book to pick up again: big cover, title, a progress bar and one button. */
+@Composable
+fun HomeContinueItem(book: EbookEntity, onClick: () -> Unit) {
+    val colors = LocalAppColors.current
+    val pct = percent(book)
+    Row(
+        Modifier
+            .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(4.dp)
+            .padding(horizontal = dimensionResource(R.dimen.spacing_16)),
+        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_lg))
     ) {
-        val colors = LocalAppColors.current
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(0.7f)
-                .border(1.dp, colors.onBg.copy(alpha = 0.5f))
-        ) {
-            if (book.coverPath != null) {
-                AsyncImage(
-                    model = File(book.coverPath),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Text(
-                    text = book.title,
-                    modifier = Modifier.padding(12.dp).align(Alignment.Center),
-                    fontSize = 12.sp,
-                    textAlign = TextAlign.Center,
-                    color = colors.onBg
-                )
+        Cover(book, Modifier.width(dimensionResource(R.dimen.home_continue_cover)))
+        Column(Modifier.weight(1f).align(Alignment.CenterVertically)) {
+            Text(book.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = colors.onBg, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            book.author?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = colors.onBgMuted, modifier = Modifier.padding(top = dimensionResource(R.dimen.spacing_xs))) }
+            Box(Modifier.padding(top = dimensionResource(R.dimen.spacing_16)).fillMaxWidth().height(4.dp).background(colors.progressTrack)) {
+                Box(Modifier.fillMaxWidth(pct / 100f).fillMaxHeight().background(colors.onBg))
             }
+            Text(stringResource(R.string.read_percent_format, pct.toString()), fontSize = 14.sp, color = colors.onBg, modifier = Modifier.padding(top = dimensionResource(R.dimen.spacing_xs)))
+            Box(
+                Modifier
+                    .padding(top = dimensionResource(R.dimen.spacing_16))
+                    .heightIn(min = dimensionResource(R.dimen.touch_target_min))
+                    .border(1.dp, colors.onBg)
+                    .padding(horizontal = dimensionResource(R.dimen.spacing_lg)),
+                contentAlignment = Alignment.Center
+            ) { Text(stringResource(R.string.button_continue), fontWeight = FontWeight.Bold, color = colors.onBg) }
         }
+    }
+}
 
-        Spacer(modifier = Modifier.height(8.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(id = com.nosferatu.launcher.R.string.read_percent_format, bookPercentage),
-                fontSize = 12.sp,
-                color = colors.onBg,
-                fontWeight = FontWeight.Normal
-            )
-        }
+@Composable
+fun HomeReadingNowItem(modifier: Modifier = Modifier, book: EbookEntity, onClick: () -> Unit) {
+    Column(modifier.width(dimensionResource(R.dimen.home_other_cover)).clickable(onClick = onClick).padding(4.dp)) {
+        Cover(book, Modifier.fillMaxWidth())
+        Text(
+            stringResource(R.string.read_percent_format, percent(book).toString()),
+            fontSize = 13.sp, color = LocalAppColors.current.onBg, modifier = Modifier.padding(top = 8.dp)
+        )
     }
 }

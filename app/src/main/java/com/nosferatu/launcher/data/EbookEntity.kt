@@ -14,5 +14,7 @@ data class EbookEntity(
     val coverPath: String? = null,
     val lastLocationJson: String? = null,
     val progression: Double = 0.0,
-    val tocImported: Boolean = false
+    val tocImported: Boolean = false,
+    /** Epoch millis of the last saved reading position; 0 = never opened. */
+    val lastReadAt: Long = 0L
 )

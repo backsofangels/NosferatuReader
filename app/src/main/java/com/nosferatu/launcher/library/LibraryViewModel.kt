@@ -143,6 +143,10 @@ class LibraryViewModel(
         }
     }
 
+    fun resetProgress(bookId: Long) { saveScope.launch { repository.resetProgress(bookId) } }
+
+    fun markFinished(bookId: Long) { saveScope.launch { repository.markFinished(bookId) } }
+
     private companion object {
         val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }

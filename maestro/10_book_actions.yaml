@@ -1,0 +1,23 @@
+# Long press on a book of the Library: mark as read takes it off the Home "continue" list; reset clears the progress.
+appId: com.nosferatu.launcher
+---
+- runFlow:
+    file: lib/open_book.yaml
+    env:
+      TITLE: "Frankenstein.*"
+- runFlow: lib/jump.yaml
+- back
+- tapOn: "Libreria"
+- longPressOn: "Frankenstein.*"
+- assertVisible: "Segna come letto"
+- assertVisible: "Azzera avanzamento"
+- tapOn: "Segna come letto"
+- tapOn:
+    point: "17%,94%"
+- assertNotVisible: "Frankenstein.*"
+- tapOn: "Libreria"
+- longPressOn: "Frankenstein.*"
+- tapOn: "Azzera avanzamento"
+- assertVisible: "Azzerare.*"
+- tapOn: "Azzera avanzamento"
+- assertVisible: "NON LETTO"

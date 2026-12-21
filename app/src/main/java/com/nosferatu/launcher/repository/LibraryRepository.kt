@@ -71,7 +71,8 @@ class LibraryRepository(
             ).copy(
                 id = existingBook?.id ?: 0,
                 lastLocationJson = existingBook?.lastLocationJson,
-                progression = existingBook?.progression ?: 0.0
+                progression = existingBook?.progression ?: 0.0,
+                lastReadAt = existingBook?.lastReadAt ?: 0L
             )
 
             // Insert or replace the book entry
@@ -161,6 +162,10 @@ class LibraryRepository(
     suspend fun updateBookPosition(bookId: Long, location: String, progression: Double) {
         bookDao.updateReadingProgress(bookId, location, progression)
     }
+
+    suspend fun resetProgress(bookId: Long) = bookDao.resetProgress(bookId)
+
+    suspend fun markFinished(bookId: Long) = bookDao.markFinished(bookId)
 
     suspend fun deleteBooks() {
         Log.d(_tag, "Deleting all books")

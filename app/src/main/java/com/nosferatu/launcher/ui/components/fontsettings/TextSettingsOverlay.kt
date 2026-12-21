@@ -76,14 +76,8 @@ private fun TextPage(cfg: LibraryConfig, changed: () -> Unit) {
             FontChip(stringResource(res), family, cfg.fontChoice.roundToInt() == i) { cfg.updateFontChoice(i.toFloat()); changed() }
         }
     }
-    val sizeLabel = stringResource(R.string.dimension_label)
-    Stepper(sizeLabel, "${(cfg.fontSizeScale * 100).roundToInt()}%",
-        { cfg.updateFontSize((cfg.fontSizeScale - 0.1f).coerceAtLeast(0.5f)); changed() },
-        { cfg.updateFontSize((cfg.fontSizeScale + 0.1f).coerceAtMost(2.5f)); changed() })
-    val spacingLabel = stringResource(R.string.line_spacing_label)
-    Stepper(spacingLabel, String.format(Locale.getDefault(), "%.1f", cfg.lineSpacing),
-        { cfg.updateLineSpacing((cfg.lineSpacing - 0.1f).coerceAtLeast(1.0f)); changed() },
-        { cfg.updateLineSpacing((cfg.lineSpacing + 0.1f).coerceAtMost(2.0f)); changed() })
+    FontSizeStepper(cfg, changed)
+    LineSpacingStepper(cfg, changed)
     if (Build.VERSION.SDK_INT >= 26) SwitchRow(stringResource(R.string.setting_justify), cfg.justify) { cfg.updateJustify(it); changed() }
     SwitchRow(stringResource(R.string.setting_hyphenation), cfg.hyphenation) { cfg.updateHyphenation(it); changed() }
 }
@@ -111,14 +105,8 @@ private fun PagePage(cfg: LibraryConfig, readerConfig: ReaderConfig, changed: ()
             ) { Text("Aa", color = swatch.onBg, fontSize = 22.sp, fontFamily = FontFamily.Serif) }
         }
     }
-    val marginsLabel = stringResource(R.string.margins_label)
-    Stepper(marginsLabel, "${(cfg.sideMargin * 100).roundToInt()}%",
-        { cfg.updateSideMargin((cfg.sideMargin - 0.02f).coerceAtLeast(0.02f)); changed() },
-        { cfg.updateSideMargin((cfg.sideMargin + 0.02f).coerceAtMost(0.18f)); changed() })
-    val verticalLabel = stringResource(R.string.setting_vertical_margins)
-    Stepper(verticalLabel, "${(cfg.verticalMargin * 100).roundToInt()}%",
-        { cfg.updateVerticalMargin((cfg.verticalMargin - 0.01f).coerceAtLeast(0.01f)); changed() },
-        { cfg.updateVerticalMargin((cfg.verticalMargin + 0.01f).coerceAtMost(0.08f)); changed() })
+    SideMarginStepper(cfg, changed)
+    VerticalMarginStepper(cfg, changed)
     val shown = if (cfg.brightness >= 0f) cfg.brightness else systemBrightness
     var drag by remember { mutableFloatStateOf(shown) }
     LaunchedEffect(shown) { drag = shown }
@@ -134,7 +122,7 @@ private fun PagePage(cfg: LibraryConfig, readerConfig: ReaderConfig, changed: ()
         )
         Text(
             stringResource(R.string.sheet_brightness_system),
-            color = if (cfg.brightness < 0f) colors.accent else colors.onBgMuted,
+            color = if (cfg.brightness < 0f) colors.onBg else colors.onBgMuted,
             fontWeight = if (cfg.brightness < 0f) FontWeight.Bold else FontWeight.Normal,
             modifier = Modifier
                 .heightIn(min = dimensionResource(R.dimen.touch_target_min))
@@ -182,7 +170,7 @@ private fun FontChip(label: String, family: FontFamily, selected: Boolean, onCli
 }
 
 @Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     val colors = LocalAppColors.current
     Row(
         Modifier
@@ -204,7 +192,7 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 
 /** Label, value in the middle, [-] and [+] that repeat while held. One relayout per step, no dragging. */
 @Composable
-private fun Stepper(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
+internal fun Stepper(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     val colors = LocalAppColors.current
     Column(Modifier.fillMaxWidth().padding(vertical = dimensionResource(R.dimen.spacing_xs))) {
         SheetLabel(label)
@@ -238,3 +226,24 @@ private fun StepButton(symbol: String, description: String, onStep: () -> Unit) 
         contentAlignment = Alignment.Center
     ) { Text(symbol, color = colors.onBg, fontSize = 24.sp) }
 }
+
+// The four steppers are shared by the reader sheet and the Settings screens, so both change the same values the same way.
+@Composable
+internal fun FontSizeStepper(cfg: LibraryConfig, changed: () -> Unit) = Stepper(stringResource(R.string.dimension_label), "${(cfg.fontSizeScale * 100).roundToInt()}%",
+    { cfg.updateFontSize((cfg.fontSizeScale - 0.1f).coerceAtLeast(0.5f)); changed() },
+    { cfg.updateFontSize((cfg.fontSizeScale + 0.1f).coerceAtMost(2.5f)); changed() })
+
+@Composable
+internal fun LineSpacingStepper(cfg: LibraryConfig, changed: () -> Unit) = Stepper(stringResource(R.string.line_spacing_label), String.format(Locale.getDefault(), "%.1f", cfg.lineSpacing),
+    { cfg.updateLineSpacing((cfg.lineSpacing - 0.1f).coerceAtLeast(1.0f)); changed() },
+    { cfg.updateLineSpacing((cfg.lineSpacing + 0.1f).coerceAtMost(2.0f)); changed() })
+
+@Composable
+internal fun SideMarginStepper(cfg: LibraryConfig, changed: () -> Unit) = Stepper(stringResource(R.string.margins_label), "${(cfg.sideMargin * 100).roundToInt()}%",
+    { cfg.updateSideMargin((cfg.sideMargin - 0.02f).coerceAtLeast(0.02f)); changed() },
+    { cfg.updateSideMargin((cfg.sideMargin + 0.02f).coerceAtMost(0.18f)); changed() })
+
+@Composable
+internal fun VerticalMarginStepper(cfg: LibraryConfig, changed: () -> Unit) = Stepper(stringResource(R.string.setting_vertical_margins), "${(cfg.verticalMargin * 100).roundToInt()}%",
+    { cfg.updateVerticalMargin((cfg.verticalMargin - 0.01f).coerceAtLeast(0.01f)); changed() },
+    { cfg.updateVerticalMargin((cfg.verticalMargin + 0.01f).coerceAtMost(0.08f)); changed() })

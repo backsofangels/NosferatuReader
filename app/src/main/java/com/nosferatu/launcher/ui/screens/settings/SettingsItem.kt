@@ -9,6 +9,7 @@ data class SettingItem(
 )
 
 val settingsList = listOfNotNull(
+    SettingItem(SettingKey.BACKGROUND_COLOR, com.nosferatu.launcher.R.string.setting_background_color, com.nosferatu.launcher.R.string.category_appearance),
     SettingItem(SettingKey.FONT_CHOICE, com.nosferatu.launcher.R.string.setting_font_choice, com.nosferatu.launcher.R.string.category_appearance),
     SettingItem(SettingKey.FONT_SIZE, com.nosferatu.launcher.R.string.setting_font_size, com.nosferatu.launcher.R.string.category_appearance),
     SettingItem(SettingKey.FORCE_BOLD, com.nosferatu.launcher.R.string.setting_force_bold, com.nosferatu.launcher.R.string.category_appearance),
@@ -32,7 +33,6 @@ val settingsList = listOfNotNull(
     SettingItem(SettingKey.VOLUME_KEYS, com.nosferatu.launcher.R.string.setting_volume_keys, com.nosferatu.launcher.R.string.category_navigation),
     SettingItem(SettingKey.AUTOMATIC_SCAN, com.nosferatu.launcher.R.string.setting_automatic_scan, com.nosferatu.launcher.R.string.category_library),
     SettingItem(SettingKey.EXPORT_DATABASE, com.nosferatu.launcher.R.string.setting_export_database, com.nosferatu.launcher.R.string.category_maintenance),
-    SettingItem(SettingKey.BACKGROUND_COLOR, com.nosferatu.launcher.R.string.setting_background_color, com.nosferatu.launcher.R.string.category_appearance),
     SettingItem(SettingKey.ABOUT, com.nosferatu.launcher.R.string.setting_about, com.nosferatu.launcher.R.string.category_about),
     SettingItem(SettingKey.LICENSES, com.nosferatu.launcher.R.string.setting_licenses, com.nosferatu.launcher.R.string.category_about),
     SettingItem(SettingKey.WIPE_LIBRARY, com.nosferatu.launcher.R.string.setting_wipe_library, com.nosferatu.launcher.R.string.category_maintenance)

@@ -49,7 +49,6 @@ import com.nosferatu.launcher.library.LibraryViewModelFactory
 import com.nosferatu.launcher.ui.components.books.BooksFilterBar
 import com.nosferatu.launcher.ui.components.books.BooksScreenLibraryList
 import com.nosferatu.launcher.ui.components.common.BottomBar
-import com.nosferatu.launcher.ui.components.common.CustomStatusBar
 import com.nosferatu.launcher.ui.screens.HomeScreen
 import androidx.core.net.toUri
 import com.nosferatu.launcher.library.FontCatalog
@@ -134,7 +133,6 @@ class MainActivity: AppCompatActivity() {
                         modifier = Modifier
                             .fillMaxSize()
                             .systemBarsPadding(),
-                        topBar = { CustomStatusBar() },
                         bottomBar = {
                             BottomBar(
                                 selectedTab = uiState.screenSelectionTab,
@@ -167,7 +165,9 @@ class MainActivity: AppCompatActivity() {
                                             onOpenBook = { openBook(it) },
                                             onToggleAuthor = { author ->
                                                 viewModel.toggleAuthorExpansion(author)
-                                            }
+                                            },
+                                            onMarkFinished = { viewModel.markFinished(it.id) },
+                                            onResetProgress = { viewModel.resetProgress(it.id) }
                                         )
                                     }
                                 }

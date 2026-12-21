@@ -188,6 +188,7 @@
             android:layout_marginHorizontal="@dimen/reader_menu_seek_margin_horizontal"
             android:progressTint="?attr/readerTextColor"
             android:thumbTint="?attr/readerTextColor"
+            android:paddingVertical="@dimen/spacing_md"
             app:layout_constraintTop_toBottomOf="@id/menu_page_text"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
@@ -254,7 +255,7 @@
             android:padding="@dimen/reader_icon_padding"
             android:layout_marginTop="@dimen/spacing_sm"
             android:layout_marginEnd="@dimen/spacing_sm"
-            android:src="@drawable/ic_books"
+            android:src="@drawable/ic_bookmarks"
             android:contentDescription="@string/bookmarks_title"
             app:tint="?attr/readerTextColor"
             app:layout_constraintTop_toBottomOf="@id/menu_divider"

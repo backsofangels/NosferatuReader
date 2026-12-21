@@ -5,6 +5,9 @@ import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
@@ -29,6 +32,11 @@ import com.nosferatu.launcher.ui.components.common.SectionHeader
 import com.nosferatu.launcher.ui.components.common.SingleChoiceOptionRow
 import com.nosferatu.launcher.library.LibraryConfig
 import com.nosferatu.launcher.ui.LocalAppColors
+import com.nosferatu.launcher.ui.components.fontsettings.FontSizeStepper
+import com.nosferatu.launcher.ui.components.fontsettings.LineSpacingStepper
+import com.nosferatu.launcher.ui.components.fontsettings.SideMarginStepper
+import com.nosferatu.launcher.ui.components.fontsettings.SwitchRow
+import com.nosferatu.launcher.ui.components.fontsettings.VerticalMarginStepper
 import com.nosferatu.launcher.R
 import kotlin.math.abs
 
@@ -44,6 +52,14 @@ fun SettingsScreen(libraryConfig: LibraryConfig, onLibraryFolderChanged: () -> U
 
     val colors = LocalAppColors.current
 
+    // The system Back goes up one level; on the main list it is left to the app.
+    BackHandler(enabled = currentNav !is SettingsNavigation.Main) {
+        currentNav = when (val nav = currentNav) {
+            is SettingsNavigation.SubMenu -> nav.parentCategoryRes?.let { SettingsNavigation.Category(it) } ?: SettingsNavigation.Main
+            else -> SettingsNavigation.Main
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize().background(colors.bg)) {
         when (val nav = currentNav) {
             is SettingsNavigation.Main -> {
@@ -57,18 +73,13 @@ fun SettingsScreen(libraryConfig: LibraryConfig, onLibraryFolderChanged: () -> U
                 CategorySubMenu(
                     title = stringResource(id = nav.categoryRes),
                     items = items,
+                    config = libraryConfig,
                     onBack = { currentNav = SettingsNavigation.Main },
                     onOpenSetting = { key ->
                         when (key) {
-                            SettingKey.FONT_CHOICE, SettingKey.FONT_SIZE, SettingKey.BACKGROUND_COLOR,
-                            SettingKey.FORCE_BOLD, SettingKey.LINE_SPACING, SettingKey.MARGINS, SettingKey.PUBLISHER_STYLES, SettingKey.VOLUME_KEYS, SettingKey.INVERT_TOUCHES,
-                            SettingKey.JUSTIFY, SettingKey.HYPHENATION, SettingKey.BRIGHTNESS, SettingKey.KEEP_SCREEN_ON, SettingKey.STATUS_CLOCK,
-                            SettingKey.STATUS_BATTERY, SettingKey.STATUS_TITLE, SettingKey.STATUS_PERCENT, SettingKey.TAP_ZONE,
-                            SettingKey.VOLUME_STEP, SettingKey.LIBRARY_FOLDER, SettingKey.VERTICAL_MARGINS, SettingKey.AUTOMATIC_SCAN, SettingKey.ABOUT, SettingKey.LICENSES ->
-                                currentNav = SettingsNavigation.SubMenu(key, parentCategoryRes = nav.categoryRes)
                             SettingKey.EXPORT_DATABASE -> onExportDatabase()
                             SettingKey.WIPE_LIBRARY -> onWipeLibrary()
-                            else -> Log.d("Settings", "Azione per $key")
+                            else -> currentNav = SettingsNavigation.SubMenu(key, parentCategoryRes = nav.categoryRes)
                         }
                     }
                 )
@@ -77,134 +88,26 @@ fun SettingsScreen(libraryConfig: LibraryConfig, onLibraryFolderChanged: () -> U
             is SettingsNavigation.SubMenu -> {
                 val back = { currentNav = if (nav.parentCategoryRes != null) SettingsNavigation.Category(nav.parentCategoryRes) else SettingsNavigation.Main }
                 when (nav.key) {
-                    SettingKey.FONT_SIZE -> SelectionSubMenu(
-                        title = stringResource(id = com.nosferatu.launcher.R.string.font_size_title),
-                        currentValue = libraryConfig.fontSizeScale,
-                        options = FontSizeOption.entries.toTypedArray(),
-                        getLabelRes = { it.labelRes },
-                        getValue = { it.value },
-                        onBack = { currentNav = if (nav.parentCategoryRes != null) SettingsNavigation.Category(nav.parentCategoryRes) else SettingsNavigation.Main },
-                        onSelect = { libraryConfig.updateFontSize(it.value) }
-                    )
                     SettingKey.FONT_CHOICE -> SelectionSubMenu(
-                        title = stringResource(id = com.nosferatu.launcher.R.string.setting_font_choice),
+                        title = stringResource(id = R.string.setting_font_choice),
                         currentValue = libraryConfig.fontChoice,
                         options = FontChoiceOption.entries.toTypedArray(),
                         getLabelRes = { it.labelRes },
                         getValue = { it.value },
-                        onBack = { currentNav = if (nav.parentCategoryRes != null) SettingsNavigation.Category(nav.parentCategoryRes) else SettingsNavigation.Main },
+                        onBack = back,
                         onSelect = { libraryConfig.updateFontChoice(it.value) }
                     )
-                    SettingKey.LINE_SPACING -> SelectionSubMenu(
-                        title = stringResource(id = com.nosferatu.launcher.R.string.setting_line_spacing),
-                        currentValue = libraryConfig.lineSpacing,
-                        options = LineSpacingOption.entries.toTypedArray(),
-                        getLabelRes = { it.labelRes },
-                        getValue = { it.value },
-                        onBack = { currentNav = if (nav.parentCategoryRes != null) SettingsNavigation.Category(nav.parentCategoryRes) else SettingsNavigation.Main },
-                        onSelect = { libraryConfig.updateLineSpacing(it.value) }
-                    )
-                    SettingKey.MARGINS -> SelectionSubMenu(
-                        title = stringResource(id = com.nosferatu.launcher.R.string.setting_margins),
-                        currentValue = libraryConfig.sideMargin,
-                        options = MarginOption.entries.toTypedArray(),
-                        getLabelRes = { it.labelRes },
-                        getValue = { it.value },
-                        onBack = { currentNav = if (nav.parentCategoryRes != null) SettingsNavigation.Category(nav.parentCategoryRes) else SettingsNavigation.Main },
-                        onSelect = { libraryConfig.updateSideMargin(it.value) }
-                    )
                     SettingKey.BACKGROUND_COLOR -> SelectionSubMenu(
-                        title = stringResource(id = com.nosferatu.launcher.R.string.setting_background_color),
+                        title = stringResource(id = R.string.setting_background_color),
                         currentValue = libraryConfig.backgroundMode,
                         options = BackgroundColorOption.entries.toTypedArray(),
                         getLabelRes = { it.labelRes },
                         getValue = { it.value },
-                        onBack = { currentNav = if (nav.parentCategoryRes != null) SettingsNavigation.Category(nav.parentCategoryRes) else SettingsNavigation.Main },
+                        onBack = back,
                         onSelect = { libraryConfig.updateBackgroundMode(it.value) }
-                    )
-                    SettingKey.FORCE_BOLD -> BooleanSubMenu(
-                        title = stringResource(id = com.nosferatu.launcher.R.string.force_bold_title),
-                        currentValue = libraryConfig.forceBold,
-                        onBack = { currentNav = if (nav.parentCategoryRes != null) SettingsNavigation.Category(nav.parentCategoryRes) else SettingsNavigation.Main },
-                        onSelect = { libraryConfig.updateForceBold(it) }
-                    )
-                    SettingKey.PUBLISHER_STYLES -> BooleanSubMenu(
-                        title = stringResource(id = com.nosferatu.launcher.R.string.setting_publisher_styles),
-                        currentValue = libraryConfig.publisherStyles,
-                        onBack = { currentNav = if (nav.parentCategoryRes != null) SettingsNavigation.Category(nav.parentCategoryRes) else SettingsNavigation.Main },
-                        onSelect = { libraryConfig.updatePublisherStyles(it) }
-                    )
-                    SettingKey.VOLUME_KEYS -> BooleanSubMenu(
-                        title = stringResource(id = com.nosferatu.launcher.R.string.setting_volume_keys),
-                        currentValue = libraryConfig.volumeKeys,
-                        onBack = { currentNav = if (nav.parentCategoryRes != null) SettingsNavigation.Category(nav.parentCategoryRes) else SettingsNavigation.Main },
-                        onSelect = { libraryConfig.updateVolumeKeys(it) }
-                    )
-                    SettingKey.INVERT_TOUCHES -> BooleanSubMenu(
-                        title = stringResource(id = com.nosferatu.launcher.R.string.setting_invert_touches),
-                        currentValue = libraryConfig.invertTouches,
-                        onBack = { currentNav = if (nav.parentCategoryRes != null) SettingsNavigation.Category(nav.parentCategoryRes) else SettingsNavigation.Main },
-                        onSelect = { libraryConfig.updateInvertTouches(it) }
-                    )
-                    SettingKey.VERTICAL_MARGINS -> SelectionSubMenu(
-                        title = stringResource(id = com.nosferatu.launcher.R.string.setting_vertical_margins),
-                        currentValue = libraryConfig.verticalMargin,
-                        options = VerticalMarginOption.entries.toTypedArray(),
-                        getLabelRes = { it.labelRes },
-                        getValue = { it.value },
-                        onBack = back,
-                        onSelect = { libraryConfig.updateVerticalMargin(it.value) }
-                    )
-                    SettingKey.AUTOMATIC_SCAN -> BooleanSubMenu(
-                        title = stringResource(id = com.nosferatu.launcher.R.string.setting_automatic_scan),
-                        currentValue = libraryConfig.automaticScan,
-                        onBack = back,
-                        onSelect = { libraryConfig.updateAutomaticScan(it) }
                     )
                     SettingKey.ABOUT -> AboutMenu(licenses = false, onBack = back)
                     SettingKey.LICENSES -> AboutMenu(licenses = true, onBack = back)
-                    SettingKey.JUSTIFY -> BooleanSubMenu(
-                        title = stringResource(id = R.string.setting_justify),
-                        currentValue = libraryConfig.justify,
-                        onBack = back,
-                        onSelect = { libraryConfig.updateJustify(it) }
-                    )
-                    SettingKey.HYPHENATION -> BooleanSubMenu(
-                        title = stringResource(id = R.string.setting_hyphenation),
-                        currentValue = libraryConfig.hyphenation,
-                        onBack = back,
-                        onSelect = { libraryConfig.updateHyphenation(it) }
-                    )
-                    SettingKey.KEEP_SCREEN_ON -> BooleanSubMenu(
-                        title = stringResource(id = R.string.setting_keep_screen_on),
-                        currentValue = libraryConfig.keepScreenOn,
-                        onBack = back,
-                        onSelect = { libraryConfig.updateKeepScreenOn(it) }
-                    )
-                    SettingKey.STATUS_CLOCK -> BooleanSubMenu(
-                        title = stringResource(id = R.string.setting_status_clock),
-                        currentValue = libraryConfig.statusClock,
-                        onBack = back,
-                        onSelect = { libraryConfig.updateStatusClock(it) }
-                    )
-                    SettingKey.STATUS_BATTERY -> BooleanSubMenu(
-                        title = stringResource(id = R.string.setting_status_battery),
-                        currentValue = libraryConfig.statusBattery,
-                        onBack = back,
-                        onSelect = { libraryConfig.updateStatusBattery(it) }
-                    )
-                    SettingKey.STATUS_TITLE -> BooleanSubMenu(
-                        title = stringResource(id = R.string.setting_status_title),
-                        currentValue = libraryConfig.statusTitle,
-                        onBack = back,
-                        onSelect = { libraryConfig.updateStatusTitle(it) }
-                    )
-                    SettingKey.STATUS_PERCENT -> BooleanSubMenu(
-                        title = stringResource(id = R.string.setting_status_percent),
-                        currentValue = libraryConfig.statusPercent,
-                        onBack = back,
-                        onSelect = { libraryConfig.updateStatusPercent(it) }
-                    )
                     SettingKey.BRIGHTNESS -> SelectionSubMenu(
                         title = stringResource(id = R.string.setting_brightness),
                         currentValue = libraryConfig.brightness,
@@ -273,7 +176,7 @@ fun <T> SelectionSubMenu(
             }
             Text(text = title.uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = contentColor)
         }
-        HorizontalDivider(thickness = dimensionResource(id = com.nosferatu.launcher.R.dimen.divider_1), color = contentColor.copy(alpha = 0.2f))
+        HorizontalDivider(thickness = dimensionResource(id = R.dimen.divider_1), color = contentColor.copy(alpha = 0.2f))
 
         // select the option whose value is nearest to the saved/current value
         val nearestOption = options.minByOrNull { abs(getValue(it) - currentValue) }
@@ -285,47 +188,41 @@ fun <T> SelectionSubMenu(
                 selected = isSelected,
                 onClick = { onSelect(option) }
             )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = dimensionResource(id = R.dimen.spacing_16)), thickness = dimensionResource(id = com.nosferatu.launcher.R.dimen.divider_thin), color = contentColor.copy(alpha = 0.12f))
+            HorizontalDivider(modifier = Modifier.padding(horizontal = dimensionResource(id = R.dimen.spacing_16)), thickness = dimensionResource(id = R.dimen.divider_thin), color = contentColor.copy(alpha = 0.12f))
         }
     }
 }
 
+/** On/off settings shown as a switch in the row, no page of their own. */
+private fun booleanSetting(key: SettingKey, c: LibraryConfig): Pair<Boolean, (Boolean) -> Unit>? = when (key) {
+    SettingKey.FORCE_BOLD -> c.forceBold to c::updateForceBold
+    SettingKey.PUBLISHER_STYLES -> c.publisherStyles to c::updatePublisherStyles
+    SettingKey.VOLUME_KEYS -> c.volumeKeys to c::updateVolumeKeys
+    SettingKey.INVERT_TOUCHES -> c.invertTouches to c::updateInvertTouches
+    SettingKey.AUTOMATIC_SCAN -> c.automaticScan to c::updateAutomaticScan
+    SettingKey.JUSTIFY -> c.justify to c::updateJustify
+    SettingKey.HYPHENATION -> c.hyphenation to c::updateHyphenation
+    SettingKey.KEEP_SCREEN_ON -> c.keepScreenOn to c::updateKeepScreenOn
+    SettingKey.STATUS_CLOCK -> c.statusClock to c::updateStatusClock
+    SettingKey.STATUS_BATTERY -> c.statusBattery to c::updateStatusBattery
+    SettingKey.STATUS_TITLE -> c.statusTitle to c::updateStatusTitle
+    SettingKey.STATUS_PERCENT -> c.statusPercent to c::updateStatusPercent
+    else -> null
+}
+
+/** What a row that opens a page shows on its right: the current choice. */
 @Composable
-fun BooleanSubMenu(
-    title: String,
-    currentValue: Boolean,
-    onBack: () -> Unit,
-    onSelect: (Boolean) -> Unit
-) {
-    val bg = LocalAppColors.current.bg
-    val contentColor = LocalAppColors.current.onBg
-
-    val options = listOf(
-        true to com.nosferatu.launcher.R.string.option_enabled,
-        false to com.nosferatu.launcher.R.string.option_disabled
-    )
-
-    Column(modifier = Modifier.fillMaxSize().background(bg)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(dimensionResource(id = R.dimen.spacing_16)),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(painter = painterResource(id = R.drawable.ic_arrow_back), contentDescription = stringResource(id = R.string.cd_back), tint = contentColor)
-            }
-            Text(text = title.uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = contentColor)
-        }
-        HorizontalDivider(thickness = dimensionResource(id = R.dimen.divider_1), color = contentColor.copy(alpha = 0.2f))
-
-        options.forEach { (value, labelRes) ->
-            val isSelected = value == currentValue
-            SingleChoiceOptionRow(
-                label = stringResource(id = labelRes),
-                selected = isSelected,
-                onClick = { onSelect(value) }
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = dimensionResource(id = R.dimen.spacing_16)), thickness = dimensionResource(id = com.nosferatu.launcher.R.dimen.divider_thin), color = contentColor.copy(alpha = 0.12f))
-        }
+private fun currentValueText(key: SettingKey, c: LibraryConfig): String? {
+    @Composable fun <T> nearest(options: Array<T>, value: (T) -> Float, current: Float, label: (T) -> Int) =
+        options.minByOrNull { abs(value(it) - current) }?.let { stringResource(label(it)) }
+    return when (key) {
+        SettingKey.FONT_CHOICE -> nearest(FontChoiceOption.entries.toTypedArray(), { it.value }, c.fontChoice) { it.labelRes }
+        SettingKey.BACKGROUND_COLOR -> nearest(BackgroundColorOption.entries.toTypedArray(), { it.value }, c.backgroundMode) { it.labelRes }
+        SettingKey.BRIGHTNESS -> nearest(BrightnessOption.entries.toTypedArray(), { it.value }, c.brightness) { it.labelRes }
+        SettingKey.TAP_ZONE -> nearest(TapZoneOption.entries.toTypedArray(), { it.value }, c.tapCenter) { it.labelRes }
+        SettingKey.VOLUME_STEP -> nearest(VolumeStepOption.entries.toTypedArray(), { it.value }, c.volumeStep) { it.labelRes }
+        SettingKey.LIBRARY_FOLDER -> c.rootPath.substringAfterLast('/')
+        else -> null
     }
 }
 
@@ -333,15 +230,17 @@ fun BooleanSubMenu(
 fun CategorySubMenu(
     title: String,
     items: List<SettingItem>,
+    config: LibraryConfig,
     onBack: () -> Unit,
     onOpenSetting: (SettingKey) -> Unit
 ) {
     val bg = LocalAppColors.current.bg
     val contentColor = LocalAppColors.current.onBg
+    val pad = dimensionResource(id = R.dimen.spacing_16)
 
-    Column(modifier = Modifier.fillMaxSize().background(bg)) {
+    Column(modifier = Modifier.fillMaxSize().background(bg).verticalScroll(rememberScrollState())) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(dimensionResource(id = R.dimen.spacing_16)),
+            modifier = Modifier.fillMaxWidth().padding(pad),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
@@ -352,21 +251,33 @@ fun CategorySubMenu(
         HorizontalDivider(thickness = dimensionResource(id = R.dimen.divider_1), color = contentColor.copy(alpha = 0.2f))
 
         items.forEachIndexed { index, item ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onOpenSetting(item.key) }
-                    .heightIn(min = dimensionResource(id = R.dimen.row_min_height))
-                    .padding(dimensionResource(id = R.dimen.spacing_16)),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(text = stringResource(id = item.titleRes), color = contentColor.copy(alpha = 0.87f), style = MaterialTheme.typography.bodyLarge)
-                Spacer(modifier = Modifier.weight(1f))
-                Text(text = "›", color = contentColor.copy(alpha = 0.4f), fontSize = 20.sp)
+            val toggle = booleanSetting(item.key, config)
+            Box(Modifier.fillMaxWidth().padding(horizontal = pad)) {
+                when {
+                    toggle != null -> SwitchRow(stringResource(id = item.titleRes), toggle.first, toggle.second)
+                    item.key == SettingKey.FONT_SIZE -> FontSizeStepper(config) {}
+                    item.key == SettingKey.LINE_SPACING -> LineSpacingStepper(config) {}
+                    item.key == SettingKey.MARGINS -> SideMarginStepper(config) {}
+                    item.key == SettingKey.VERTICAL_MARGINS -> VerticalMarginStepper(config) {}
+                    else -> Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenSetting(item.key) }
+                            .heightIn(min = dimensionResource(id = R.dimen.row_min_height)),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(text = stringResource(id = item.titleRes), color = contentColor.copy(alpha = 0.87f), style = MaterialTheme.typography.bodyLarge)
+                        Spacer(modifier = Modifier.weight(1f))
+                        currentValueText(item.key, config)?.let {
+                            Text(text = it, color = LocalAppColors.current.onBgMuted, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Text(text = "›", color = contentColor.copy(alpha = 0.4f), fontSize = 20.sp, modifier = Modifier.padding(start = dimensionResource(id = R.dimen.spacing_sm)))
+                    }
+                }
             }
 
             if (index < items.size - 1) {
-                HorizontalDivider(modifier = Modifier.padding(horizontal = dimensionResource(id = R.dimen.spacing_16)), thickness = dimensionResource(id = R.dimen.divider_thin), color = contentColor.copy(alpha = 0.12f))
+                HorizontalDivider(modifier = Modifier.padding(horizontal = pad), thickness = dimensionResource(id = R.dimen.divider_thin), color = contentColor.copy(alpha = 0.12f))
             }
         }
     }

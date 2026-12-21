@@ -14,8 +14,18 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -29,8 +39,52 @@ import com.nosferatu.launcher.ui.LocalAppColors
 fun BooksScreenLibraryList(
     state: LibraryUiState,
     onOpenBook: (EbookEntity) -> Unit,
-    onToggleAuthor: (String) -> Unit
+    onToggleAuthor: (String) -> Unit,
+    onMarkFinished: (EbookEntity) -> Unit = {},
+    onResetProgress: (EbookEntity) -> Unit = {}
 ) {
+    var actionBook by remember { mutableStateOf<EbookEntity?>(null) }
+    var resetBook by remember { mutableStateOf<EbookEntity?>(null) }
+    resetBook?.let { book ->
+        val colors = LocalAppColors.current
+        AlertDialog(
+            onDismissRequest = { resetBook = null },
+            containerColor = colors.bg,
+            title = { Text(stringResource(id = com.nosferatu.launcher.R.string.book_reset_confirm), color = colors.onBg) },
+            text = { Text(book.title, color = colors.onBgMuted, maxLines = 2) },
+            confirmButton = { TextButton(onClick = { onResetProgress(book); resetBook = null }) { Text(stringResource(id = com.nosferatu.launcher.R.string.book_reset_progress), color = colors.onBg) } },
+            dismissButton = { TextButton(onClick = { resetBook = null }) { Text(stringResource(id = com.nosferatu.launcher.R.string.cancel), color = colors.onBg) } }
+        )
+    }
+    actionBook?.let { book ->
+        val colors = LocalAppColors.current
+        AlertDialog(
+            onDismissRequest = { actionBook = null },
+            containerColor = colors.bg,
+            title = { Text(book.title, color = colors.onBg, maxLines = 2) },
+            text = {
+                Column {
+                    listOf(
+                        com.nosferatu.launcher.R.string.book_mark_finished to onMarkFinished,
+                        com.nosferatu.launcher.R.string.book_reset_progress to { b: EbookEntity -> resetBook = b }
+                    ).forEach { (label, action) ->
+                        Text(
+                            text = stringResource(id = label),
+                            color = colors.onBg,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = dimensionResource(id = com.nosferatu.launcher.R.dimen.touch_target_min))
+                                .clickable { action(book); actionBook = null }
+                                .wrapContentHeight(Alignment.CenterVertically)
+                        )
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { actionBook = null }) { Text(stringResource(id = com.nosferatu.launcher.R.string.cancel), color = colors.onBg) } }
+        )
+    }
+
     val groupedBooks = remember(state.books) { state.books.groupBy { it.author ?: "Autore Sconosciuto" } }
 
     if (state.books.isEmpty() && state.query.isNotBlank()) {
@@ -60,7 +114,8 @@ fun BooksScreenLibraryList(
                         BooksScreenBookItem(
                             book = book,
                             showAuthor = false,
-                            onClick = { onOpenBook(book) }
+                            onClick = { onOpenBook(book) },
+                            onLongClick = { actionBook = book }
                         )
                     }
                 )
@@ -74,7 +129,8 @@ fun BooksScreenLibraryList(
                     BooksScreenBookItem(
                         book = book,
                         showAuthor = true,
-                        onClick = { onOpenBook(book) }
+                        onClick = { onOpenBook(book) },
+                            onLongClick = { actionBook = book }
                     )
                     ListDivider()
                 }

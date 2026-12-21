@@ -100,7 +100,7 @@ LibraryViewModel.scanBooks()
 - `ReaderActivity` (Readium, disabled) hosts an `EpubNavigatorFragment`. It persists the locator in `onStop()`, loads TOC from DB first with runtime fallback, and handles the TOC bottom sheet and CSS/font injection. Under 1.5 GB RAM it runs in lean mode (publisher styles off, no bold, no Literata). `openPublication` opens the original zip directly (the extracted-cache step was removed: `AssetRetriever` rejects directories). `ManifestCache` stores the parsed Readium manifest in `cacheDir/readium_manifests/`, keyed by path and invalidated by size/mtime. A hit skips the OPF/nav parse: `pub_open` ~2.0 s to ~0.7 s on the Nexus 7. Bump `ManifestCache.FORMAT` when upgrading Readium. Manifests with obfuscated fonts are not cached. Positions saved earlier by MuPDF are page numbers, not Readium locators, and may not restore correctly.
 
 ### Persistence
-- Room database `nosferatu_library.db`, **version 5**, with `fallbackToDestructiveMigration(true)`. No `Migration` objects exist.
+- Room database `nosferatu_library.db`, **version 6**, with `fallbackToDestructiveMigration(true)`. No `Migration` objects exist.
 - Entities: `EbookEntity` (includes `tocImported: Boolean`; no unique index on `filePath`), `TocEntryEntity` (flattened TOC rows per `bookId`, no FK, so the sync deletes them explicitly).
 - DAOs: `BookDao` (`getAllBooksFlow`, `insertBook` returns `Long`, `updateReadingProgress`, `deleteBook`, `getBookByPath`, `updateBook`, `deleteBooks`), `TocDao` (`getForBook`, `insertAll`, `deleteForBook`, `replaceForBook`).
 - `exportSchema = false`. There is no `schemas/` directory, even though `app/build.gradle` passes `room.schemaLocation` to KSP.
@@ -196,7 +196,7 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 
 Verified in the code or docs at session start:
 
-1. **Destructive DB migrations.** `fallbackToDestructiveMigration(true)` at version 5. Accepted during dev (see section 4). Revisit before any production release.
+1. **Destructive DB migrations.** `fallbackToDestructiveMigration(true)` at version 6. Accepted during dev (see section 4). Revisit before any production release.
 2. **Two readers.** Native engine only; the Readium reader is disabled but its code and the `readium/` modules are still built (see section 4). MuPDF was removed for performance on low-spec devices.
 3. **Duplicate `LibraryConfig` instances.** Verified: `MainActivity` uses the app-wide `NosferatuApp.libraryConfig`, but `ReaderActivity` builds its own (`by lazy { LibraryConfig(this) }`) and `ReaderSettingsBottomSheet` builds more (fallback at line 46, another at line 122). Each has its own observable state, so a change in the reader is not seen by the app shell until recreation.
 4. **Format support is EPUB only.** PDF and CBZ are in `EbookFormat` but have no `ParserStrategy`. The scanner filters on `supportedFormats`, so they are skipped.

@@ -156,6 +156,10 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
                 chapter = start.index
                 reader.showHtml(start.html, start.fraction, { src -> start.book.resource(start.index, src) }, key = start.index, index = indexes[start.index])
                 loadToc(start.book)
+                if (!libraryConfig.readerHintSeen) {
+                    libraryConfig.readerHintSeen = true
+                    Toast.makeText(this@NativeReaderActivity, getString(R.string.reader_first_hint), Toast.LENGTH_LONG).show()
+                }
             } catch (t: Throwable) {
                 Log.e(TAG, "native open failed: ${t.message}", t)
                 Toast.makeText(this@NativeReaderActivity, getString(R.string.book_open_failed), Toast.LENGTH_LONG).show()
@@ -367,7 +371,7 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
             getString(R.string.percent_format, percent).takeIf { libraryConfig.statusPercent },
         ).joinToString(" - ")
         findViewById<ProgressBar>(R.id.immersive_progress_bar).progress = percent
-        findViewById<TextView>(R.id.menu_page_text).text = getString(R.string.percent_format, percent)
+        findViewById<TextView>(R.id.menu_page_text).text = listOfNotNull(tocTitle(chapter), getString(R.string.percent_format, percent)).joinToString(" · ")
         if (!isSeeking) findViewById<SeekBar>(R.id.menu_seek_bar).progress = percent
     }
 
@@ -426,12 +430,23 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
             Toast.makeText(this, "Indice non disponibile", Toast.LENGTH_SHORT).show()
             return
         }
+        val current = tocItems.indexOfLast { it.index <= chapter }.coerceAtLeast(0)
+        // The chapter being read is bold and tinted, so it can be told apart without counting.
+        val adapter = object : android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, tocItems.map { it.title }) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
+                super.getView(position, convertView, parent).also {
+                    (it as TextView).setTypeface(null, if (position == current) Typeface.BOLD else Typeface.NORMAL)
+                    it.setBackgroundColor(if (position == current) 0x1F808080 else 0)
+                }
+        }
         val dialog = AlertDialog.Builder(this)
             .setTitle(R.string.toc_title)
-            .setItems(tocItems.map { it.title }.toTypedArray()) { _, which -> tocItems[which].let { goTo(it.index, 0f, it.fragment) } }
+            .setAdapter(adapter) { _, which -> tocItems[which].let { goTo(it.index, 0f, it.fragment) } }
             .create()
         dialog.show()
-        dialog.listView.setSelection(tocItems.indexOfLast { it.index <= chapter }.coerceAtLeast(0))
+        // The reader hides the status bar; keep the dialog from bringing it back over the app's own strip.
+        dialog.window?.let { WindowCompat.getInsetsController(it, it.decorView).hide(WindowInsetsCompat.Type.statusBars()) }
+        dialog.listView.setSelection(current)
     }
 
     // --- bookmarks ------------------------------------------------------------------------------

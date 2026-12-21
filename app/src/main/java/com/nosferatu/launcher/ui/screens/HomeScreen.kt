@@ -17,6 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.dimensionResource
 import com.nosferatu.launcher.data.EbookEntity
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import com.nosferatu.launcher.ui.components.home.HomeContinueItem
 import com.nosferatu.launcher.ui.components.home.HomeReadingNowItem
 import com.nosferatu.launcher.ui.components.home.HomeSection
 import com.nosferatu.launcher.ui.components.home.TopActionBar
@@ -29,11 +32,9 @@ fun HomeScreen(
     onOpenBook: (EbookEntity) -> Unit,
     onSyncClick: () -> Unit
 ) {
-    val readingNowItems = remember(uiState.books) {
-        uiState.books
-            .filter { it.lastLocationJson != null }
-            .sortedByDescending { it.progression }
-            .take(4)
+    // Only books that really have progress, the one read last first.
+    val reading = remember(uiState.books) {
+        uiState.books.filter { it.progression > 0.0 && it.progression < 0.99 }.sortedByDescending { it.lastReadAt }
     }
 
     val bg = LocalAppColors.current.bg
@@ -51,24 +52,30 @@ fun HomeScreen(
             )
         }
 
-        if (readingNowItems.isNotEmpty()) {
+        if (reading.isEmpty()) {
             item {
-                HomeSection(title = stringResource(id = com.nosferatu.launcher.R.string.in_reading)) {
-                    // Render as simple 2-column grid using chunked rows so we don't nest lazy containers.
-                    Column(modifier = Modifier.padding(horizontal = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16))) {
-                        readingNowItems.chunked(2).forEach { row ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16))
-                            ) {
-                                row.forEach { book ->
-                                    HomeReadingNowItem(
-                                        book = book,
-                                        onClick = { onOpenBook(book) }
-                                    )
-                                }
-                                // single-item rows left as-is (no weight spacer to avoid internal API exposure)
-                            }
+                Text(
+                    text = stringResource(id = com.nosferatu.launcher.R.string.home_nothing_reading),
+                    modifier = Modifier.padding(dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16)),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = LocalAppColors.current.onBgMuted
+                )
+            }
+        } else {
+            item {
+                HomeSection(title = stringResource(id = com.nosferatu.launcher.R.string.continue_reading)) {
+                    HomeContinueItem(book = reading.first(), onClick = { onOpenBook(reading.first()) })
+                }
+            }
+            val others = reading.drop(1).take(4)
+            if (others.isNotEmpty()) {
+                item {
+                    HomeSection(title = stringResource(id = com.nosferatu.launcher.R.string.other_reading)) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16)),
+                            horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16))
+                        ) {
+                            others.forEach { book -> HomeReadingNowItem(book = book, onClick = { onOpenBook(book) }) }
                         }
                     }
                 }
