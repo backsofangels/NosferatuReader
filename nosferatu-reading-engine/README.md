@@ -5,7 +5,7 @@ laid out with `StaticLayout` and drawn on the canvas of a `View`. No WebView. It
 Nexus 7 (Tegra 3, 1 GB) the Readium WebView reader needs ~3.3 s to show the first page of a 480-chapter
 epub, against ~1.0 s here with the whole app flow (see "Measurements"). It does not depend on `:app` or Readium.
 
-Status: the app's default reader (`app/.../reader/NativeReaderActivity.kt` hosts it). Readium stays as a fallback.
+Status: the app's default reader (`app/.../reader/NativeReaderActivity.kt` hosts it). The Readium reader that used to be the fallback has been removed.
 
 ## API
 
@@ -71,7 +71,7 @@ spine item from a TOC or locator href, tolerant of relative paths and fragments.
 Top and bottom margins, CSS margins and colors, tables, justified text (`StaticLayout` justifies only from API 26; the target device is API 25), an anchor index so a TOC jump to `#id`
 opens fast.
 
-Dropped on purpose: selection and highlights, vertical text, fixed-layout EPUB (the app falls back to Readium).
+Dropped on purpose: selection and highlights, vertical text, fixed-layout EPUB.
 
 ## Known limits
 

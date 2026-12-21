@@ -8,7 +8,7 @@ NosferatuReader evolves from a simple invisible bridge into a complete native re
 
 ## Features
 
-* **Native Reading Engine**: Powered by the Readium toolkit, with full support for the EPUB standard. Devices under 1.5 GB of RAM get a lean rendering mode, and the parsed publication manifest is cached so books reopen faster.
+* **Native Reading Engine**: the text of each chapter is laid out with `StaticLayout` on a Canvas, with no WebView, so books open fast on old tablets. It reads EPUB: spine, a CSS subset, anchors, internal links and footnotes.
 * **Brutalist Interface**: Library, home and settings written in Jetpack Compose, with a high-contrast (Black/White) design for maximum legibility. Three background modes: default, cream, dark.
 * **Library Management**: Local file synchronization with metadata extraction (Title, Author, Covers, Table of Contents). Only the files directly in the chosen folder are scanned, no subfolders.
 * **Immersive Experience**: Full-screen reading mode with minimal progress indicators, on-demand typographic controls, table of contents and bookmarks.
@@ -28,7 +28,7 @@ Single Gradle module (`:app`), organized into the following main packages:
 * ``library``: Scans the root folder, manages covers, and handles configurations.
 * ``parser``: Metadata and table-of-contents extraction for EPUB files.
 * ``repository``: Synchronizes the file system with the database.
-* ``reader``: The Readium-based reading activity, bookmarks and the manifest cache.
+* ``reader``: The reading activity (it hosts `nosferatu-reading-engine`), bookmarks and the settings sheet.
 * ``ui``: Compose components for the Home, Library and Settings screens.
 
 See [CLAUDE.md](CLAUDE.md) for architecture, conventions and known issues.

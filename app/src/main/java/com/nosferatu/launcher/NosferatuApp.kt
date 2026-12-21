@@ -24,7 +24,6 @@ import com.nosferatu.launcher.library.*
 import com.nosferatu.launcher.parser.BookParser
 import com.nosferatu.launcher.parser.EpubParser
 import com.nosferatu.launcher.repository.LibraryRepository
-import org.readium.r2.navigator.BuildConfig
 
 
 class NosferatuApp : Application() {

@@ -14,7 +14,7 @@ import androidx.test.espresso.intent.matcher.IntentMatchers.hasComponent
 import com.nosferatu.launcher.data.EbookEntity
 import com.nosferatu.launcher.ui.MainActivity
 import com.nosferatu.launcher.data.database.AppDatabase
-import com.nosferatu.launcher.reader.ReaderActivity
+import com.nosferatu.launcher.reader.NativeReaderActivity
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -96,7 +96,7 @@ class LibraryInstrumentedTest {
             composeTestRule.activityRule.scenario.onActivity { }
             composeTestRule.onNodeWithText("Miei Libri").performClick()
             composeTestRule.onNodeWithText("Intent Book").performClick()
-            Intents.intended(hasComponent(ReaderActivity::class.java.name))
+            Intents.intended(hasComponent(NativeReaderActivity::class.java.name))
         } finally {
             Intents.release()
         }

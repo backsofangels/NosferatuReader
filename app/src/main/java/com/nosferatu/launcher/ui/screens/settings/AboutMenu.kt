@@ -32,10 +32,9 @@ import com.nosferatu.launcher.ui.LocalAppColors
 
 private const val REPO_URL = "https://github.com/backsofangels/NosferatuReader"
 
-// Name, licence. Full texts: readium/LICENSE, FONTS.md and app/src/main/assets/fonts/licenses/.
+// Name, licence. Full texts: FONTS.md and app/src/main/assets/fonts/licenses/.
 // Update when a dependency is added; epublib's licence was taken from its project listings (LGPL-3.0).
 private val thirdParty = listOf(
-    "Readium Kotlin Toolkit" to "BSD-3-Clause",
     "epublib" to "LGPL-3.0",
     "Jetpack Compose, AndroidX, Room" to "Apache-2.0",
     "Material Components" to "Apache-2.0",

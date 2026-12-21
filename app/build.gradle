@@ -93,12 +93,8 @@ dependencies {
     }
     implementation libs.slf4j.android
 
-    // Readium Stack
+    // Native reading engine
     implementation project(':nosferatu-reading-engine')
-    implementation project(':readium-shared')
-    implementation project(':readium-streamer')
-    implementation project(':readium-navigator')
-    implementation project(':readium-adapter-pdfium-navigator')
 
     // Database: Room
     implementation libs.androidx.room.runtime
@@ -116,7 +112,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.coil.compose)
     implementation(libs.androidx.documentfile)
-    //implementation(libs.readium.streamer.parser.epub)
 
     // Coroutines
     implementation libs.kotlinx.coroutines.core

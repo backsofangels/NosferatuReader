@@ -48,10 +48,9 @@ import org.json.JSONObject
 import kotlin.math.roundToInt
 
 /**
- * Default reader: nosferatu-reading-engine (native text layout, no WebView) inside the same menu, progress bar
- * and bookmark UI as the Readium [ReaderActivity]. Positions are saved as Readium-compatible locators (href +
- * progression), so a book opened here resumes where Readium left it and the other way round.
- * If the epub cannot be opened by the engine, the Readium reader is started instead.
+ * The reader: nosferatu-reading-engine (native text layout, no WebView) with the menu, progress bar and bookmarks.
+ * Positions are saved as locators in the Readium JSON shape (href + progression + totalProgression), so a position
+ * saved by an earlier build still opens. If the engine cannot open the epub it shows a toast and closes.
  */
 class NativeReaderActivity : AppCompatActivity(), ReaderHost {
     private val t0 = SystemClock.uptimeMillis()
@@ -345,7 +344,7 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
     private fun followLink(href: String): Boolean {
         val b = book ?: return false
         if (isMenuVisible) return false
-        if (EXTERNAL.containsMatchIn(href)) return true // web and mail links: nothing to open, same as the Readium reader
+        if (EXTERNAL.containsMatchIn(href)) return true // web and mail links: nothing to open
         val (index, fragment) = b.resolveLink(chapter, href) ?: return true
         val from = chapter to reader.pageProgress
         canSave = true
@@ -555,7 +554,7 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
         JSONObject(locatorJson).optJSONObject("locations")?.optDouble("progression")?.takeUnless { it.isNaN() }
     } catch (_: Exception) { null }
 
-    /** Chapter index and fraction a Readium-style locator points at, or null if its href is not in the spine. */
+    /** Chapter index and fraction a locator (Readium JSON shape) points at, or null if its href is not in the spine. */
     private fun locatorTarget(b: EpubBook, locatorJson: String): Pair<Int, Float>? = try {
         val json = JSONObject(locatorJson)
         val index = b.indexOfHref(json.getString("href"))

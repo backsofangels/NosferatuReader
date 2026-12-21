@@ -13,7 +13,6 @@ coil = "2.7.0"
 documentfile = "1.1.0"
 
 # Libraries
-readiumStreamerParserEpub = "3.0.0"
 room = "2.8.4"
 coroutines = "1.10.2"
 desugar = "2.1.5"
@@ -34,48 +33,13 @@ foundationVersion = "1.10.2"
 runtimeVersion = "1.10.3"
 constraintlayout = "2.2.1"
 
-# Readium vendored modules (versions of the upstream 3.1.2 build)
-rdAnnotation = "1.9.1"
-rdBrowser = "1.8.0"
-rdCore = "1.16.0"
-rdFragment = "1.8.7"
-rdLegacy = "1.0.0"
-rdLifecycle = "2.9.0"
-rdWebkit = "1.13.0"
-rdAppcompat = "1.7.0"
-rdJsoup = "1.18.1"
-rdTimber = "5.0.1"
-rdSerialization = "1.8.1"
-rdDatetime = "0.7.1"
-rdPdfium = "1.9.8"
-rdPdfViewer = "3.2.8"
-rdKoi = "0.5.5"
 
 [libraries]
 # Core & Utils
 android-desugar = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "desugar" }
 epublib-core = { group = "nl.siegmann.epublib", name = "epublib-core", version.ref = "epublib" }
-readium-streamer-parser-epub = { module = "org.readium.kotlin-toolkit:readium-streamer-parser-epub", version.ref = "readiumStreamerParserEpub" }
 slf4j-android = { group = "org.slf4j", name = "slf4j-android", version.ref = "slf4j" }
 
-# Readium Toolkit: built from source in readium/ (see readium/README.md)
-# Readium vendored modules: dependencies of readium/* (same coordinates as the upstream 3.1.2 POMs)
-rd-androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "rdAnnotation" }
-rd-androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "rdAppcompat" }
-rd-androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "rdBrowser" }
-rd-androidx-core = { group = "androidx.core", name = "core-ktx", version.ref = "rdCore" }
-rd-androidx-fragment-ktx = { group = "androidx.fragment", name = "fragment-ktx", version.ref = "rdFragment" }
-rd-androidx-legacy-ui = { group = "androidx.legacy", name = "legacy-support-core-ui", version.ref = "rdLegacy" }
-rd-androidx-lifecycle-common = { group = "androidx.lifecycle", name = "lifecycle-common-java8", version.ref = "rdLifecycle" }
-rd-androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "rdWebkit" }
-rd-jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "rdJsoup" }
-rd-timber = { group = "com.jakewharton.timber", name = "timber", version.ref = "rdTimber" }
-rd-kotlin-reflect = { group = "org.jetbrains.kotlin", name = "kotlin-reflect", version.ref = "kotlin" }
-rd-kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "rdDatetime" }
-rd-kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "rdSerialization" }
-rd-pdfium = { group = "com.github.marain87", name = "PdfiumAndroid", version.ref = "rdPdfium" }
-rd-pdfviewer = { group = "com.github.marain87", name = "AndroidPdfViewer", version.ref = "rdPdfViewer" }
-rd-koi-core = { group = "com.mcxiaoke.koi", name = "core", version.ref = "rdKoi" }
 
 # Database (Room)
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
