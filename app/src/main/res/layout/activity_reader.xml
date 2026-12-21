@@ -136,6 +136,39 @@
             app:layout_constraintEnd_toStartOf="@id/btn_bookmark_toggle"
             android:layout_marginEnd="@dimen/spacing_sm" />
 
+        <TextView
+            android:id="@+id/menu_book_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:textSize="15sp"
+            android:textColor="?attr/readerTextColor"
+            android:gravity="center"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:layout_marginHorizontal="@dimen/spacing_sm"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toTopOf="@+id/menu_book_author"
+            app:layout_constraintStart_toEndOf="@id/btn_back"
+            app:layout_constraintEnd_toStartOf="@id/btn_reader_settings"
+            app:layout_constraintVertical_chainStyle="packed"
+            tools:text="TITOLO LIBRO" />
+
+        <TextView
+            android:id="@+id/menu_book_author"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:textSize="12sp"
+            android:textColor="?attr/readerTextColor"
+            android:alpha="0.75"
+            android:gravity="center"
+            android:maxLines="1"
+            android:ellipsize="end"
+            app:layout_constraintTop_toBottomOf="@id/menu_book_title"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="@id/menu_book_title"
+            app:layout_constraintEnd_toEndOf="@id/menu_book_title"
+            tools:text="AUTORE LIBRO" />
+
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
@@ -188,7 +221,13 @@
             android:layout_marginHorizontal="@dimen/reader_menu_seek_margin_horizontal"
             android:progressTint="?attr/readerTextColor"
             android:thumbTint="?attr/readerTextColor"
-            android:paddingVertical="@dimen/spacing_md"
+            android:paddingVertical="@dimen/spacing_16"
+            android:minHeight="48dp"
+            android:maxHeight="48dp"
+            android:progressDrawable="@drawable/reader_seek_track"
+            android:thumb="@drawable/reader_seek_thumb"
+            android:progressBackgroundTint="?attr/readerProgressBackgroundColor"
+            android:splitTrack="false"
             app:layout_constraintTop_toBottomOf="@id/menu_page_text"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
@@ -202,64 +241,65 @@
             android:alpha="0.2"
             app:layout_constraintTop_toBottomOf="@id/menu_seek_bar" />
 
-        <ImageView
+        <LinearLayout
             android:id="@+id/btn_toc"
-            android:layout_width="@dimen/reader_icon_size"
+            android:layout_width="wrap_content"
             android:layout_height="@dimen/reader_icon_size"
-            android:padding="@dimen/reader_icon_padding"
             android:layout_marginTop="@dimen/spacing_sm"
-            android:layout_marginStart="@dimen/spacing_sm"
-            android:src="@drawable/ic_toc"
+            android:layout_marginStart="@dimen/spacing_16"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:contentDescription="@string/cd_open_toc"
-            app:tint="?attr/readerTextColor"
+            android:background="?attr/selectableItemBackground"
+            android:paddingHorizontal="@dimen/spacing_sm"
             app:layout_constraintTop_toBottomOf="@id/menu_divider"
-            app:layout_constraintStart_toStartOf="parent" />
+            app:layout_constraintStart_toStartOf="parent">
 
-        <TextView
-            android:id="@+id/menu_book_title"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:textSize="15sp"
-            android:textColor="?attr/readerTextColor"
-            android:gravity="center"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:layout_marginHorizontal="@dimen/reader_menu_title_margin_horizontal"
-            app:layout_constraintTop_toTopOf="@id/btn_toc"
-            app:layout_constraintBottom_toTopOf="@+id/menu_book_author"
-            app:layout_constraintStart_toEndOf="@id/btn_toc"
-            app:layout_constraintEnd_toStartOf="@+id/btn_bookmarks"
-            app:layout_constraintVertical_chainStyle="packed"
-            tools:text="TITOLO LIBRO" />
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_toc"
+                android:importantForAccessibility="no"
+                app:tint="?attr/readerTextColor" />
 
-        <TextView
-            android:id="@+id/menu_book_author"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:textSize="12sp"
-            android:textColor="?attr/readerTextColor"
-            android:alpha="0.75"
-            android:gravity="center"
-            android:maxLines="1"
-            android:ellipsize="end"
-            app:layout_constraintTop_toBottomOf="@id/menu_book_title"
-            app:layout_constraintBottom_toBottomOf="@id/btn_toc"
-            app:layout_constraintStart_toStartOf="@id/menu_book_title"
-            app:layout_constraintEnd_toEndOf="@id/menu_book_title"
-            tools:text="AUTORE LIBRO" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_sm"
+                android:text="@string/toc_title"
+                android:textSize="14sp"
+                android:textColor="?attr/readerTextColor" />
+        </LinearLayout>
 
-        <ImageView
+        <LinearLayout
             android:id="@+id/btn_bookmarks"
-            android:layout_width="@dimen/reader_icon_size"
+            android:layout_width="wrap_content"
             android:layout_height="@dimen/reader_icon_size"
-            android:padding="@dimen/reader_icon_padding"
             android:layout_marginTop="@dimen/spacing_sm"
-            android:layout_marginEnd="@dimen/spacing_sm"
-            android:src="@drawable/ic_bookmarks"
+            android:layout_marginEnd="@dimen/spacing_16"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:contentDescription="@string/bookmarks_title"
-            app:tint="?attr/readerTextColor"
+            android:background="?attr/selectableItemBackground"
+            android:paddingHorizontal="@dimen/spacing_sm"
             app:layout_constraintTop_toBottomOf="@id/menu_divider"
-            app:layout_constraintEnd_toEndOf="parent" />
+            app:layout_constraintEnd_toEndOf="parent">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_bookmarks"
+                android:importantForAccessibility="no"
+                app:tint="?attr/readerTextColor" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_sm"
+                android:text="@string/bookmarks_title"
+                android:textSize="14sp"
+                android:textColor="?attr/readerTextColor" />
+        </LinearLayout>
 
         <!-- Font settings button removed (not needed in reader UI) -->
 
