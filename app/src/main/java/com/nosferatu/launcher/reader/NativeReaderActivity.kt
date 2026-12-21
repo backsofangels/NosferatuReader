@@ -134,7 +134,7 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
         statusBar.attach(findViewById(R.id.reader_status_bar_container))
         statusBar.showItems(libraryConfig.statusClock, libraryConfig.statusBattery)
         applyWindowSettings()
-        findViewById<TextView>(R.id.menu_book_title).text = intent.getStringExtra("BOOK_TITLE")?.uppercase()
+        findViewById<TextView>(R.id.menu_book_title).text = intent.getStringExtra("BOOK_TITLE")
         findViewById<TextView>(R.id.menu_book_author).text = intent.getStringExtra("BOOK_AUTHOR")
 
         lifecycleScope.launch {
@@ -151,8 +151,9 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
                 reader.settings = readerSettings() // now that the book language is known
                 canSave = !start.restoreFailed
                 if (start.restoreFailed) Log.w(TAG, "saved position not found in the spine, starting at the beginning")
-                start.book.title?.let { findViewById<TextView>(R.id.menu_book_title).text = it.uppercase() }
-                start.book.author?.let { findViewById<TextView>(R.id.menu_book_author).text = it }
+                // The library row (cleaned title, fixed author) is the source; the file's own values only fill a missing one.
+                findViewById<TextView>(R.id.menu_book_title).let { v -> if (v.text.isNullOrEmpty()) start.book.title?.let { v.text = it } }
+                findViewById<TextView>(R.id.menu_book_author).let { v -> if (v.text.isNullOrEmpty()) start.book.author?.let { v.text = it } }
                 chapter = start.index
                 reader.showHtml(start.html, start.fraction, { src -> start.book.resource(start.index, src) }, key = start.index, index = indexes[start.index])
                 loadToc(start.book)
@@ -370,9 +371,9 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
         val title = findViewById<TextView>(R.id.menu_book_title).text
         findViewById<TextView>(R.id.immersive_footer_text).text = listOfNotNull(
             title.takeIf { libraryConfig.statusTitle },
-            getString(R.string.footer_chapter_page, page, pageCount).takeIf { libraryConfig.statusPercent },
-            getString(R.string.footer_book_percent, percent).takeIf { libraryConfig.statusPercent },
-        ).joinToString(" - ")
+            getString(R.string.page_of_chapter, page, pageCount).takeIf { libraryConfig.statusPercent },
+            getString(R.string.percent_format, percent).takeIf { libraryConfig.statusPercent },
+        ).joinToString(" · ")
         findViewById<ProgressBar>(R.id.immersive_progress_bar).progress = percent
         findViewById<TextView>(R.id.menu_page_text).text = listOfNotNull(tocTitle(chapter), getString(R.string.page_of_chapter, page, pageCount), getString(R.string.percent_format, percent)).joinToString(" · ")
         if (!isSeeking) findViewById<SeekBar>(R.id.menu_seek_bar).progress = percent
@@ -428,6 +429,11 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
 
     private fun tocTitle(index: Int): String? = tocItems.lastOrNull { it.index <= index }?.title
 
+    /** The reader hides the status bar; keep a dialog from bringing it back over the app's own strip. */
+    private fun hideStatusBar(d: android.app.Dialog) {
+        d.window?.let { WindowCompat.getInsetsController(it, it.decorView).hide(WindowInsetsCompat.Type.statusBars()) }
+    }
+
     private fun openTocPanel() {
         if (tocItems.isEmpty()) {
             Toast.makeText(this, "Indice non disponibile", Toast.LENGTH_SHORT).show()
@@ -445,10 +451,10 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
         val dialog = AlertDialog.Builder(this)
             .setTitle(R.string.toc_title)
             .setAdapter(adapter) { _, which -> tocItems[which].let { goTo(it.index, 0f, it.fragment) } }
+            .setNegativeButton(R.string.action_cancel, null)
             .create()
         dialog.show()
-        // The reader hides the status bar; keep the dialog from bringing it back over the app's own strip.
-        dialog.window?.let { WindowCompat.getInsetsController(it, it.decorView).hide(WindowInsetsCompat.Type.statusBars()) }
+        hideStatusBar(dialog)
         dialog.listView.setSelection(current)
     }
 
@@ -492,32 +498,55 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
     }
 
     private fun openBookmarksPanel() {
-        val list = bookmarkStore.listBookmarksForBookKey(bookKey)
+        val list = bookmarkStore.listBookmarksForBookKey(bookKey).sortedBy { it.progression }
         if (list.isEmpty()) {
-            Toast.makeText(this, getString(R.string.no_bookmarks), Toast.LENGTH_SHORT).show()
+            AlertDialog.Builder(this)
+                .setTitle(R.string.bookmarks_title)
+                .setMessage(R.string.bookmarks_empty_hint)
+                .setPositiveButton(R.string.action_ok, null)
+                .show().also { hideStatusBar(it) }
             return
         }
-        val labels = list.mapIndexed { i, bm -> "Segnalibro ${i + 1}" }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.bookmarks_title))
-            .setItems(labels) { _, which ->
-                val chosen = list[which]
-                AlertDialog.Builder(this)
-                    .setTitle("${labels[which]} — ${chosen.chapterTitle ?: chosen.href}")
-                    .setItems(arrayOf(getString(R.string.open_bookmark), getString(R.string.remove_bookmark))) { _, action ->
-                        if (action == 0) {
-                            val target = book?.let { locatorTarget(it, chosen.locatorJson) }
-                            if (target != null) goTo(target.first, target.second)
-                        } else {
-                            bookmarkStore.removeBookmarkForBookKey(bookKey, chosen.locatorJson)
-                            Toast.makeText(this, getString(R.string.bookmark_removed), Toast.LENGTH_SHORT).show()
-                            updateBookmarkIcon()
-                        }
-                    }
-                    .show()
+        val dateFormat = android.text.format.DateFormat.getMediumDateFormat(this)
+        val textColor = android.util.TypedValue().also { theme.resolveAttribute(R.attr.readerTextColor, it, true) }.data
+        val adapter = object : android.widget.ArrayAdapter<Bookmark>(this, android.R.layout.simple_list_item_2, android.R.id.text1, list) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val row = super.getView(position, convertView, parent)
+                val bm = list[position]
+                val title = row.findViewById<TextView>(android.R.id.text1)
+                val meta = row.findViewById<TextView>(android.R.id.text2)
+                title.text = bm.chapterTitle ?: getString(R.string.bookmark_default_name, position + 1)
+                meta.text = getString(R.string.bookmark_row_meta, (bm.progression * 100).let { if (it > 0 && it < 1) "<1%" else "${it.roundToInt()}%" }, dateFormat.format(java.util.Date(bm.createdAt)))
+                title.setTextColor(textColor)
+                meta.setTextColor(textColor)
+                meta.alpha = 0.7f
+                return row
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(getString(R.string.bookmarks_title))
+            .setAdapter(adapter) { _, which ->
+                val target = book?.let { locatorTarget(it, list[which].locatorJson) }
+                if (target != null) goTo(target.first, target.second)
+            }
+            .setNegativeButton(R.string.action_cancel, null)
+            .create()
+        dialog.show()
+        hideStatusBar(dialog)
+        dialog.listView.setOnItemLongClickListener { _, _, position, _ ->
+            AlertDialog.Builder(this)
+                .setTitle(R.string.remove_bookmark_title)
+                .setPositiveButton(R.string.remove_bookmark) { _, _ ->
+                    bookmarkStore.removeBookmarkForBookKey(bookKey, list[position].locatorJson)
+                    Toast.makeText(this, getString(R.string.bookmark_removed), Toast.LENGTH_SHORT).show()
+                    updateBookmarkIcon()
+                    dialog.dismiss()
+                    openBookmarksPanel()
+                }
+                .setNegativeButton(R.string.action_cancel, null)
+                .show().also { hideStatusBar(it) }
+            true
+        }
     }
 
     // --- locators -------------------------------------------------------------------------------

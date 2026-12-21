@@ -28,6 +28,9 @@ interface BookDao {
     @Query("UPDATE books SET progression = 1.0, lastReadAt = CAST(strftime('%s', 'now') AS INTEGER) * 1000 WHERE id = :id")
     suspend fun markFinished(id: Long)
 
+    @Query("UPDATE books SET author = :author WHERE id = :id")
+    suspend fun setAuthor(id: Long, author: String)
+
     @Delete
     suspend fun deleteBook(book: EbookEntity)
 

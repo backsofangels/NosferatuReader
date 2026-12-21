@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
@@ -26,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nosferatu.launcher.R
@@ -58,7 +60,7 @@ fun ReaderTextSettings(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = dimensionResource(R.dimen.sheet_page_min_height))
-                .padding(horizontal = dimensionResource(R.dimen.spacing_lg), vertical = dimensionResource(R.dimen.spacing_sm))
+                .padding(start = dimensionResource(R.dimen.spacing_lg), end = dimensionResource(R.dimen.spacing_lg), top = dimensionResource(R.dimen.spacing_sm), bottom = dimensionResource(R.dimen.spacing_lg))
         ) {
             if (page == 0) TextPage(libraryConfig, onPreferenceChanged) else PagePage(libraryConfig, readerConfig, onPreferenceChanged, onThemeChosen)
         }
@@ -98,11 +100,14 @@ private fun PagePage(cfg: LibraryConfig, readerConfig: ReaderConfig, changed: ()
                     .weight(1f)
                     .height(dimensionResource(R.dimen.sheet_swatch_height))
                     .background(swatch.bg)
-                    .border(if (mode == current) 3.dp else 1.dp, if (mode == current) colors.accent else colors.divider)
+                    .border(if (mode == current) 3.dp else 1.dp, if (mode == current) colors.onBg else colors.divider)
                     .semantics { contentDescription = name }
                     .clickable(role = Role.Button) { onThemeChosen(mode) },
                 contentAlignment = Alignment.Center
-            ) { Text("Aa", color = swatch.onBg, fontSize = 22.sp, fontFamily = FontFamily.Serif) }
+            ) {
+                Text("Aa", color = swatch.onBg, fontSize = 22.sp, fontFamily = FontFamily.Serif)
+                if (mode == current) Text("✓", color = swatch.onBg, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopEnd).padding(dimensionResource(R.dimen.spacing_xs)))
+            }
         }
     }
     SideMarginStepper(cfg, changed)
@@ -118,18 +123,11 @@ private fun PagePage(cfg: LibraryConfig, readerConfig: ReaderConfig, changed: ()
             onValueChangeFinished = { cfg.updateBrightness(drag); changed() },
             valueRange = 0.05f..1f,
             colors = SliderDefaults.colors(thumbColor = colors.onBg, activeTrackColor = colors.onBg, inactiveTrackColor = colors.progressTrack, activeTickColor = colors.onBg, inactiveTickColor = colors.progressTrack),
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).alpha(if (cfg.brightness < 0f) 0.4f else 1f) // the value shown is the system one, not a choice
         )
-        Text(
-            stringResource(R.string.sheet_brightness_system),
-            color = if (cfg.brightness < 0f) colors.onBg else colors.onBgMuted,
-            fontWeight = if (cfg.brightness < 0f) FontWeight.Bold else FontWeight.Normal,
-            modifier = Modifier
-                .heightIn(min = dimensionResource(R.dimen.touch_target_min))
-                .clickable(role = Role.Button) { cfg.updateBrightness(-1f); changed() }
-                .padding(start = dimensionResource(R.dimen.spacing_sm))
-                .wrapContentHeight(Alignment.CenterVertically)
-        )
+        Text("${(drag * 100).toInt()}%", color = colors.onBg, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(48.dp).alpha(if (cfg.brightness < 0f) 0.4f else 1f))
+        Spacer(Modifier.width(dimensionResource(R.dimen.spacing_sm)))
+        FontChip(stringResource(R.string.sheet_brightness_system), FontFamily.Default, selected = cfg.brightness < 0f, compact = true) { cfg.updateBrightness(-1f); changed() }
     }
     SwitchRow(stringResource(R.string.setting_publisher_styles), cfg.publisherStyles) { cfg.updatePublisherStyles(it); changed() }
 }
@@ -146,7 +144,7 @@ private fun SheetTab(label: String, selected: Boolean, modifier: Modifier, onCli
     ) {
         Text(label, color = if (selected) colors.onBg else colors.onBgMuted, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, fontSize = 16.sp)
         Spacer(Modifier.height(dimensionResource(R.dimen.spacing_xs)))
-        Box(Modifier.fillMaxWidth().height(dimensionResource(R.dimen.sheet_tab_underline)).background(if (selected) colors.accent else colors.divider))
+        Box(Modifier.fillMaxWidth().height(dimensionResource(R.dimen.sheet_tab_underline)).background(if (selected) colors.onBg else colors.divider))
     }
 }
 

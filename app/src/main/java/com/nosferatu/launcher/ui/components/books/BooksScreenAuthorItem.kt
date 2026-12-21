@@ -1,5 +1,6 @@
 package com.nosferatu.launcher.ui.components.books
 
+import com.nosferatu.launcher.ui.displayAuthor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import com.nosferatu.launcher.ui.LocalAppColors
 @Composable
 fun BooksScreenAuthorItem(
     author: String,
+    raw: Boolean = false,
     bookCount: Int,
     isExpanded: Boolean,
     onToggle: () -> Unit
@@ -39,7 +41,7 @@ fun BooksScreenAuthorItem(
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                text = author,
+                text = if (raw) author else author.displayAuthor(),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = LocalAppColors.current.onBg
             )

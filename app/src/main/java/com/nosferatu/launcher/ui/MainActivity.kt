@@ -36,6 +36,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.core.view.WindowCompat
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.luminance
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -130,20 +132,30 @@ class MainActivity: AppCompatActivity() {
                 )
             } else baseTypography
 
+            // The system strip follows the app background, with icons dark or light to match.
+            androidx.compose.runtime.SideEffect {
+                window.statusBarColor = appColors.bg.toArgb()
+                WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = appColors.bg.luminance() > 0.5f
+            }
             MaterialTheme(colorScheme = colorScheme, typography = typography) {
                 CompositionLocalProvider(LocalAppColors provides appColors) {
                     val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
                     val uiScope = androidx.compose.runtime.rememberCoroutineScope()
+                    var libraryStatus by remember { mutableStateOf(com.nosferatu.launcher.ui.components.books.StatusFilter.ALL) }
                     val undoLabel = stringResource(R.string.book_undo)
                     val finishedMsg = stringResource(R.string.book_marked_finished)
                     val resetMsg = stringResource(R.string.book_progress_reset)
-                    val changeWithUndo = { book: com.nosferatu.launcher.data.EbookEntity, msg: String, change: () -> Unit ->
+                    val withUndo = { msg: String, change: () -> Unit, undo: () -> Unit ->
                         change()
                         uiScope.launch {
                             snackbar.currentSnackbarData?.dismiss()
-                            if (snackbar.showSnackbar(msg, actionLabel = undoLabel, duration = androidx.compose.material3.SnackbarDuration.Short) == androidx.compose.material3.SnackbarResult.ActionPerformed) viewModel.restoreProgress(book)
+                            if (snackbar.showSnackbar(msg, actionLabel = undoLabel, duration = androidx.compose.material3.SnackbarDuration.Short) == androidx.compose.material3.SnackbarResult.ActionPerformed) undo()
                         }
                     }
+                    val changeWithUndo = { book: com.nosferatu.launcher.data.EbookEntity, msg: String, change: () -> Unit ->
+                        withUndo(msg, change) { viewModel.restoreProgress(book) }
+                    }
+                    val authorMsg = stringResource(R.string.book_author_changed)
                     Scaffold(
                         modifier = Modifier
                             .fillMaxSize()
@@ -156,8 +168,9 @@ class MainActivity: AppCompatActivity() {
                         bottomBar = {
                             BottomBar(
                                 selectedTab = uiState.screenSelectionTab,
-                                onTabSelected = {
-                                    tab -> viewModel.selectScreenTab(tab)
+                                onTabSelected = { tab ->
+                                    snackbar.currentSnackbarData?.dismiss()
+                                    viewModel.selectScreenTab(tab)
                                 }
                             )
                         }
@@ -169,10 +182,11 @@ class MainActivity: AppCompatActivity() {
                                     onOpenBook = { openBook(it) },
                                     onSyncClick = { viewModel.scanBooks() },
                                     rootPath = libraryConfig.rootPath,
-                                    onGrantPermission = { checkAndRequestPermissions() }
+                                    onGrantPermission = { checkAndRequestPermissions() },
+                                    onOpenLibrary = { libraryStatus = it; viewModel.selectScreenTab(ScreenSelectionTab.MyBooks) }
                                 )
                                 ScreenSelectionTab.MyBooks -> {
-                                    var status by remember { mutableStateOf(com.nosferatu.launcher.ui.components.books.StatusFilter.ALL) }
+                                    val status = libraryStatus
                                     val shown = remember(uiState.books, status) { uiState.books.filter { status.matches(it) } }
                                     Column {
                                         BooksFilterBar(
@@ -184,7 +198,7 @@ class MainActivity: AppCompatActivity() {
                                             onSortClick = { viewModel.cycleSort() },
                                             onQueryChange = { viewModel.onQueryChange(it) },
                                             status = status,
-                                            onStatusChange = { status = it }
+                                            onStatusChange = { libraryStatus = it }
                                         )
                                         if (!uiState.hasPermission || (uiState.books.isEmpty() && uiState.query.isBlank())) {
                                             com.nosferatu.launcher.ui.components.common.LibraryEmptyState(uiState.hasPermission, libraryConfig.rootPath) { checkAndRequestPermissions() }
@@ -201,7 +215,8 @@ class MainActivity: AppCompatActivity() {
                                                 viewModel.toggleAuthorExpansion(author)
                                             },
                                             onMarkFinished = { b -> changeWithUndo(b, finishedMsg) { viewModel.markFinished(b.id) } },
-                                            onResetProgress = { b -> changeWithUndo(b, resetMsg) { viewModel.resetProgress(b.id) } }
+                                            onResetProgress = { b -> changeWithUndo(b, resetMsg) { viewModel.resetProgress(b.id) } },
+                                            onFixAuthor = { b -> b.author?.let { old -> withUndo(authorMsg, { viewModel.setAuthor(b.id, old.firstWordLast()) }) { viewModel.setAuthor(b.id, old) } } }
                                         )
                                     }
                                 }
@@ -306,8 +321,8 @@ class MainActivity: AppCompatActivity() {
         val intent = Intent(this, com.nosferatu.launcher.reader.NativeReaderActivity::class.java).apply {
             putExtra("BOOK_PATH", book.filePath)
             putExtra("BOOK_ID", book.id)
-            putExtra("BOOK_TITLE", book.title)
-            putExtra("BOOK_AUTHOR", book.author)
+            putExtra("BOOK_TITLE", book.displayTitle())
+            putExtra("BOOK_AUTHOR", book.author?.displayAuthor())
             putExtra("LAST_LOCATION_JSON", book.lastLocationJson)
         }
         startActivity(intent)

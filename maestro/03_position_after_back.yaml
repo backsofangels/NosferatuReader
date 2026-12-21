@@ -1,5 +1,6 @@
 # The position is saved on Back and restored on reopening (bug: the save was lost).
 appId: com.nosferatu.launcher
+tags: [smoke]
 ---
 - runFlow:
     file: lib/open_book.yaml

@@ -21,6 +21,8 @@ import coil.compose.AsyncImage
 import com.nosferatu.launcher.R
 import com.nosferatu.launcher.data.EbookEntity
 import com.nosferatu.launcher.ui.LocalAppColors
+import com.nosferatu.launcher.ui.displayTitle
+import com.nosferatu.launcher.ui.displayAuthor
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -33,7 +35,7 @@ private fun Cover(book: EbookEntity, modifier: Modifier) {
         if (book.coverPath != null) {
             AsyncImage(model = File(book.coverPath), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {
-            Text(book.title, modifier = Modifier.padding(12.dp).align(Alignment.Center), fontSize = 14.sp, textAlign = TextAlign.Center, color = colors.onBg)
+            Text(book.displayTitle(), modifier = Modifier.padding(12.dp).align(Alignment.Center), fontSize = 14.sp, textAlign = TextAlign.Center, color = colors.onBg)
         }
     }
 }
@@ -52,8 +54,8 @@ fun HomeContinueItem(book: EbookEntity, onClick: () -> Unit) {
     ) {
         Cover(book, Modifier.width(dimensionResource(R.dimen.home_continue_cover)))
         Column(Modifier.weight(1f).align(Alignment.CenterVertically)) {
-            Text(book.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = colors.onBg, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            book.author?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = colors.onBgMuted, modifier = Modifier.padding(top = dimensionResource(R.dimen.spacing_xs))) }
+            Text(book.displayTitle(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = colors.onBg, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            book.author?.let { Text(it.displayAuthor(), style = MaterialTheme.typography.bodyLarge, color = colors.onBgMuted, modifier = Modifier.padding(top = dimensionResource(R.dimen.spacing_xs))) }
             Box(Modifier.padding(top = dimensionResource(R.dimen.spacing_16)).fillMaxWidth().height(4.dp).background(colors.progressTrack)) {
                 Box(Modifier.fillMaxWidth(pct / 100f).fillMaxHeight().background(colors.onBg))
             }
@@ -75,7 +77,7 @@ fun HomeReadingNowItem(modifier: Modifier = Modifier, book: EbookEntity, showPer
     Column(modifier.width(dimensionResource(R.dimen.home_other_cover)).clickable(onClick = onClick).padding(4.dp)) {
         Cover(book, Modifier.fillMaxWidth())
         if (!showPercent) Text(
-            book.title, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            book.displayTitle(), fontSize = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis,
             color = LocalAppColors.current.onBg, modifier = Modifier.padding(top = 8.dp)
         ) else Text(
             stringResource(R.string.read_percent_format, percent(book).toString()),

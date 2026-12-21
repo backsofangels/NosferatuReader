@@ -3,11 +3,11 @@ package com.nosferatu.readingengine
 import android.graphics.Typeface
 import java.util.Locale
 
-/** Page colors, same values as the Readium CSS themes the app uses today. */
+/** Page colors: the same backgrounds as the app shell (cream #FFF8E1, dark #222222), so the page does not show as a band between the bars. */
 enum class ReadingTheme(val background: Int, val text: Int) {
     LIGHT(0xFFFFFFFF.toInt(), 0xFF121212.toInt()),
-    SEPIA(0xFFFAF4E8.toInt(), 0xFF121212.toInt()),
-    DARK(0xFF000000.toInt(), 0xFFFEFEFE.toInt()),
+    SEPIA(0xFFFFF8E1.toInt(), 0xFF121212.toInt()),
+    DARK(0xFF222222.toInt(), 0xFFFEFEFE.toInt()),
 }
 
 /**

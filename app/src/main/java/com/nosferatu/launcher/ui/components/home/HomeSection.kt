@@ -1,5 +1,6 @@
 package com.nosferatu.launcher.ui.components.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +17,8 @@ import com.nosferatu.launcher.ui.LocalAppColors
 fun HomeSection(
     title: String,
     modifier: Modifier = Modifier,
+    // When set, the header opens the Library on that list.
+    onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     Column(
@@ -23,13 +26,19 @@ fun HomeSection(
             .fillMaxWidth()
             .padding(top = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_lg))
     ) {
-        Text(
-            text = title.uppercase(),
-            style = MaterialTheme.typography.labelLarge,
-            color = LocalAppColors.current.onBg,
-            modifier = Modifier
-                .padding(start = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16), end = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16), bottom = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_sm))
-        )
+        androidx.compose.foundation.layout.Row(
+            modifier = (if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .fillMaxWidth()
+                .padding(start = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16), end = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16), bottom = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_sm)),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = title.uppercase(),
+                style = MaterialTheme.typography.labelLarge,
+                color = LocalAppColors.current.onBg
+            )
+            if (onClick != null) Text(text = "›", style = MaterialTheme.typography.titleMedium, color = LocalAppColors.current.onBgMuted)
+        }
         content()
     }
 }

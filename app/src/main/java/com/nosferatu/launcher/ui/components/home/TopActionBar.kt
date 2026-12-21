@@ -80,11 +80,11 @@ fun TopActionBar(
                     .rotate(if (isScanning) rotation else 0f),
                 tint = colors.onBg
             )
-            if (isScanning) Text(
+            Text(
                 text = label,
                 modifier = Modifier.padding(start = dimensionResource(id = R.dimen.spacing_sm)),
                 style = MaterialTheme.typography.labelLarge,
-                color = colors.onBgMuted
+                color = colors.onBg
             )
         }
         // Only a failure is worth a line: the count of books is on the Library.

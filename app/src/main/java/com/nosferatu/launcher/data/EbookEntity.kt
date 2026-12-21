@@ -16,5 +16,6 @@ data class EbookEntity(
     val progression: Double = 0.0,
     val tocImported: Boolean = false,
     /** Epoch millis of the last saved reading position; 0 = never opened. */
-    val lastReadAt: Long = 0L
+    val lastReadAt: Long = 0L,
+    val series: String? = null
 )

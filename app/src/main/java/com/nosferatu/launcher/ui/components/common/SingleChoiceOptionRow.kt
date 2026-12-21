@@ -45,7 +45,7 @@ fun SingleChoiceOptionRow(
                 modifier = Modifier
                     .size(dotSize)
                     .clip(CircleShape)
-                    .background(colors.accent)
+                    .background(colors.onBg)
             )
         } else {
             Spacer(modifier = Modifier.size(dotSize))

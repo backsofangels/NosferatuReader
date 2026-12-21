@@ -9,7 +9,7 @@ import com.nosferatu.launcher.data.EbookEntity
 import com.nosferatu.launcher.data.TocDao
 import com.nosferatu.launcher.data.TocEntryEntity
 
-@Database(entities = [EbookEntity::class, TocEntryEntity::class], version = 6, exportSchema = false)
+@Database(entities = [EbookEntity::class, TocEntryEntity::class], version = 7, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun bookDao(): BookDao
     abstract fun tocDao(): TocDao

@@ -501,9 +501,9 @@ class ReaderView @JvmOverloads constructor(
             linkColor = s.theme.text // 0 by default, which draws links transparent
             if (s.locale != null) textLocale = s.locale
         }
-        (text as? android.text.Spannable)?.let { ParagraphIndent.apply(it, (sizePx * 1.2f).toInt()) }
+        val laidOut: Spanned = (text as? android.text.Spannable)?.let { ParagraphIndent.apply(it, (sizePx * 1.2f).toInt()) } ?: text
         var t = SystemClock.uptimeMillis()
-        val builder = StaticLayout.Builder.obtain(text, 0, text.length, paint, textWidth)
+        val builder = StaticLayout.Builder.obtain(laidOut, 0, laidOut.length, paint, textWidth)
             .setLineSpacing(0f, s.lineSpacing)
             .setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)
             .setHyphenationFrequency(if (s.hyphenation) Layout.HYPHENATION_FREQUENCY_NORMAL else Layout.HYPHENATION_FREQUENCY_NONE)

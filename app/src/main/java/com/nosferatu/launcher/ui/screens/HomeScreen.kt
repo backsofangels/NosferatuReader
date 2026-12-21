@@ -9,8 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
 // color handled via LocalAppColors
@@ -34,15 +37,16 @@ fun HomeScreen(
     onOpenBook: (EbookEntity) -> Unit,
     onSyncClick: () -> Unit,
     rootPath: String = "",
-    onGrantPermission: () -> Unit = {}
+    onGrantPermission: () -> Unit = {},
+    onOpenLibrary: (com.nosferatu.launcher.ui.components.books.StatusFilter) -> Unit = {}
 ) {
     // Only books that really have progress, the one read last first.
     val reading = remember(uiState.books) {
         uiState.books.filter { it.progression > 0.0 && it.progression < 0.99 }.sortedByDescending { it.lastReadAt }
     }
 
-    val toStart = remember(uiState.books) { uiState.books.filter { it.progression <= 0.0 }.sortedByDescending { it.id }.take(4) }
-    val finished = remember(uiState.books) { uiState.books.filter { it.progression >= 0.99 }.sortedByDescending { it.lastReadAt }.take(4) }
+    val toStart = remember(uiState.books) { uiState.books.filter { it.progression <= 0.0 }.sortedByDescending { it.id } }
+    val finished = remember(uiState.books) { uiState.books.filter { it.progression >= 0.99 }.sortedByDescending { it.lastReadAt } }
     val bg = LocalAppColors.current.bg
 
     val bare = uiState.hasPermission && uiState.books.isNotEmpty() && uiState.syncResult != SyncResult.Failed
@@ -58,6 +62,12 @@ fun HomeScreen(
                 syncResult = uiState.syncResult,
                 onSyncClick = onSyncClick
             )
+        }
+        // Own row above the sections: an overlay here covered the arrow of the first section.
+        if (bare) item {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.CenterEnd) {
+                TopActionBar(isScanning = uiState.isScanning, syncResult = null, onSyncClick = onSyncClick, compact = true)
+            }
         }
 
         if (!uiState.hasPermission || uiState.books.isEmpty()) {
@@ -77,15 +87,15 @@ fun HomeScreen(
                     HomeContinueItem(book = reading.first(), onClick = { onOpenBook(reading.first()) })
                 }
             }
-            val others = reading.drop(1).take(4)
+            val others = reading.drop(1)
             if (others.isNotEmpty()) {
                 item {
-                    HomeSection(title = stringResource(id = com.nosferatu.launcher.R.string.other_reading)) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16)),
+                    HomeSection(title = stringResource(id = com.nosferatu.launcher.R.string.other_reading), onClick = { onOpenLibrary(com.nosferatu.launcher.ui.components.books.StatusFilter.READING) }) {
+                        androidx.compose.foundation.lazy.LazyRow(
+                            contentPadding = PaddingValues(horizontal = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16)),
                             horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16))
                         ) {
-                            others.forEach { book -> HomeReadingNowItem(book = book, onClick = { onOpenBook(book) }) }
+                            items(others, key = { it.id }) { book -> HomeReadingNowItem(book = book, onClick = { onOpenBook(book) }) }
                         }
                     }
                 }
@@ -93,32 +103,37 @@ fun HomeScreen(
         }
         if (uiState.hasPermission && toStart.isNotEmpty()) {
             item {
-                HomeSection(title = stringResource(id = com.nosferatu.launcher.R.string.home_to_start)) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16)),
+                HomeSection(title = stringResource(id = com.nosferatu.launcher.R.string.home_to_start), onClick = { onOpenLibrary(com.nosferatu.launcher.ui.components.books.StatusFilter.UNREAD) }) {
+                    androidx.compose.foundation.lazy.LazyRow(
+                        contentPadding = PaddingValues(horizontal = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16)),
                         horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16))
                     ) {
-                        toStart.forEach { book -> HomeReadingNowItem(book = book, showPercent = false, onClick = { onOpenBook(book) }) }
+                        items(toStart, key = { it.id }) { book -> HomeReadingNowItem(book = book, showPercent = false, onClick = { onOpenBook(book) }) }
                     }
                 }
             }
         }
         if (uiState.hasPermission && finished.isNotEmpty()) {
             item {
-                HomeSection(title = stringResource(id = com.nosferatu.launcher.R.string.home_finished)) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16)),
+                HomeSection(title = stringResource(id = com.nosferatu.launcher.R.string.home_finished), onClick = { onOpenLibrary(com.nosferatu.launcher.ui.components.books.StatusFilter.FINISHED) }) {
+                    androidx.compose.foundation.lazy.LazyRow(
+                        contentPadding = PaddingValues(horizontal = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16)),
                         horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16))
                     ) {
-                        finished.forEach { book -> HomeReadingNowItem(book = book, showPercent = false, onClick = { onOpenBook(book) }) }
+                        items(finished, key = { it.id }) { book -> HomeReadingNowItem(book = book, showPercent = false, onClick = { onOpenBook(book) }) }
                     }
                 }
             }
         }
+        if (bare) item {
+            Text(
+                text = pluralStringResource(com.nosferatu.launcher.R.plurals.sync_result_books, uiState.books.size, uiState.books.size) + " · " +
+                    stringResource(com.nosferatu.launcher.R.string.home_stats, reading.size, uiState.books.count { it.progression >= 0.99 }),
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalAppColors.current.onBgMuted,
+                modifier = Modifier.padding(dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16)).padding(top = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_lg))
+            )
+        }
     }
-    if (bare) TopActionBar(
-        isScanning = uiState.isScanning, syncResult = null, onSyncClick = onSyncClick, compact = true,
-        modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd)
-    )
     }
 }

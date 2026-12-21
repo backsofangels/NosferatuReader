@@ -10,7 +10,8 @@ data class RawMetadata(
     val title: String?,
     val author: String?,
     val coverData: ByteArray? = null,
-    val toc: List<TocItem> = emptyList()
+    val toc: List<TocItem> = emptyList(),
+    val series: String? = null
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

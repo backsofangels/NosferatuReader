@@ -63,7 +63,10 @@ fun BooksFilterBar(
         ) {
             BooksScreenFilterTabItem(stringResource(id = R.string.tab_books), filter == LibraryFilterTab.ALL, onClick = { onFilterChange(LibraryFilterTab.ALL) })
             BooksScreenFilterTabItem(stringResource(id = R.string.tab_authors), filter == LibraryFilterTab.AUTHORS, onClick = { onFilterChange(LibraryFilterTab.AUTHORS) })
-            //TODO: add series and collections
+            // Series only when some book declares one (calibre:series or an EPUB3 collection).
+            if (filter == LibraryFilterTab.SERIES || uiState.books.any { it.series != null }) {
+                BooksScreenFilterTabItem(stringResource(id = R.string.tab_series), filter == LibraryFilterTab.SERIES, onClick = { onFilterChange(LibraryFilterTab.SERIES) })
+            }
             Spacer(modifier = Modifier.weight(1f))
             // The author tab is always ordered by author; the sort button is for the plain list.
             if (filter == LibraryFilterTab.ALL) {

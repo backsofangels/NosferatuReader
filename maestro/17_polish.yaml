@@ -4,7 +4,7 @@ appId: com.nosferatu.launcher
 - launchApp
 - assertVisible: "Da iniziare"
 - tapOn: "Impostazioni"
-- assertVisible: "Sfondo, carattere.*"
+- assertVisible: "Predefinito · 85%"
 - tapOn:
     text: "Impostazioni"
     index: 0

@@ -1,5 +1,6 @@
 # First flow: the app does not scan by itself, so import the books with the Sync button.
 appId: com.nosferatu.launcher
+tags: [smoke]
 ---
 - launchApp
 - tapOn: "Sincronizza"

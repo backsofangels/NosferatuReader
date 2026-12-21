@@ -1,4 +1,5 @@
 appId: com.nosferatu.launcher
+tags: [smoke]
 ---
 - runFlow:
     file: lib/open_book.yaml

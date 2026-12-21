@@ -1,6 +1,7 @@
 @file:OptIn(kotlin.ExperimentalStdlibApi::class)
 package com.nosferatu.launcher.ui.screens.settings
 
+import kotlin.math.roundToInt
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -69,7 +70,7 @@ fun SettingsScreen(libraryConfig: LibraryConfig, onLibraryFolderChanged: () -> U
             is SettingsNavigation.Main -> {
                 SettingsMainList(onOpenCategory = { categoryRes ->
                     currentNav = SettingsNavigation.Category(categoryRes)
-                }, contentColor = colors.onBg)
+                }, contentColor = colors.onBg, config = libraryConfig)
             }
 
             is SettingsNavigation.Category -> {
@@ -92,6 +93,7 @@ fun SettingsScreen(libraryConfig: LibraryConfig, onLibraryFolderChanged: () -> U
             is SettingsNavigation.SubMenu -> {
                 val back = { currentNav = if (nav.parentCategoryRes != null) SettingsNavigation.Category(nav.parentCategoryRes) else SettingsNavigation.Main }
                 when (nav.key) {
+                    SettingKey.HELP -> AboutMenu(licenses = false, help = true, onBack = back, onGo = { currentNav = SettingsNavigation.Category(it) })
                     SettingKey.ABOUT -> AboutMenu(licenses = false, onBack = back)
                     SettingKey.LICENSES -> AboutMenu(licenses = true, onBack = back)
                     SettingKey.LIBRARY_FOLDER -> FolderPickerMenu(
@@ -251,17 +253,21 @@ private fun groupTitle(key: SettingKey): Int? = when (key) {
     else -> null
 }
 
-private fun categorySummary(category: Int): Int? = when (category) {
-    R.string.category_appearance -> R.string.summary_appearance
-    R.string.category_status_bar -> R.string.summary_status_bar
-    R.string.category_navigation -> R.string.summary_navigation
-    R.string.category_library -> R.string.summary_library
-    R.string.category_about -> R.string.summary_about
+private val fontNames = listOf(R.string.font_choice_default, R.string.font_choice_literata, R.string.font_choice_lora, R.string.font_choice_source_serif, R.string.font_choice_atkinson)
+
+/** Row subtitle: for Appearance and Library the values in force, for the rest what the group holds. */
+@Composable
+private fun categorySummary(category: Int, config: LibraryConfig): String? = when (category) {
+    R.string.category_appearance -> stringResource(R.string.summary_appearance_value, stringResource(fontNames[config.fontChoice.toInt().coerceIn(0, fontNames.lastIndex)]), (config.fontSizeScale * 100).roundToInt())
+    R.string.category_status_bar -> stringResource(R.string.summary_status_bar)
+    R.string.category_navigation -> stringResource(R.string.summary_navigation)
+    R.string.category_library -> java.io.File(config.rootPath).name.takeIf { it.isNotBlank() }?.let { stringResource(R.string.summary_library_value, it) } ?: stringResource(R.string.summary_library)
+    R.string.category_about -> stringResource(R.string.summary_about)
     else -> null
 }
 
 @Composable
-private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color) {
+private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color, config: LibraryConfig) {
     val groupedSettings = settingsList.groupBy { it.categoryRes }.entries.toList()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -296,8 +302,8 @@ private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color)
                             color = contentColor.copy(alpha = 0.87f),
                             style = MaterialTheme.typography.bodyLarge
                         )
-                        categorySummary(category)?.let {
-                            Text(text = stringResource(id = it), color = LocalAppColors.current.onBgMuted, style = MaterialTheme.typography.bodyMedium)
+                        categorySummary(category, config)?.let {
+                            Text(text = it, color = LocalAppColors.current.onBgMuted, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                     Spacer(modifier = Modifier.weight(1f))

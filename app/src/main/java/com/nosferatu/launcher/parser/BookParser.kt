@@ -40,6 +40,7 @@ class BookParser(
         val ebook = Ebook(
             title = raw?.title ?: file.nameWithoutExtension,
             author = raw?.author ?: "Autore Sconosciuto",
+            series = raw?.series,
             filePath = file.absolutePath,
             format = format,
             coverImage = raw?.coverData?.let { CoverImage(it) },

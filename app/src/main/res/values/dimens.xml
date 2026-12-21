@@ -35,5 +35,5 @@
     <dimen name="sheet_page_min_height">340dp</dimen>
     <dimen name="sheet_tab_underline">2dp</dimen>
     <dimen name="home_continue_cover">150dp</dimen>
-    <dimen name="home_other_cover">120dp</dimen>
+    <dimen name="home_other_cover">140dp</dimen>
 </resources>

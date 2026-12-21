@@ -57,6 +57,7 @@ class LibraryViewModel(
                 LibrarySort.AUTHOR -> found.sortedWith(compareBy({ (it.author ?: "Autore Sconosciuto").lowercase() }, { it.title.lowercase() }))
             }
             LibraryFilterTab.AUTHORS -> found.sortedBy { it.author ?: "Autore Sconosciuto" }
+            LibraryFilterTab.SERIES -> found.filter { it.series != null }.sortedWith(compareBy({ it.series!!.lowercase() }, { it.title.lowercase() }))
         }
     }
 
@@ -145,6 +146,8 @@ class LibraryViewModel(
     }
 
     fun resetProgress(bookId: Long) { saveScope.launch { repository.resetProgress(bookId) } }
+
+    fun setAuthor(bookId: Long, author: String) { saveScope.launch { repository.setAuthor(bookId, author) } }
 
     fun markFinished(bookId: Long) { saveScope.launch { repository.markFinished(bookId) } }
 

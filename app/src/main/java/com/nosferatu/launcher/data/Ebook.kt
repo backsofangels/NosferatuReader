@@ -8,12 +8,14 @@ data class Ebook(
     val filePath: String,
     val format: EbookFormat,
     val coverImage: CoverImage? = null,
-    val toc: List<TocItem> = emptyList()
+    val toc: List<TocItem> = emptyList(),
+    val series: String? = null
 ) {
     fun toEntity(lastModified: Long, coverPath: String?): EbookEntity {
         return EbookEntity(
             title = this.title,
             author = this.author,
+            series = this.series,
             filePath = this.filePath,
             lastModified = lastModified,
             format = this.format.name,
