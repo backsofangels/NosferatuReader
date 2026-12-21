@@ -1,0 +1,30 @@
+appId: com.fruscio.reader
+tags: [smoke]
+---
+- launchApp
+- tapOn: "Libreria"
+- tapOn: "Tutti i romanzi.*"
+- assertVisible:
+    id: immersive_footer_text
+- back
+- assertVisible: "Ordina.*"
+- tapOn: "Frankenstein.*"
+- assertVisible:
+    id: immersive_footer_text
+- back
+- assertVisible: "Ordina.*"
+- tapOn: "Eco Umberto.*"
+- assertVisible:
+    id: immersive_footer_text
+- back
+- assertVisible: "Ordina.*"
+- tapOn: "It"
+- assertVisible:
+    id: immersive_footer_text
+- back
+- assertVisible: "Ordina.*"
+- tapOn: "Dune"
+- assertVisible:
+    id: immersive_footer_text
+- back
+- assertVisible: "Ordina.*"

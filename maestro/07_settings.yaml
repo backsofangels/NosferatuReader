@@ -1,0 +1,35 @@
+appId: com.fruscio.reader
+tags: [smoke]
+---
+- launchApp
+- tapOn: "Impostazioni"
+- tapOn: "Aspetto e tipografia"
+- assertVisible: "Testo giustificato"
+- assertVisible: "Sillabazione"
+- scrollUntilVisible:
+    element: "Luminosità"
+- assertVisible: "Schermo sempre acceso"
+# exclusive choices are chips in the row, no page of their own
+- assertVisible: "Massima"
+- tapOn: "Massima"
+# the system Back goes up one level
+- back
+- assertVisible: "Barra di stato"
+- tapOn: "Barra di stato"
+- assertVisible: "Mostra l'ora"
+- assertVisible: "Mostra la batteria"
+- assertVisible: "Mostra il titolo"
+- assertVisible: "Mostra la percentuale"
+- back
+- tapOn: "Comportamento e navigazione"
+- assertVisible: "Zona centrale del tocco"
+- assertVisible: "Tasti volume"
+- back
+- tapOn: "Gestione libreria"
+- tapOn: "Cartella della libreria"
+- assertVisible: "Usa questa cartella"
+- tapOn: "Usa questa cartella"
+- tapOn: "Libreria"
+- assertVisible: "Ordina.*"
+
+

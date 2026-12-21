@@ -1,0 +1,32 @@
+package com.fruscio.reader.ui.screens.settings
+
+enum class SettingKey {
+    BACKGROUND_COLOR,
+    FONT_SIZE,
+    FONT_CHOICE,
+    FORCE_BOLD,
+    LINE_SPACING,
+    MARGINS,
+    VERTICAL_MARGINS,
+    PUBLISHER_STYLES,
+    INVERT_TOUCHES,
+    JUSTIFY,
+    HYPHENATION,
+    BRIGHTNESS,
+    KEEP_SCREEN_ON,
+    STATUS_CLOCK,
+    STATUS_BATTERY,
+    STATUS_TITLE,
+    STATUS_PERCENT,
+    TAP_ZONE,
+    VOLUME_STEP,
+    LIBRARY_FOLDER,
+    ABOUT,
+    HELP,
+    LICENSES,
+    VOLUME_KEYS,
+    AUTOMATIC_SCAN,
+    EXPORT_DATABASE,
+    WIPE_LIBRARY,
+    NONE
+}

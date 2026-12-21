@@ -1,0 +1,26 @@
+# Settings title is not a button, categories carry a summary, Gestione libreria holds export; Authors show counts; Home offers books to start.
+appId: com.fruscio.reader
+---
+- launchApp
+- assertVisible: "Da iniziare"
+- tapOn: "Impostazioni"
+- assertVisible: "Predefinito · 85%"
+- tapOn:
+    text: "Impostazioni"
+    index: 0
+    point: "50%,6%"
+- assertNotVisible: "CARATTERE"
+- tapOn: "Gestione libreria"
+- assertVisible: "Esporta database"
+- assertVisible: "Reset libreria"
+- back
+- tapOn: "Libreria"
+- tapOn: "Autori"
+- assertVisible: "Mary Wollstonecraft Shelley"
+- tapOn: "Libri"
+- tapOn: "Da iniziare"
+- assertVisible: "Dune"
+- tapOn: "In corso"
+- assertVisible: "Nessun libro in questa categoria"
+- tapOn: "Tutti"
+- assertVisible: "Dune"

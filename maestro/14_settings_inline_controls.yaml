@@ -1,0 +1,17 @@
+# Settings: steppers and switches work inline (no sub-page) and keep their value.
+appId: com.fruscio.reader
+---
+- launchApp
+- tapOn: "Impostazioni"
+- tapOn: "Aspetto e tipografia"
+- assertVisible: "Colore sfondo"
+- assertVisible: "Dimensioni carattere"
+- tapOn: "Aumenta Dimensioni carattere"
+- tapOn: "Forza grassetto"
+- back
+- tapOn: "Aspetto e tipografia"
+- assertVisible: "Forza grassetto"
+- tapOn: "Forza grassetto"
+- assertVisible: "Colore sfondo"
+- tapOn: "Panna"
+- tapOn: "Bianco"

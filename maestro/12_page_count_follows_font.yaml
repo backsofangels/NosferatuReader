@@ -1,0 +1,24 @@
+# The chapter page total grows when the font size grows.
+appId: com.fruscio.reader
+---
+- runFlow:
+    file: lib/open_book.yaml
+    env:
+      TITLE: "Frankenstein.*"
+- runFlow: lib/jump.yaml
+- copyTextFrom:
+    id: immersive_footer_text
+- evalScript: ${output.total1 = parseInt(maestro.copiedText.match(/pag\. \d+\/(\d+)/)[1])}
+- tapOn:
+    point: "50%,50%"
+- tapOn: "Impostazioni lettore"
+- tapOn: "Aumenta Dimensioni carattere"
+- tapOn: "Aumenta Dimensioni carattere"
+- tapOn: "Aumenta Dimensioni carattere"
+- back
+- tapOn:
+    point: "50%,50%"
+- copyTextFrom:
+    id: immersive_footer_text
+- evalScript: ${output.total2 = parseInt(maestro.copiedText.match(/pag\. \d+\/(\d+)/)[1])}
+- assertTrue: ${output.total2 > output.total1}

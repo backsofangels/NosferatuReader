@@ -1,0 +1,20 @@
+# Library: search filters the list, an empty search says so, sort cycles, the Autori tab groups by author.
+appId: com.fruscio.reader
+---
+- launchApp
+- tapOn: "Libreria"
+- assertVisible: "Ordina: Più recenti"
+- tapOn: "Ordina: Più recenti"
+- assertVisible: "Ordina: Titolo"
+- tapOn: "Cerca"
+- inputText: "Dune"
+- assertVisible: "Dune"
+- assertNotVisible: "Frankenstein.*"
+- eraseText: 10
+- inputText: "zzzz"
+- assertVisible: "Nessun libro trovato"
+- eraseText: 10
+- tapOn: "Autori"
+- assertVisible: "Mary Wollstonecraft Shelley"
+- assertVisible: "Frankenstein.*"
+# One book per author: the row alone, with the author under the title, no header to collapse.

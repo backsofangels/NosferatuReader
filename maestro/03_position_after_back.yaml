@@ -1,0 +1,20 @@
+# The position is saved on Back and restored on reopening (bug: the save was lost).
+appId: com.fruscio.reader
+tags: [smoke]
+---
+- runFlow:
+    file: lib/open_book.yaml
+    env:
+      TITLE: "Frankenstein.*"
+- runFlow: lib/jump.yaml
+- evalScript: ${output.before = output.pct}
+- back
+- assertVisible: "Ordina.*"
+- tapOn: "Frankenstein.*"
+- assertVisible:
+    id: immersive_footer_text
+- copyTextFrom:
+    id: immersive_footer_text
+- evalScript: ${output.after = parseInt(maestro.copiedText.match(/(\d+)%/)[1])}
+# Reopening snaps to the start of a page, so the percentage can differ by 1 from the one shown at the jump.
+- assertTrue: ${Math.abs(output.after - output.before) <= 1}

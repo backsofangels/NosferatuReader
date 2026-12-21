@@ -8,11 +8,11 @@ android
 
 ## Users
 
-Readers using a tablet running Nosferatu OS (or any AOSP-based device, minSdk 25). Their job: read ebooks from a local folder tree, long sessions, with no distractions between them and the text.
+Readers using a tablet running Fruscio OS (or any AOSP-based device, minSdk 25). Their job: read ebooks from a local folder tree, long sessions, with no distractions between them and the text.
 
 ## Product Purpose
 
-NosferatuReader is a native e-reader. It scans local storage for ebooks, extracts metadata and covers into a library, opens a book in a distraction-free reader, and remembers the reading position. Success: a reader opens the app, finds the book, and reads without friction or visual noise.
+Fruscio is a native e-reader. It scans local storage for ebooks, extracts metadata and covers into a library, opens a book in a distraction-free reader, and remembers the reading position. Success: a reader opens the app, finds the book, and reads without friction or visual noise.
 
 ## Positioning
 
@@ -20,22 +20,22 @@ A calm, firm, high-contrast minimal reader. Chosen by the user as the differenti
 
 ## Operating Context
 
-- Device: tablets on Nosferatu OS or any AOSP-based system.
+- Device: tablets on Fruscio OS or any AOSP-based system.
 - Books live in a user-chosen local folder. The scanner reads only the files directly in that folder, no subfolders (Kobo style).
 - Reading happens full-screen with on-demand typographic controls and minimal progress indicators.
-- Reader engine: Readium, for EPUB. Low-memory devices (under 1.5 GB RAM) get a lean rendering mode.
+- Reader engine: `fruscio-reading-engine`, for EPUB: native text layout on a Canvas, no WebView.
 
 ## Capabilities and Constraints
 
 - Formats the user requires future work to preserve as first-class: EPUB, PDF, CBZ.
-- Current state: only EPUB works end to end (parser, scanner discovery, reader). PDF and CBZ exist in the data model but have no `ParserStrategy`, and the reader is now Readium only (the former MuPDF reader was removed). Supporting PDF and CBZ again needs both discovery and a reader, and is an open product decision.
+- Current state: EPUB (native text reader) and CBZ (comic reader, `fruscio-comic-engine`) work end to end: parser, scanner discovery, reader, reading position. PDF is in the data model but has no `ParserStrategy`; CBR is not done. The former MuPDF and Readium readers were removed.
 - Reading preferences persisted: font size, font choice, bold, background mode, volume keys, invert touches. Line height and margins are not persisted.
 - Three background modes: Default (#FFFFFF), Cream (#FFF8E1), Dark (#222222).
-- Undecided: how PDF and CBZ should appear in the library (same grid as EPUB or separate).
+- Undecided: how PDF should appear in the library (same grid as EPUB and CBZ, or separate).
 
 ## Brand Commitments
 
-- Name: NosferatuReader (repo `nosferatu-launcher`, package `com.nosferatu.launcher`).
+- Name: Fruscio (repo `fruscio`, package `com.fruscio.reader`).
 - Stated visual character by the user: calm, firm, high-contrast minimal. Recorded as positioning, not as a visual spec.
 
 ## Evidence on Hand

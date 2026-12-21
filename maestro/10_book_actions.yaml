@@ -1,0 +1,30 @@
+# Long press on a book of the Library: mark as read takes it off the Home "continue" list; reset clears the progress.
+appId: com.fruscio.reader
+---
+- runFlow:
+    file: lib/open_book.yaml
+    env:
+      TITLE: "Frankenstein.*"
+- runFlow: lib/jump.yaml
+- back
+- tapOn: "Libreria"
+- longPressOn: "Frankenstein.*"
+- assertVisible: "Segna come letto"
+- assertVisible: "Azzera avanzamento"
+- tapOn: "Segna come letto"
+- tapOn:
+    point: "17%,94%"
+# A finished book leaves "continue" and shows up in the Home "Finiti" row.
+- assertVisible: "FINITI"
+- tapOn: "Libreria"
+- longPressOn: "Frankenstein.*"
+- tapOn: "Azzera avanzamento"
+- assertVisible: "Azzerare.*"
+- tapOn: "Azzera avanzamento"
+- assertVisible: "Avanzamento azzerato"
+- assertNotVisible: "NON LETTO"
+
+# The "more" button on a row opens the same actions as the long press.
+- tapOn: "Libreria"
+- tapOn: "Azioni del libro"
+- assertVisible: "Segna come letto"

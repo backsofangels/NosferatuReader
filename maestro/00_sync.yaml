@@ -1,0 +1,12 @@
+# First flow: the app does not scan by itself, so import the books with the Sync button.
+appId: com.fruscio.reader
+tags: [smoke]
+---
+- launchApp
+- tapOn: "Sincronizza"
+- tapOn: "Libreria"
+- extendedWaitUntil:
+    visible: "Dune"
+    timeout: 60000
+- assertVisible: "Frankenstein.*"
+- assertVisible: "It"

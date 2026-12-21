@@ -1,0 +1,16 @@
+# In the reader: moves well into the book with the seek bar, leaves the menu closed and
+# stores the percentage shown by the footer in output.pct.
+appId: com.fruscio.reader
+---
+- tapOn:
+    point: "50%,50%"
+- swipe:
+    from:
+      id: menu_seek_bar
+    direction: RIGHT
+- tapOn:
+    point: "50%,50%"
+- copyTextFrom:
+    id: immersive_footer_text
+- evalScript: ${output.pct = parseInt(maestro.copiedText.match(/(\d+)%/)[1])}
+- assertTrue: ${output.pct > 10}

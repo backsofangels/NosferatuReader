@@ -8,9 +8,9 @@
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="AllFilesAccessPolicy,ScopedStorage" />
 
-    <application android:name=".NosferatuApp"
+    <application android:name=".FruscioApp"
         android:allowBackup="false"
-        android:label="NosferatuReader"
+        android:label="Fruscio"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:requestLegacyExternalStorage="true"
@@ -20,11 +20,11 @@
         <activity 
             android:name=".ui.MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.NosferatuReader"
+            android:theme="@style/Theme.Fruscio"
             android:screenOrientation="portrait"
             android:launchMode="singleInstance"
-            android:stateNotNeeded="true"
-            android:excludeFromRecents="true">
+            android:stateNotNeeded="true" >
+            <!-- android:excludeFromRecents="true" -->
             <intent-filter android:priority="1000">
                 <action android:name="android.intent.action.MAIN" />
                 <!-- TODO: REMOVE -->
@@ -34,14 +34,14 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".reader.ReaderActivity"
-            android:theme="@style/Theme.NosferatuReader"
+            android:name=".reader.NativeReaderActivity"
+            android:theme="@style/Theme.Fruscio"
             android:screenOrientation="portrait"
             android:exported="true" />
         <activity
-            android:name=".reader.NativeReaderActivity"
-            android:theme="@style/Theme.NosferatuReader"
+            android:name=".reader.ComicReaderActivity"
+            android:theme="@style/Theme.Fruscio"
             android:screenOrientation="portrait"
-            android:exported="true" />
+            android:exported="false" />
     </application>
 </manifest>
