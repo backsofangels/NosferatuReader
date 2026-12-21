@@ -161,6 +161,10 @@
     <string name="book_reset_progress">Azzera avanzamento</string>
     <string name="cancel">Annulla</string>
     <string name="book_reset_confirm">Azzerare l\'avanzamento? La posizione di lettura andrà persa.</string>
+    <string name="comic_settings_title">Lettura</string>
+    <string name="comic_rtl">Da destra a sinistra (manga)</string>
+    <string name="comic_fit_width">Adatta alla larghezza</string>
+    <string name="comic_page_title">Pagina %1$d</string>
     <string name="page_of_chapter">pag. %1$d/%2$d</string>
     <string name="permission_needed_title">Serve l\'accesso ai file</string>
     <string name="permission_needed_body">L\'app legge solo i file EPUB della cartella che scegli.</string>

@@ -95,6 +95,7 @@ dependencies {
 
     // Native reading engine
     implementation project(':nosferatu-reading-engine')
+    implementation project(':nosferatu-comic-engine')
 
     // Database: Room
     implementation libs.androidx.room.runtime

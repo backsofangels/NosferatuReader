@@ -38,5 +38,10 @@
             android:theme="@style/Theme.NosferatuReader"
             android:screenOrientation="portrait"
             android:exported="true" />
+        <activity
+            android:name=".reader.ComicReaderActivity"
+            android:theme="@style/Theme.NosferatuReader"
+            android:screenOrientation="portrait"
+            android:exported="false" />
     </application>
 </manifest>

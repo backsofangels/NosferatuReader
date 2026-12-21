@@ -41,6 +41,8 @@ class LibraryConfig(private val context: Context) {
         private const val KEY_STATUS_PERCENT = "status_percent"
         private const val KEY_TAP_CENTER = "tap_center"
         private const val KEY_VOLUME_STEP = "volume_step"
+        private const val KEY_COMIC_RTL = "comic_rtl"
+        private const val KEY_COMIC_FIT_WIDTH = "comic_fit_width"
         // Avoid accessing Android Environment at class initialization time so JVM unit tests
         // can instantiate/mocking this class without triggering Android API calls.
         private val DEFAULT_PATH: String
@@ -231,6 +233,24 @@ class LibraryConfig(private val context: Context) {
     fun updateTapCenter(newValue: Float) {
         tapCenter = newValue
         prefs.edit { putFloat(KEY_TAP_CENTER, newValue) }
+    }
+
+    /** Comics: manga order (left half goes forward). */
+    var comicRtl by mutableStateOf(prefs.getBoolean(KEY_COMIC_RTL, false))
+        private set
+
+    fun updateComicRtl(newValue: Boolean) {
+        comicRtl = newValue
+        prefs.edit { putBoolean(KEY_COMIC_RTL, newValue) }
+    }
+
+    /** Comics: scale the page to the screen width (a tall page scrolls) instead of fitting the whole page. */
+    var comicFitWidth by mutableStateOf(prefs.getBoolean(KEY_COMIC_FIT_WIDTH, false))
+        private set
+
+    fun updateComicFitWidth(newValue: Boolean) {
+        comicFitWidth = newValue
+        prefs.edit { putBoolean(KEY_COMIC_FIT_WIDTH, newValue) }
     }
 
     /** What the volume keys skip: 0 a page, 1 a chapter. */

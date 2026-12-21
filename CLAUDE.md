@@ -11,7 +11,7 @@ NosferatuReader (repo `nosferatu-launcher`, package `com.nosferatu.launcher`) is
 3. Show a library/home UI in Jetpack Compose.
 4. Open a book in a distraction-free reader and remember the reading position.
 
-Current state: EPUB is the only format with a parser wired in. PDF and CBZ exist in the data model but are not discoverable by the scanner.
+Current state: EPUB and CBZ have a parser and a reader. PDF is in the data model but not discoverable by the scanner; CBR is not done yet.
 
 Git: `develop` and `main` are the integration branches; work happens on feature branches and lands through PRs (small CI changes went straight to `develop`). Releases are tags `v*.*.*` (the last ones are `v0.1.0-alpha-N`).
 
@@ -22,7 +22,7 @@ Project is in development, not production. Schema bumps that wipe the library ar
 
 | Item | Value |
 |---|---|
-| Gradle modules | `:app` (application) and `:nosferatu-reading-engine` (native EPUB renderer, see its README). Readium was removed (it is in git history before the removal commit) |
+| Gradle modules | `:app` (application), `:nosferatu-reading-engine` (native EPUB renderer, see its README) and `:nosferatu-comic-engine` (CBZ pages on a Canvas, see its README). Readium was removed (it is in git history before the removal commit) |
 | Language | Kotlin (2.1.0) |
 | UI | Jetpack Compose (BOM 2025.01.00, Material3) + XML views in the reader screens |
 | Persistence | Room 2.8.4 via KSP, plus SharedPreferences |
@@ -49,13 +49,14 @@ app/src/main/java/com/nosferatu/launcher/
   parser/                    BookParser (strategy dispatch), ParserStrategy, EpubParser, TocParser, OpfMetadata
   repository/                LibraryRepository (filesystem <-> Room sync, TOC persistence, position updates)
   reader/                    NativeReaderActivity (default reader, hosts the engine), ReaderHost (contract with the settings sheet), ReaderStatusBar,
-                             BookmarkStore/Bookmark, ReaderSettingsBottomSheet
+                             ComicReaderActivity (CBZ, same layout and bookmarks), BookmarkStore/Bookmark, ReaderSettingsBottomSheet
   ui/                        MainActivity (Compose shell, permissions, openBook), AppColors, Navigation,
                              screens/ (HomeScreen, settings/*), components/ (books, common, home, fontsettings),
                              states/LibraryUiState
 app/src/main/res/            layout/activity_reader.xml, bottom_sheet_toc.xml, item_toc*.xml, reader_settings_popup.xml,
                              reader_status_bar.xml; values/ (colors, dimens, strings, themes, attrs); font/literata_regular.ttf
 app/src/main/assets/fonts/   bundled fonts (see FONTS.md)
+nosferatu-comic-engine/       Comic reader library: ComicBook (zip pages, ComicInfo.xml), PageDecoder, ComicView (page, swipe, pinch zoom), see its README
 nosferatu-reading-engine/     Native reader library (StaticLayout on a Canvas, no WebView): ReaderView, themes, tap zones, volume keys, font size. the default reader's engine, see its README
 maestro/                     Maestro E2E flows and run.ps1 (full suite, or `-Smoke`)
 app/src/test/                JVM/Robolectric unit tests (see section 9)
@@ -98,6 +99,11 @@ LibraryViewModel.scanBooks()
 - Page colors are the ones of the app shell (`ReadingTheme` in the engine: light `#FFFFFF`, cream `#FFF8E1`, dark `#222222`), so the page has no band against the bars.
 - Dialogs: the index has a Cancel button, the bookmark list sorts by position and shows chapter, percent ("<1%" under 1%) and date; long press removes a bookmark after a confirm. Every dialog calls `hideStatusBar()` so the system bar does not come back over the app's strip.
 - MuPDF and Readium were removed for weight and speed on low-spec devices; both are in git history.
+
+### Comics (CBZ)
+- `ComicParser` (registered for `EbookFormat.CBZ` in `NosferatuApp`) takes title, series and writer from `ComicInfo.xml`, else the file name; the cover is the first page. `MainActivity.openBook()` starts `ComicReaderActivity` when `book.format == "CBZ"`.
+- `ComicReaderActivity` reuses `activity_reader.xml` (the index button is hidden). Position: same locator JSON as EPUB, `href` = page name in the zip, `totalProgression` = page/(count-1), saved in `onStop` through `updateBookPosition`. Bookmarks are one per page (`BookmarkStore`, href = page name). The settings button opens a dialog with `comic_rtl` and `comic_fit_width` (`LibraryConfig`). Theme, brightness, keep-screen-on, tap and volume settings are the text reader's.
+- To add CBR: a RAR reader (junrar, RAR up to v4 only) that extracts to `cacheDir`, then `EbookFormat.CBR` and a second `ParserStrategy` entry. Some `.cbr` files are zips: check the magic bytes.
 
 ### Persistence
 - Room database `nosferatu_library.db`, **version 7**, with `fallbackToDestructiveMigration(true)`. No `Migration` objects exist.
@@ -173,6 +179,7 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
   - `parser/`: `BookParserTest`, `RawMetadataTest`, `TocParserTest`
   - `repository/`: `LibraryRepositoryTest`, `LibraryRepositorySyncTest`
   - `android/util/Log.kt`: test shim for `android.util.Log`
+- `nosferatu-comic-engine/src/test`: `ComicBookTest` (natural order, page filter, `ComicInfo.xml`, empty archive).
 - `app/src/test/.../ui/BookTitleTest`: titles and authors as shown (author prefix dropped, name order).
 - `nosferatu-reading-engine/src/test`: `PageLogicTest`, `BookMathTest`, `HtmlCleanTest`, `CssTest`, `ChapterIndexTest` (JVM) and `EpubBookTest`, `ParagraphIndentTest` (Robolectric, the EPUB for the first is built in a temp zip): 58 tests. Run with `.\gradlew.bat :nosferatu-reading-engine:testDebugUnitTest`.
 - Test stack: JUnit 4, Mockito 4.11 (inline), mockito-kotlin, kotlinx-coroutines-test, Robolectric 4.10.3, Room testing helpers.
@@ -195,7 +202,7 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 1. **Destructive DB migrations.** `fallbackToDestructiveMigration(true)` at version 7. Accepted during dev (see section 4); once testers hold data, write a `Migration` per schema change or say in the release notes that an update can wipe positions. Installing a build whose DB version is higher resets the library and the positions on the device.
 2. **Wrong chapter in the footer and the TOC highlight.** `NativeReaderActivity.tocTitle()` and `openTocPanel()` use `lastOrNull`/`indexOfLast { it.index <= chapter }`: when one spine file carries several TOC entries (fragments), the last one wins instead of the one reached. Not fixed.
 3. **Duplicate `LibraryConfig` fallback.** `ReaderSettingsBottomSheet` falls back to `LibraryConfig(ctx)` (lines 45 and 102) when the host is not a `ReaderHost`; with `NativeReaderActivity` it uses the app-wide instance.
-4. **Format support is EPUB only.** PDF and CBZ are in `EbookFormat` but have no `ParserStrategy`. The scanner filters on `supportedFormats`, so they are skipped.
+4. **Format support is EPUB and CBZ.** PDF is in `EbookFormat` but has no `ParserStrategy`; CBR does not exist yet. The scanner filters on `supportedFormats`, so they are skipped. No Maestro flow covers CBZ yet.
 5. **Storage permissions.** `MANAGE_EXTERNAL_STORAGE` plus legacy `READ/WRITE_EXTERNAL_STORAGE` with `maxSdkVersion`. This needs a clear permission UX.
 6. **Hard-coded Italian strings** in some Kotlin and XML, so localization is not complete (new strings go in `strings.xml`).
 7. **`android:debuggable="true"` in the manifest.** The signed release APK is debuggable. Remove it before the first release (the `debug` build type is debuggable anyway; `perf` sets it itself).

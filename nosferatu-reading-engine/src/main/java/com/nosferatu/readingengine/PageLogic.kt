@@ -4,7 +4,7 @@ package com.nosferatu.readingengine
 enum class TapZone { BACKWARD, FORWARD, CENTER }
 
 /** Pure helpers, kept free of Android types so they can be unit tested on the JVM. */
-internal object PageLogic {
+object PageLogic {
 
     /**
      * Returns the first line of every page. A page ends when the next line would not fit in

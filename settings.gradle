@@ -24,3 +24,6 @@ include ':app'
 
 // Native reading engine (StaticLayout on a Canvas, no WebView), see nosferatu-reading-engine/README.md
 include ':nosferatu-reading-engine'
+
+// Comic reader (CBZ/CBR): pages are images, see nosferatu-comic-engine/README.md
+include ':nosferatu-comic-engine'

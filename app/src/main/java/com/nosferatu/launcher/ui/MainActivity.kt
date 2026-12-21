@@ -317,7 +317,8 @@ class MainActivity: AppCompatActivity() {
 
     private fun openBook(book: EbookEntity) {
         Log.d(_tag, "Opening book: ${book.title}, path: ${book.filePath}")
-        val intent = Intent(this, com.nosferatu.launcher.reader.NativeReaderActivity::class.java).apply {
+        val reader = if (book.format == com.nosferatu.launcher.data.EbookFormat.CBZ.name) com.nosferatu.launcher.reader.ComicReaderActivity::class.java else com.nosferatu.launcher.reader.NativeReaderActivity::class.java
+        val intent = Intent(this, reader).apply {
             putExtra("BOOK_PATH", book.filePath)
             putExtra("BOOK_ID", book.id)
             putExtra("BOOK_TITLE", book.displayTitle())

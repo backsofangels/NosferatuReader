@@ -22,6 +22,7 @@ import com.nosferatu.launcher.data.EbookFormat
 import com.nosferatu.launcher.data.database.AppDatabase
 import com.nosferatu.launcher.library.*
 import com.nosferatu.launcher.parser.BookParser
+import com.nosferatu.launcher.parser.ComicParser
 import com.nosferatu.launcher.parser.EpubParser
 import com.nosferatu.launcher.repository.LibraryRepository
 
@@ -35,7 +36,8 @@ class NosferatuApp : Application() {
     private val parser by lazy {
         BookParser(
             strategies = mapOf(
-                EbookFormat.EPUB to EpubParser()
+                EbookFormat.EPUB to EpubParser(),
+                EbookFormat.CBZ to ComicParser()
                 //TODO: EbookFormat.PDF to PdfParser(), and other formats
             )
         )
