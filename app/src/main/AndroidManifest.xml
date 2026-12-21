@@ -23,8 +23,8 @@
             android:theme="@style/Theme.NosferatuReader"
             android:screenOrientation="portrait"
             android:launchMode="singleInstance"
-            android:stateNotNeeded="true"
-            android:excludeFromRecents="true">
+            android:stateNotNeeded="true" >
+            <!-- android:excludeFromRecents="true" -->
             <intent-filter android:priority="1000">
                 <action android:name="android.intent.action.MAIN" />
                 <!-- TODO: REMOVE -->
