@@ -10,7 +10,7 @@ appId: com.fruscio.reader
 - tapOn:
     point: "17%,94%"
 - assertVisible: "Nessun libro in libreria"
-- assertVisible: "Cerco gli EPUB in:.*"
+- assertVisible: "Cerco EPUB e CBZ in:.*"
 - assertNotVisible: "5 libri in libreria"
 - tapOn: "Libreria"
 - assertVisible: "Nessun libro in libreria"

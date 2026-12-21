@@ -14,7 +14,7 @@ Fruscio evolves from a simple invisible bridge into a complete native reading ex
 * **Immersive Experience**: Full-screen reading mode with minimal progress indicators, on-demand typographic controls, table of contents and bookmarks.
 * **Persistence**: Automatically saves the last reading position and user preferences (font size, font, background) using Room and SharedPreferences.
 
-Only EPUB is supported today. PDF and CBZ are not discovered or opened.
+EPUB and CBZ are supported today (folder scan, metadata, covers, reader, reading position). PDF is not discovered or opened yet, and CBR is not done.
 
 ## Requirements
 

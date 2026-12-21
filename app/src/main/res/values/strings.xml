@@ -120,8 +120,8 @@
     <string name="setting_library_folder">Cartella della libreria</string>
     <string name="folder_use_this">Usa questa cartella</string>
     <string name="folder_up">Cartella superiore</string>
-    <string name="folder_books">Libri EPUB in questa cartella: %1$d</string>
-    <string name="folder_no_books">Nessun libro EPUB in questa cartella</string>
+    <string name="folder_books">Libri in questa cartella: %1$d</string>
+    <string name="folder_no_books">Nessun libro in questa cartella</string>
     <string name="folder_empty">Nessuna sottocartella</string>
     <!-- Library sort and search -->
     <string name="sort_recent">Più recenti</string>
@@ -135,7 +135,7 @@
     <string name="export_db_done">Database esportato in %1$s</string>
     <string name="export_db_failed">Esportazione non riuscita</string>
     <string name="wipe_confirm_title">Reset libreria</string>
-    <string name="wipe_confirm_message">Cancella tutti i libri dalla libreria, con posizioni di lettura e copertine. I file epub restano sul dispositivo.</string>
+    <string name="wipe_confirm_message">Cancella tutti i libri dalla libreria, con posizioni di lettura e copertine. I file restano sul dispositivo.</string>
     <string name="wipe_confirm_ok">Cancella</string>
     <string name="wipe_confirm_cancel">Annulla</string>
     <string name="category_about">Informazioni</string>
@@ -167,10 +167,10 @@
     <string name="comic_page_title">Pagina %1$d</string>
     <string name="page_of_chapter">pag. %1$d/%2$d</string>
     <string name="permission_needed_title">Serve l\'accesso ai file</string>
-    <string name="permission_needed_body">L\'app legge solo i file EPUB della cartella che scegli.</string>
+    <string name="permission_needed_body">L\'app legge solo i file EPUB e CBZ della cartella che scegli.</string>
     <string name="permission_grant">Consenti accesso</string>
     <string name="library_empty_title">Nessun libro in libreria</string>
-    <string name="library_empty_body">Cerco gli EPUB in: %1$s. Cambia cartella da Impostazioni › Gestione libreria, poi premi Sincronizza.</string>
+    <string name="library_empty_body">Cerco EPUB e CBZ in: %1$s. Cambia cartella da Impostazioni › Gestione libreria, poi premi Sincronizza.</string>
     <string name="summary_appearance">Sfondo, carattere, interlinea, margini</string>
     <string name="summary_appearance_value">%1$s · %2$d%%</string>
     <string name="summary_library_value">Cartella: %1$s</string>
@@ -204,7 +204,7 @@
     <string name="help_pages_title">Girare pagina</string>
     <string name="help_pages_body">Tocca il lato destro o sinistro della pagina, oppure usa i tasti del volume se li hai attivati.</string>
     <string name="help_library_title">Aggiungere libri</string>
-    <string name="help_library_body">Copia i file EPUB nella cartella scelta in Impostazioni, Gestione libreria, poi tocca l\'icona di sincronizzazione nella Home.</string>
+    <string name="help_library_body">Copia i file EPUB o CBZ nella cartella scelta in Impostazioni, Gestione libreria, poi tocca l\'icona di sincronizzazione nella Home.</string>
     <string name="help_actions_title">Libro letto o da rileggere</string>
     <string name="help_actions_body">In Libreria tocca i tre puntini accanto al libro: puoi segnarlo come letto o azzerare l\'avanzamento. Con Annulla torni indietro.</string>
     <string name="help_settings_title">Cambiare l\'aspetto</string>

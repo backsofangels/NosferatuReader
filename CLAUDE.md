@@ -17,6 +17,8 @@ Git: `develop` and `main` are the integration branches; work happens on feature 
 
 Project is in development, not production. Schema bumps that wipe the library are accepted (see section 4, Persistence).
 
+Name history: the project was called NosferatuReader (package `com.nosferatu.launcher`) until the rename to Fruscio (`feature/rename`). The new `applicationId` installs as a separate app, so the library and positions of an old install are not carried over. The GitHub remote and the local folder may still carry the old name.
+
 
 ## 2. Modules and tech stack
 

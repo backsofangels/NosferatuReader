@@ -28,10 +28,10 @@ A calm, firm, high-contrast minimal reader. Chosen by the user as the differenti
 ## Capabilities and Constraints
 
 - Formats the user requires future work to preserve as first-class: EPUB, PDF, CBZ.
-- Current state: only EPUB works end to end (parser, scanner discovery, reader). PDF and CBZ exist in the data model but have no `ParserStrategy`, and the reader is the native engine only (the former MuPDF and Readium readers were removed). Supporting PDF and CBZ again needs both discovery and a reader, and is an open product decision.
+- Current state: EPUB (native text reader) and CBZ (comic reader, `fruscio-comic-engine`) work end to end: parser, scanner discovery, reader, reading position. PDF is in the data model but has no `ParserStrategy`; CBR is not done. The former MuPDF and Readium readers were removed.
 - Reading preferences persisted: font size, font choice, bold, background mode, volume keys, invert touches. Line height and margins are not persisted.
 - Three background modes: Default (#FFFFFF), Cream (#FFF8E1), Dark (#222222).
-- Undecided: how PDF and CBZ should appear in the library (same grid as EPUB or separate).
+- Undecided: how PDF should appear in the library (same grid as EPUB and CBZ, or separate).
 
 ## Brand Commitments
 
