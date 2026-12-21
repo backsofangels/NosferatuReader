@@ -8,7 +8,9 @@ import com.nosferatu.launcher.ui.states.LibraryUiState
 import com.nosferatu.launcher.ui.states.SyncResult
 import com.nosferatu.launcher.data.EbookEntity
 import com.nosferatu.launcher.ui.ScreenSelectionTab
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -105,10 +107,15 @@ class LibraryViewModel(
         _hasPermission.value = isGranted
     }
 
+    // Not viewModelScope: the reader saves in onStop, and Back clears its ViewModel and cancels that scope before the write lands.
     fun saveBookPosition(bookId: Long, location: String, progression: Double) {
-        viewModelScope.launch(Dispatchers.IO) {
+        saveScope.launch {
             repository.updateBookPosition(bookId, location, progression)
         }
+    }
+
+    private companion object {
+        val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 
     //To be used for debug of parser only, to be removed after

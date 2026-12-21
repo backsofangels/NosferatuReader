@@ -95,8 +95,9 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
         // After a rotation the intent still carries the position from when the book was opened.
         val lastLocation = savedInstanceState?.getString(STATE_LOCATOR) ?: intent.getStringExtra("LAST_LOCATION_JSON")
 
-        // Theme before inflation so the XML attr references resolve.
-        when (libraryConfig.backgroundMode.toInt()) {
+        // Theme before inflation so the XML attr references resolve. The bars follow the reading theme too.
+        themeMode = effectiveMode()
+        when (themeMode) {
             1 -> setTheme(R.style.Theme_NosferatuReader_Cream)
             2 -> setTheme(R.style.Theme_NosferatuReader_Dark)
             else -> setTheme(R.style.Theme_NosferatuReader)
@@ -150,8 +151,8 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
                 reader.showHtml(start.html, start.fraction, { src -> start.book.resource(start.index, src) }, key = start.index, index = indexes[start.index])
                 loadToc(start.book)
             } catch (t: Throwable) {
-                Log.e(TAG, "native open failed, falling back to Readium: ${t.message}", t)
-                startActivity(Intent(this@NativeReaderActivity, ReaderActivity::class.java).putExtras(intent))
+                Log.e(TAG, "native open failed: ${t.message}", t)
+                Toast.makeText(this@NativeReaderActivity, getString(R.string.book_open_failed), Toast.LENGTH_LONG).show()
                 finish()
             }
         }
@@ -163,7 +164,15 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
 
     override fun provideLibraryConfig(): LibraryConfig = libraryConfig
     override fun provideReaderConfig(): ReaderConfig = readerConfig
-    override fun applyReaderPreferences() { reader.settings = readerSettings() }
+    override fun applyReaderPreferences() {
+        // The bars are themed from XML attrs, so a new reading theme needs a fresh inflate (position comes back through STATE_LOCATOR).
+        if (effectiveMode() != themeMode) return recreate()
+        reader.settings = readerSettings()
+    }
+
+    private var themeMode = 0
+
+    private fun effectiveMode() = if (readerConfig.readingBackgroundMode >= 0f) readerConfig.readingBackgroundMode.toInt() else libraryConfig.backgroundMode.toInt()
 
     // Same lookup as the Readium reader: a missing font resource falls back to the system serif.
     private val literata: Typeface? by lazy {
@@ -172,9 +181,8 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
     }
 
     private fun readerSettings(): ReaderSettings {
-        val mode = if (readerConfig.readingBackgroundMode >= 0f) readerConfig.readingBackgroundMode.toInt() else libraryConfig.backgroundMode.toInt()
         return ReaderSettings(
-            theme = when (mode) {
+            theme = when (effectiveMode()) {
                 1 -> ReadingTheme.SEPIA
                 2 -> ReadingTheme.DARK
                 else -> ReadingTheme.LIGHT

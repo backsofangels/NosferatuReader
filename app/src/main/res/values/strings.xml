@@ -58,6 +58,7 @@
     <string name="line_spacing_compact">Compatta</string>
     <string name="line_spacing_normal">Normale</string>
     <string name="line_spacing_airy">Ampia</string>
+    <string name="book_open_failed">Impossibile aprire il libro</string>
     <!-- Publisher styles -->
     <string name="setting_publisher_styles">Stile dell\'Editore</string>
     <string name="publisher_styles_on">Stile dell\'editore: sì</string>
