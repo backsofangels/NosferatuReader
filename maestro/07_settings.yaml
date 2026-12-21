@@ -1,0 +1,31 @@
+appId: com.nosferatu.launcher
+---
+- launchApp
+- tapOn: "Impostazioni"
+- tapOn: "Aspetto e Tipografia"
+- assertVisible: "Testo giustificato"
+- assertVisible: "Sillabazione"
+- assertVisible: "Luminosità"
+- assertVisible: "Schermo sempre acceso"
+- tapOn: "Luminosità"
+- assertVisible: "Massima"
+- tapOn: "Indietro"
+- tapOn: "Indietro"
+- tapOn: "Barra di stato"
+- assertVisible: "Mostra l'ora"
+- assertVisible: "Mostra la batteria"
+- assertVisible: "Mostra il titolo"
+- assertVisible: "Mostra la percentuale"
+- tapOn: "Indietro"
+- tapOn: "Comportamento e Navigazione"
+- assertVisible: "Zona centrale del tocco"
+- assertVisible: "Tasti volume"
+- tapOn: "Indietro"
+- tapOn: "Gestione Libreria"
+- tapOn: "Cartella della libreria"
+- assertVisible: "Usa questa cartella"
+- tapOn: "Usa questa cartella"
+- tapOn: "Libreria"
+- assertVisible: "Ordina.*"
+
+

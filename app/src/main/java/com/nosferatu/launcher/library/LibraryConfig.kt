@@ -22,8 +22,24 @@ class LibraryConfig(private val context: Context) {
         private const val KEY_FONT_SIZE = "font_size_scale"
         private const val KEY_FONT_CHOICE = "font_choice"
         private const val KEY_FORCE_BOLD = "force_bold"
+        private const val KEY_LINE_SPACING = "line_spacing"
+        private const val KEY_SIDE_MARGIN = "side_margin"
+        private const val KEY_PUBLISHER_STYLES = "publisher_styles"
         private const val KEY_VOLUME_KEYS = "volume_keys"
         private const val KEY_INVERT_TOUCHES = "invert_touches"
+        private const val KEY_JUSTIFY = "justify"
+        private const val KEY_LIBRARY_SORT = "library_sort"
+        private const val KEY_VERTICAL_MARGIN = "vertical_margin"
+        private const val KEY_AUTOMATIC_SCAN = "automatic_scan"
+        private const val KEY_HYPHENATION = "hyphenation"
+        private const val KEY_BRIGHTNESS = "brightness"
+        private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
+        private const val KEY_STATUS_CLOCK = "status_clock"
+        private const val KEY_STATUS_BATTERY = "status_battery"
+        private const val KEY_STATUS_TITLE = "status_title"
+        private const val KEY_STATUS_PERCENT = "status_percent"
+        private const val KEY_TAP_CENTER = "tap_center"
+        private const val KEY_VOLUME_STEP = "volume_step"
         // Avoid accessing Android Environment at class initialization time so JVM unit tests
         // can instantiate/mocking this class without triggering Android API calls.
         private val DEFAULT_PATH: String
@@ -37,6 +53,8 @@ class LibraryConfig(private val context: Context) {
         // Smaller font = smaller rendering viewport = fewer tiles = less memory
         private const val DEFAULT_FONT_SIZE = 0.85f
         private const val DEFAULT_BACKGROUND_MODE = 0.0f // 0 = bianco, 1 = panna, 2 = nero
+        private const val DEFAULT_LINE_SPACING = 1.5f // multiplo dell'interlinea del font, 1.0..2.0
+        private const val DEFAULT_SIDE_MARGIN = 0.1f // margine sinistro e destro, frazione della larghezza, 0.02..0.18
     }
 
     var rootPath: String
@@ -77,6 +95,33 @@ class LibraryConfig(private val context: Context) {
         Log.d(TAG, "Font size scale aggiornato e salvato: $newValue")
     }
 
+    var lineSpacing by mutableFloatStateOf(prefs.getFloat(KEY_LINE_SPACING, DEFAULT_LINE_SPACING))
+        private set
+
+    fun updateLineSpacing(newValue: Float) {
+        lineSpacing = newValue
+        prefs.edit().putFloat(KEY_LINE_SPACING, newValue).apply()
+        Log.d(TAG, "Line spacing aggiornato e salvato: $newValue")
+    }
+
+    var sideMargin by mutableFloatStateOf(prefs.getFloat(KEY_SIDE_MARGIN, DEFAULT_SIDE_MARGIN))
+        private set
+
+    fun updateSideMargin(newValue: Float) {
+        sideMargin = newValue
+        prefs.edit().putFloat(KEY_SIDE_MARGIN, newValue).apply()
+        Log.d(TAG, "Side margin aggiornato e salvato: $newValue")
+    }
+
+    var publisherStyles by mutableStateOf(prefs.getBoolean(KEY_PUBLISHER_STYLES, true))
+        private set
+
+    fun updatePublisherStyles(newValue: Boolean) {
+        publisherStyles = newValue
+        prefs.edit().putBoolean(KEY_PUBLISHER_STYLES, newValue).apply()
+        Log.d(TAG, "Publisher styles aggiornato e salvato: $newValue")
+    }
+
     var backgroundMode by mutableFloatStateOf(prefs.getFloat(KEY_BACKGROUND_MODE, DEFAULT_BACKGROUND_MODE))
         private set
 
@@ -112,4 +157,110 @@ class LibraryConfig(private val context: Context) {
         prefs.edit().putBoolean(KEY_INVERT_TOUCHES, newValue).apply()
         Log.d(TAG, "Invert touches aggiornato e salvato: $newValue")
     }
+
+    var justify by mutableStateOf(prefs.getBoolean(KEY_JUSTIFY, false))
+        private set
+
+    fun updateJustify(newValue: Boolean) {
+        justify = newValue
+        prefs.edit { putBoolean(KEY_JUSTIFY, newValue) }
+    }
+
+    var hyphenation by mutableStateOf(prefs.getBoolean(KEY_HYPHENATION, false))
+        private set
+
+    fun updateHyphenation(newValue: Boolean) {
+        hyphenation = newValue
+        prefs.edit { putBoolean(KEY_HYPHENATION, newValue) }
+    }
+
+    /** Screen brightness of the reader, 0.01..1; negative leaves the system's. */
+    var brightness by mutableFloatStateOf(prefs.getFloat(KEY_BRIGHTNESS, -1f))
+        private set
+
+    fun updateBrightness(newValue: Float) {
+        brightness = newValue
+        prefs.edit { putFloat(KEY_BRIGHTNESS, newValue) }
+    }
+
+    var keepScreenOn by mutableStateOf(prefs.getBoolean(KEY_KEEP_SCREEN_ON, false))
+        private set
+
+    fun updateKeepScreenOn(newValue: Boolean) {
+        keepScreenOn = newValue
+        prefs.edit { putBoolean(KEY_KEEP_SCREEN_ON, newValue) }
+    }
+
+    var statusClock by mutableStateOf(prefs.getBoolean(KEY_STATUS_CLOCK, true))
+        private set
+
+    fun updateStatusClock(newValue: Boolean) {
+        statusClock = newValue
+        prefs.edit { putBoolean(KEY_STATUS_CLOCK, newValue) }
+    }
+
+    var statusBattery by mutableStateOf(prefs.getBoolean(KEY_STATUS_BATTERY, true))
+        private set
+
+    fun updateStatusBattery(newValue: Boolean) {
+        statusBattery = newValue
+        prefs.edit { putBoolean(KEY_STATUS_BATTERY, newValue) }
+    }
+
+    var statusTitle by mutableStateOf(prefs.getBoolean(KEY_STATUS_TITLE, true))
+        private set
+
+    fun updateStatusTitle(newValue: Boolean) {
+        statusTitle = newValue
+        prefs.edit { putBoolean(KEY_STATUS_TITLE, newValue) }
+    }
+
+    var statusPercent by mutableStateOf(prefs.getBoolean(KEY_STATUS_PERCENT, true))
+        private set
+
+    fun updateStatusPercent(newValue: Boolean) {
+        statusPercent = newValue
+        prefs.edit { putBoolean(KEY_STATUS_PERCENT, newValue) }
+    }
+
+    /** Side of the central block that opens the reader menu, as a fraction of the screen (0.4 = 30%..70%). */
+    var tapCenter by mutableFloatStateOf(prefs.getFloat(KEY_TAP_CENTER, 0.4f))
+        private set
+
+    fun updateTapCenter(newValue: Float) {
+        tapCenter = newValue
+        prefs.edit { putFloat(KEY_TAP_CENTER, newValue) }
+    }
+
+    /** What the volume keys skip: 0 a page, 1 a chapter. */
+    var volumeStep by mutableFloatStateOf(prefs.getFloat(KEY_VOLUME_STEP, 0f))
+        private set
+
+    fun updateVolumeStep(newValue: Float) {
+        volumeStep = newValue
+        prefs.edit { putFloat(KEY_VOLUME_STEP, newValue) }
+    }
+
+    /** Top and bottom margin, each as a fraction of the page height (0.02 = 2%), 0.01..0.08. */
+    var verticalMargin by mutableFloatStateOf(prefs.getFloat(KEY_VERTICAL_MARGIN, 0.02f))
+        private set
+
+    fun updateVerticalMargin(newValue: Float) {
+        verticalMargin = newValue
+        prefs.edit { putFloat(KEY_VERTICAL_MARGIN, newValue) }
+    }
+
+    /** Scan the library folder every time the app starts. */
+    var automaticScan by mutableStateOf(prefs.getBoolean(KEY_AUTOMATIC_SCAN, true))
+        private set
+
+    fun updateAutomaticScan(newValue: Boolean) {
+        automaticScan = newValue
+        prefs.edit { putBoolean(KEY_AUTOMATIC_SCAN, newValue) }
+    }
+
+    /** Order of the book list, the ordinal of [LibrarySort]. */
+    var librarySort: LibrarySort
+        get() = LibrarySort.entries.getOrElse(prefs.getInt(KEY_LIBRARY_SORT, 0)) { LibrarySort.RECENT }
+        set(value) { prefs.edit { putInt(KEY_LIBRARY_SORT, value.ordinal) } }
 }

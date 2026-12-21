@@ -37,6 +37,12 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nosferatu.launcher.NosferatuApp
+import android.widget.Toast
+import androidx.lifecycle.lifecycleScope
+import com.nosferatu.launcher.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.nosferatu.launcher.data.EbookEntity
 import com.nosferatu.launcher.library.LibraryViewModel
 import com.nosferatu.launcher.library.LibraryViewModelFactory
@@ -46,6 +52,7 @@ import com.nosferatu.launcher.ui.components.common.BottomBar
 import com.nosferatu.launcher.ui.components.common.CustomStatusBar
 import com.nosferatu.launcher.ui.screens.HomeScreen
 import androidx.core.net.toUri
+import com.nosferatu.launcher.library.FontCatalog
 import com.nosferatu.launcher.library.LibraryConfig
 import com.nosferatu.launcher.library.LibraryFilterTab
 import com.nosferatu.launcher.ui.AppColors
@@ -57,7 +64,9 @@ import com.nosferatu.launcher.ui.screens.settings.SettingsScreen
 class MainActivity: AppCompatActivity() {
     private val _tag: String = "MainActivity"
     private val viewModel: LibraryViewModel by viewModels {
-        LibraryViewModelFactory((application as NosferatuApp).repository)
+        (application as NosferatuApp).let { app ->
+            LibraryViewModelFactory(app.repository, app.libraryConfig.librarySort) { app.libraryConfig.librarySort = it }
+        }
     }
 
     private val storagePermissionLauncher = registerForActivityResult(
@@ -95,14 +104,10 @@ class MainActivity: AppCompatActivity() {
             }
             // Build typography dynamically based on libraryConfig.fontChoice
             val baseTypography = Typography()
-            val chosenFontFamily = run {
-                // Try to resolve font resource named "literata_regular" in res/font at runtime
-                val ctx = this@MainActivity
-                val resId = ctx.resources.getIdentifier("literata_regular", "font", ctx.packageName)
-                if (resId != 0) FontFamily(Font(resId)) else FontFamily.Default
-            }
+            val chosenTypeface = FontCatalog.typeface(this@MainActivity, libraryConfig.fontChoice.toInt())
+            val chosenFontFamily = chosenTypeface?.let { FontFamily(androidx.compose.ui.text.font.Typeface(it)) } ?: FontFamily.Default
 
-            val typography = if (libraryConfig.fontChoice.toInt() == 1) {
+            val typography = if (chosenTypeface != null) {
                 // copy base typography replacing fontFamily on common styles
                 baseTypography.copy(
                     displayLarge = baseTypography.displayLarge.copy(fontFamily = chosenFontFamily),
@@ -153,7 +158,9 @@ class MainActivity: AppCompatActivity() {
                                             filter = uiState.booksFilterTab,
                                             onFilterChange = { newFilter ->
                                                 viewModel.onFilterChange(newFilter)
-                                            }
+                                            },
+                                            onSortClick = { viewModel.cycleSort() },
+                                            onQueryChange = { viewModel.onQueryChange(it) }
                                         )
                                         BooksScreenLibraryList(
                                             uiState,
@@ -164,7 +171,7 @@ class MainActivity: AppCompatActivity() {
                                         )
                                     }
                                 }
-                                ScreenSelectionTab.More -> SettingsScreen(libraryConfig = libraryConfig)
+                                ScreenSelectionTab.More -> SettingsScreen(libraryConfig = libraryConfig, onLibraryFolderChanged = { viewModel.scanBooks() }, onExportDatabase = { exportDatabase() }, onWipeLibrary = { confirmWipeLibrary() })
                             }
                         }
                     }
@@ -184,6 +191,7 @@ class MainActivity: AppCompatActivity() {
         }
 
         viewModel.onPermissionResult(isGranted)
+        autoScan(isGranted)
 
         if (!isGranted) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -215,6 +223,38 @@ class MainActivity: AppCompatActivity() {
             checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
         }
         viewModel.onPermissionResult(isGranted)
+        autoScan(isGranted)
+    }
+
+    private fun autoScan(granted: Boolean) {
+        if (granted && (application as NosferatuApp).libraryConfig.automaticScan) viewModel.scanBooks()
+    }
+
+    // Test aid: forgets every book (positions, bookmarks of the library rows, covers); the epub files stay and the next scan imports them again.
+    private fun confirmWipeLibrary() {
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.wipe_confirm_title)
+            .setMessage(R.string.wipe_confirm_message)
+            .setPositiveButton(R.string.wipe_confirm_ok) { _, _ -> viewModel.wipeLibrary() }
+            .setNegativeButton(R.string.wipe_confirm_cancel, null)
+            .show()
+    }
+
+    // Copies the library database to Downloads so it can be taken off the device.
+    private fun exportDatabase() {
+        lifecycleScope.launch {
+            val target = withContext(Dispatchers.IO) {
+                runCatching {
+                    val db = (application as NosferatuApp).database
+                    db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)").close() // fold the WAL into the main file
+                    val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).apply { mkdirs() }
+                    val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
+                    getDatabasePath("nosferatu_library.db").copyTo(java.io.File(dir, "nosferatu_library_$stamp.db"))
+                }
+            }
+            target.onSuccess { Toast.makeText(this@MainActivity, getString(R.string.export_db_done, it.absolutePath), Toast.LENGTH_LONG).show() }
+                .onFailure { Log.e(_tag, "Database export failed", it); Toast.makeText(this@MainActivity, R.string.export_db_failed, Toast.LENGTH_LONG).show() }
+        }
     }
 
     private fun hideSystemUI() {
@@ -228,7 +268,7 @@ class MainActivity: AppCompatActivity() {
 
     private fun openBook(book: EbookEntity) {
         Log.d(_tag, "Opening book: ${book.title}, path: ${book.filePath}")
-        // Native engine by default. Use reader.ReaderActivity (Readium) here to go back to the WebView reader.
+        // Native engine only: the Readium ReaderActivity is disabled in the manifest (enabled="false").
         val intent = Intent(this, com.nosferatu.launcher.reader.NativeReaderActivity::class.java).apply {
             putExtra("BOOK_PATH", book.filePath)
             putExtra("BOOK_ID", book.id)

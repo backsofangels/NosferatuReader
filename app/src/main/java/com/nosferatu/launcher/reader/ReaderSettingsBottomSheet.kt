@@ -29,7 +29,6 @@ import com.nosferatu.launcher.library.ReaderConfig
 import com.nosferatu.launcher.ui.LocalAppColors
 import com.nosferatu.launcher.ui.appColorsFor
 import com.nosferatu.launcher.ui.components.fontsettings.ReaderTextSettings
-import com.nosferatu.launcher.ui.components.common.SingleChoiceOptionRow
 
 class ReaderSettingsBottomSheet : BottomSheetDialogFragment() {
 
@@ -47,8 +46,8 @@ class ReaderSettingsBottomSheet : BottomSheetDialogFragment() {
             val readerConfig = act?.provideReaderConfig() ?: ReaderConfig(ctx)
 
             val selectionBgMode = if (readerConfig.readingBackgroundMode >= 0f) readerConfig.readingBackgroundMode.toInt() else libraryConfig.backgroundMode.toInt()
-            val appColors = appColorsFor(libraryConfig.backgroundMode)
-            val isDark = libraryConfig.backgroundMode.toInt() == 2
+            val appColors = appColorsFor(selectionBgMode.toFloat())
+            val isDark = selectionBgMode == 2
             val colorScheme = if (isDark) {
                 darkColorScheme().copy(
                     background = appColors.bg,
@@ -69,35 +68,16 @@ class ReaderSettingsBottomSheet : BottomSheetDialogFragment() {
 
             MaterialTheme(colorScheme = colorScheme, typography = baseTypography) {
                 CompositionLocalProvider(LocalAppColors provides appColors) {
-                    Column(
-                        modifier = androidx.compose.ui.Modifier
-                            .fillMaxWidth()
-                            .background(appColors.bg)
-                    ) {
-                        ReaderTextSettings(
-                            libraryConfig = libraryConfig,
-                            onPreferenceChanged = { (activity as? ReaderHost)?.applyReaderPreferences() }
-                        )
-                        val whiteLabel = stringResource(id = R.string.color_white)
-                        val creamLabel = stringResource(id = R.string.color_cream)
-                        val blackLabel = stringResource(id = R.string.color_black)
-
-                        SingleChoiceOptionRow(label = whiteLabel, selected = (selectionBgMode == 0), onClick = {
-                            readerConfig.updateReadingBackgroundMode(0f)
+                    ReaderTextSettings(
+                        libraryConfig = libraryConfig,
+                        readerConfig = readerConfig,
+                        onPreferenceChanged = { (activity as? ReaderHost)?.applyReaderPreferences() },
+                        onThemeChosen = { mode ->
+                            readerConfig.updateReadingBackgroundMode(mode.toFloat())
                             (activity as? ReaderHost)?.applyReaderPreferences()
                             dismiss()
-                        })
-                        SingleChoiceOptionRow(label = creamLabel, selected = (selectionBgMode == 1), onClick = {
-                            readerConfig.updateReadingBackgroundMode(1f)
-                            (activity as? ReaderHost)?.applyReaderPreferences()
-                            dismiss()
-                        })
-                        SingleChoiceOptionRow(label = blackLabel, selected = (selectionBgMode == 2), onClick = {
-                            readerConfig.updateReadingBackgroundMode(2f)
-                            (activity as? ReaderHost)?.applyReaderPreferences()
-                            dismiss()
-                        })
-                    }
+                        }
+                    )
                 }
             }
         }
@@ -119,8 +99,10 @@ class ReaderSettingsBottomSheet : BottomSheetDialogFragment() {
 
                 // Apply theme background
                 try {
-                    val libraryConfig = LibraryConfig(requireContext())
-                    bottomSheet.setBackgroundColor(appColorsFor(libraryConfig.backgroundMode).bg.toArgb())
+                    val libraryConfig = (activity as? ReaderHost)?.provideLibraryConfig() ?: LibraryConfig(requireContext())
+                    val rc = (activity as? ReaderHost)?.provideReaderConfig()
+                    val mode = if (rc != null && rc.readingBackgroundMode >= 0f) rc.readingBackgroundMode else libraryConfig.backgroundMode
+                    bottomSheet.setBackgroundColor(appColorsFor(mode).bg.toArgb())
                 } catch (_: Exception) {}
 
                 try {
@@ -139,6 +121,7 @@ class ReaderSettingsBottomSheet : BottomSheetDialogFragment() {
                         } catch (_: Throwable) {}
                     }
                 } catch (_: Exception) {}
+                dlg?.window?.setDimAmount(0f)
                 // Try to hide system status bar on the dialog's window so it doesn't show when the sheet appears
                 try {
                     val dlgWindow = dlg?.window

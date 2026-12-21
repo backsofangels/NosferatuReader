@@ -22,9 +22,15 @@ class ChapterIndexTest {
         assertEquals(listOf(130, 520, 1010), back.htmlOffsets.toList())
     }
 
+    @Test fun stylesFlagRoundTrips() {
+        assertEquals(true, ChapterIndex.decode(idx.encode())!!.styles)
+        assertEquals(false, ChapterIndex.decode(ChapterIndex(5, intArrayOf(1), intArrayOf(2), false).encode())!!.styles)
+    }
+
     @Test fun decodeRejectsGarbage() {
         assertNull(ChapterIndex.decode("abc"))
         assertNull(ChapterIndex.decode("10 5"))
+        assertNull(ChapterIndex.decode("7 10 5:6")) // not a styles flag
     }
 
     @Test fun emptyIndexRoundTrips() {

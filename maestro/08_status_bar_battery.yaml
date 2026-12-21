@@ -1,0 +1,22 @@
+# The battery item of the reader status strip follows its setting; the setting is put back at the end.
+appId: com.nosferatu.launcher
+---
+- launchApp
+- tapOn: "Impostazioni"
+- tapOn: "Barra di stato"
+- tapOn: "Mostra la batteria"
+- tapOn: "Disabilitato"
+- tapOn: "Indietro"
+- tapOn: "Indietro"
+- runFlow:
+    file: lib/open_book.yaml
+    env:
+      TITLE: "Frankenstein.*"
+- assertNotVisible:
+    id: reader_status_battery
+- back
+- tapOn: "Impostazioni"
+- tapOn: "Barra di stato"
+- tapOn: "Mostra la batteria"
+- tapOn: "Abilitato"
+

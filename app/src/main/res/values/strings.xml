@@ -52,6 +52,23 @@
     <string name="font_size_medium">Media</string>
     <string name="font_size_large">Grande</string>
     <string name="force_bold_title">Forza Grassetto</string>
+    <!-- Line spacing -->
+    <string name="setting_line_spacing">Interlinea</string>
+    <string name="line_spacing_label">Interlinea</string>
+    <string name="line_spacing_compact">Compatta</string>
+    <string name="line_spacing_normal">Normale</string>
+    <string name="line_spacing_airy">Ampia</string>
+    <string name="book_open_failed">Impossibile aprire il libro</string>
+    <!-- Publisher styles -->
+    <string name="setting_publisher_styles">Stile dell\'Editore</string>
+    <string name="publisher_styles_on">Stile dell\'editore: sì</string>
+    <string name="publisher_styles_off">Stile dell\'editore: no</string>
+    <!-- Margins -->
+    <string name="setting_margins">Margini laterali</string>
+    <string name="margins_label">Margini</string>
+    <string name="margins_narrow">Stretti</string>
+    <string name="margins_normal">Normali</string>
+    <string name="margins_wide">Larghi</string>
     <string name="option_enabled">Abilitato</string>
     <string name="option_disabled">Disabilitato</string>
     <string name="percent_format">%1$d%%</string>
@@ -59,6 +76,9 @@
     <!-- Font choice options -->
     <string name="font_choice_default">Predefinito</string>
     <string name="font_choice_literata">Literata</string>
+    <string name="font_choice_lora">Lora</string>
+    <string name="font_choice_source_serif">Source Serif 4</string>
+    <string name="font_choice_atkinson">Atkinson Hyperlegible</string>
     <string name="cd_bookmark_toggle">Aggiungi o rimuovi segnalibro</string>
     <string name="cd_font_settings">Impostazioni carattere</string>
     <string name="cd_back">Indietro</string>
@@ -74,4 +94,59 @@
     <string name="reader_settings_font_title">Carattere</string>
     <string name="toc_title">Indice</string>
     <string name="toc_navigation_failed">Impossibile navigare al capitolo selezionato</string>
+    <!-- Reading extras -->
+    <string name="setting_justify">Testo giustificato</string>
+    <string name="setting_hyphenation">Sillabazione</string>
+    <string name="setting_brightness">Luminosità</string>
+    <string name="brightness_label">Luminosità</string>
+    <string name="brightness_system">Del sistema</string>
+    <string name="brightness_low">Bassa</string>
+    <string name="brightness_medium">Media</string>
+    <string name="brightness_high">Alta</string>
+    <string name="brightness_max">Massima</string>
+    <string name="setting_keep_screen_on">Schermo sempre acceso</string>
+    <string name="category_status_bar">Barra di stato</string>
+    <string name="setting_status_clock">Mostra l\'ora</string>
+    <string name="setting_status_battery">Mostra la batteria</string>
+    <string name="setting_status_title">Mostra il titolo</string>
+    <string name="setting_status_percent">Mostra la percentuale</string>
+    <string name="setting_tap_zone">Zona centrale del tocco</string>
+    <string name="tap_zone_small">Piccola</string>
+    <string name="tap_zone_normal">Normale</string>
+    <string name="tap_zone_large">Grande</string>
+    <string name="setting_volume_step">Tasti volume</string>
+    <string name="volume_step_page">Girano la pagina</string>
+    <string name="volume_step_chapter">Saltano il capitolo</string>
+    <string name="setting_library_folder">Cartella della libreria</string>
+    <string name="folder_use_this">Usa questa cartella</string>
+    <string name="folder_up">.. (cartella superiore)</string>
+    <string name="folder_empty">Nessuna sottocartella</string>
+    <!-- Library sort and search -->
+    <string name="sort_recent">Più recenti</string>
+    <string name="sort_title">Titolo</string>
+    <string name="sort_author">Autore</string>
+    <string name="sort_label">Ordina: %1$s</string>
+    <string name="search_hint">Cerca titolo o autore</string>
+    <string name="search_empty">Nessun libro trovato</string>
+    <string name="cd_search">Cerca</string>
+    <string name="setting_vertical_margins">Margini alti e bassi</string>
+    <string name="export_db_done">Database esportato in %1$s</string>
+    <string name="export_db_failed">Esportazione non riuscita</string>
+    <string name="wipe_confirm_title">Reset libreria</string>
+    <string name="wipe_confirm_message">Cancella tutti i libri dalla libreria, con posizioni di lettura e copertine. I file epub restano sul dispositivo.</string>
+    <string name="wipe_confirm_ok">Cancella</string>
+    <string name="wipe_confirm_cancel">Annulla</string>
+    <string name="category_about">Informazioni</string>
+    <string name="setting_about">Informazioni sull\'app</string>
+    <string name="setting_licenses">Licenze di terze parti</string>
+    <string name="about_source">Codice sorgente</string>
+    <string name="about_license_note">La licenza dell\'app è nel file LICENSE del repository.</string>
+    <string name="licenses_note">I testi completi sono nel repository: readium/LICENSE, FONTS.md e assets/fonts/licenses.</string>
+    <string name="sheet_tab_text">Testo</string>
+    <string name="sheet_tab_page">Pagina</string>
+    <string name="sheet_font_label">Carattere</string>
+    <string name="sheet_theme_label">Tema</string>
+    <string name="sheet_brightness_system">Sistema</string>
+    <string name="sheet_increase">Aumenta %1$s</string>
+    <string name="sheet_decrease">Diminuisci %1$s</string>
 </resources>

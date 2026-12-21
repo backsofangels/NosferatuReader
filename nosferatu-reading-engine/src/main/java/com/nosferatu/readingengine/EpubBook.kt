@@ -16,6 +16,8 @@ class EpubBook private constructor(
     private val zip: ZipFile,
     val title: String?,
     val author: String?,
+    /** `dc:language` of the package file, e.g. "it" or "en-GB". */
+    val language: String?,
     val spine: List<Chapter>,
 ) : Closeable {
 
@@ -74,14 +76,14 @@ class EpubBook private constructor(
                     Chapter(full, entry.name, entry.size)
                 }
                 if (spine.isEmpty()) error("empty spine")
-                return EpubBook(zip, opf.title, opf.author, spine)
+                return EpubBook(zip, opf.title, opf.author, opf.language, spine)
             } catch (t: Throwable) {
                 zip.close()
                 throw t
             }
         }
 
-        private class Opf(val title: String?, val author: String?, val manifest: Map<String, String>, val idrefs: List<String>)
+        private class Opf(val title: String?, val author: String?, val language: String?, val manifest: Map<String, String>, val idrefs: List<String>)
 
         private fun rootfile(input: InputStream): String? {
             val p = Xml.newPullParser().apply { setInput(input, null) }
@@ -97,6 +99,7 @@ class EpubBook private constructor(
             val idrefs = ArrayList<String>()
             var title: String? = null
             var author: String? = null
+            var language: String? = null
             while (p.next() != XmlPullParser.END_DOCUMENT) {
                 if (p.eventType != XmlPullParser.START_TAG) continue
                 when (p.name.substringAfter(':')) {
@@ -108,9 +111,10 @@ class EpubBook private constructor(
                     "itemref" -> p.getAttributeValue(null, "idref")?.let { idrefs.add(it) }
                     "title" -> if (title == null) title = p.nextText().trim()
                     "creator" -> if (author == null) author = p.nextText().trim()
+                    "language" -> if (language == null) language = p.nextText().trim()
                 }
             }
-            return Opf(title, author, manifest, idrefs)
+            return Opf(title, author, language, manifest, idrefs)
         }
     }
 }

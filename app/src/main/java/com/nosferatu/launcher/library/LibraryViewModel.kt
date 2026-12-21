@@ -8,7 +8,9 @@ import com.nosferatu.launcher.ui.states.LibraryUiState
 import com.nosferatu.launcher.ui.states.SyncResult
 import com.nosferatu.launcher.data.EbookEntity
 import com.nosferatu.launcher.ui.ScreenSelectionTab
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -20,7 +22,9 @@ import kotlinx.coroutines.launch
 import kotlin.collections.emptyList
 
 class LibraryViewModel(
-    private val repository: LibraryRepository
+    private val repository: LibraryRepository,
+    initialSort: LibrarySort = LibrarySort.RECENT,
+    private val onSortChanged: (LibrarySort) -> Unit = {}
 ): ViewModel() {
     private val _tag = "LibraryViewModel"
     private val _isScanning = MutableStateFlow(false)
@@ -30,17 +34,29 @@ class LibraryViewModel(
     private val _error = MutableStateFlow<String?>(null)
     private val _syncResult = MutableStateFlow<SyncResult?>(null)
     private val _expandedAuthors = MutableStateFlow<Set<String>>(emptySet())
+    private val _sort = MutableStateFlow(initialSort)
+    private val _query = MutableStateFlow("")
 
     private val _filteredBooks = combine(
         repository.allBooks,
         _booksFilterTab,
-        _hasPermission
-    ) { books, filter, permission ->
+        _hasPermission,
+        _sort,
+        _query
+    ) { books, filter, permission, sort, query ->
         if (!permission) return@combine emptyList()
 
+        val q = query.trim()
+        val found = if (q.isEmpty()) books else books.filter {
+            it.title.contains(q, ignoreCase = true) || it.author?.contains(q, ignoreCase = true) == true
+        }
         when (filter) {
-            LibraryFilterTab.ALL -> books.sortedByDescending { it.id }
-            LibraryFilterTab.AUTHORS -> books.sortedBy { it.author ?: "Autore Sconosciuto" }
+            LibraryFilterTab.ALL -> when (sort) {
+                LibrarySort.RECENT -> found.sortedByDescending { it.id }
+                LibrarySort.TITLE -> found.sortedBy { it.title.lowercase() }
+                LibrarySort.AUTHOR -> found.sortedWith(compareBy({ (it.author ?: "Autore Sconosciuto").lowercase() }, { it.title.lowercase() }))
+            }
+            LibraryFilterTab.AUTHORS -> found.sortedBy { it.author ?: "Autore Sconosciuto" }
         }
     }
 
@@ -64,6 +80,10 @@ class LibraryViewModel(
         )
     }.combine(_syncResult) { state, sync ->
         state.copy(syncResult = sync)
+    }.combine(_sort) { state, sort ->
+        state.copy(sort = sort)
+    }.combine(_query) { state, query ->
+        state.copy(query = query)
     }.stateIn(
         scope = viewModelScope,
         // Use Eagerly so StateFlow starts collecting immediately in JVM unit tests
@@ -85,6 +105,17 @@ class LibraryViewModel(
     fun getExpandedAuthorsForTests(): Set<String> = _expandedAuthors.value
     fun getScreenSelectionTabForTests(): ScreenSelectionTab = _screenSelectionTab.value
 
+    fun cycleSort() {
+        _sort.value = _sort.value.next()
+        onSortChanged(_sort.value)
+    }
+
+    fun wipeLibrary() {
+        viewModelScope.launch { repository.wipeLibrary() }
+    }
+
+    fun onQueryChange(query: String) { _query.value = query }
+
     fun onFilterChange(filter: LibraryFilterTab) {
         _booksFilterTab.value = filter
     }
@@ -105,10 +136,15 @@ class LibraryViewModel(
         _hasPermission.value = isGranted
     }
 
+    // Not viewModelScope: the reader saves in onStop, and Back clears its ViewModel and cancels that scope before the write lands.
     fun saveBookPosition(bookId: Long, location: String, progression: Double) {
-        viewModelScope.launch(Dispatchers.IO) {
+        saveScope.launch {
             repository.updateBookPosition(bookId, location, progression)
         }
+    }
+
+    private companion object {
+        val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 
     //To be used for debug of parser only, to be removed after

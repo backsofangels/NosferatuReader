@@ -1,0 +1,29 @@
+appId: com.nosferatu.launcher
+---
+- launchApp
+- tapOn: "Libreria"
+- assertVisible: "Ordina: Più recenti"
+- tapOn: "Ordina.*"
+- assertVisible: "Ordina: Titolo"
+- tapOn: "Ordina.*"
+- assertVisible: "Ordina: Autore"
+- tapOn: "Ordina.*"
+- assertVisible: "Ordina: Più recenti"
+# search
+- tapOn: "Cerca"
+- inputText: "king"
+- assertVisible: "It"
+- assertNotVisible: "Dune"
+- eraseText: 4
+- inputText: "zzzz"
+- assertVisible: "Nessun libro trovato"
+- eraseText: 4
+- inputText: "herbert"
+- assertVisible: "Dune"
+- assertNotVisible: "It"
+- hideKeyboard
+# authors tab leaves the sort button out
+- tapOn: "Autori"
+- assertNotVisible: "Ordina.*"
+- tapOn: "Libri"
+- assertVisible: "Ordina.*"

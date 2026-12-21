@@ -23,8 +23,8 @@
             android:theme="@style/Theme.NosferatuReader"
             android:screenOrientation="portrait"
             android:launchMode="singleInstance"
-            android:stateNotNeeded="true"
-            android:excludeFromRecents="true">
+            android:stateNotNeeded="true" >
+            <!-- android:excludeFromRecents="true" -->
             <intent-filter android:priority="1000">
                 <action android:name="android.intent.action.MAIN" />
                 <!-- TODO: REMOVE -->
@@ -37,7 +37,8 @@
             android:name=".reader.ReaderActivity"
             android:theme="@style/Theme.NosferatuReader"
             android:screenOrientation="portrait"
-            android:exported="true" />
+            android:enabled="false"
+            android:exported="false" /> <!-- Readium reader switched off: the native reader is the only one. Set enabled to true to bring it back. -->
         <activity
             android:name=".reader.NativeReaderActivity"
             android:theme="@style/Theme.NosferatuReader"

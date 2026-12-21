@@ -1,47 +1,101 @@
 package com.nosferatu.launcher.ui.components.books
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import com.nosferatu.launcher.R
 import com.nosferatu.launcher.library.LibraryFilterTab
-import com.nosferatu.launcher.ui.states.LibraryUiState
 import com.nosferatu.launcher.ui.LocalAppColors
+import com.nosferatu.launcher.ui.states.LibraryUiState
 
 @Composable
 fun BooksFilterBar(
     uiState: LibraryUiState,
     filter: LibraryFilterTab,
-    onFilterChange: (LibraryFilterTab) -> Unit
+    onFilterChange: (LibraryFilterTab) -> Unit,
+    onSortClick: () -> Unit,
+    onQueryChange: (String) -> Unit
 ) {
     val colors = LocalAppColors.current
+    var searching by remember { mutableStateOf(uiState.query.isNotEmpty()) }
     Column(modifier = Modifier.background(colors.bg)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(dimensionResource(id = com.nosferatu.launcher.R.dimen.touch_target_min))
-                .padding(horizontal = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16), vertical = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16)),
-            horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_20))
+                .height(dimensionResource(id = R.dimen.touch_target_min))
+                .padding(horizontal = dimensionResource(id = R.dimen.spacing_16), vertical = dimensionResource(id = R.dimen.spacing_16)),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.spacing_20))
         ) {
-            BooksScreenFilterTabItem(stringResource(id = com.nosferatu.launcher.R.string.tab_books), filter == LibraryFilterTab.ALL, onClick = { onFilterChange(LibraryFilterTab.ALL) })
-            BooksScreenFilterTabItem(stringResource(id = com.nosferatu.launcher.R.string.tab_authors), filter == LibraryFilterTab.AUTHORS, onClick = { onFilterChange(LibraryFilterTab.AUTHORS) })
+            BooksScreenFilterTabItem(stringResource(id = R.string.tab_books), filter == LibraryFilterTab.ALL, onClick = { onFilterChange(LibraryFilterTab.ALL) })
+            BooksScreenFilterTabItem(stringResource(id = R.string.tab_authors), filter == LibraryFilterTab.AUTHORS, onClick = { onFilterChange(LibraryFilterTab.AUTHORS) })
             //TODO: add series and collections
+            Spacer(modifier = Modifier.weight(1f))
+            // The author tab is always ordered by author; the sort button is for the plain list.
+            if (filter == LibraryFilterTab.ALL) {
+                Text(
+                    text = stringResource(id = R.string.sort_label, stringResource(id = uiState.sort.labelRes)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onBg.copy(alpha = 0.7f),
+                    modifier = Modifier.clickable { onSortClick() }
+                )
+            }
+            Icon(
+                painter = painterResource(id = R.drawable.ic_search),
+                contentDescription = stringResource(id = R.string.cd_search),
+                tint = colors.onBg,
+                modifier = Modifier
+                    .size(24.dp)
+                    .clickable {
+                        searching = !searching
+                        if (!searching) onQueryChange("")
+                    }
+            )
+        }
+        if (searching) {
+            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = dimensionResource(id = R.dimen.spacing_16), vertical = 8.dp)) {
+                BasicTextField(
+                    value = uiState.query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onBg),
+                    cursorBrush = SolidColor(colors.onBg),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (uiState.query.isEmpty()) {
+                    Text(text = stringResource(id = R.string.search_hint), style = MaterialTheme.typography.bodyLarge, color = colors.onBg.copy(alpha = 0.4f))
+                }
+            }
         }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(dimensionResource(id = com.nosferatu.launcher.R.dimen.divider_1))
-                .background(LocalAppColors.current.onBg.copy(alpha = 0.3f))
+                .height(dimensionResource(id = R.dimen.divider_1))
+                .background(colors.onBg.copy(alpha = 0.3f))
         )
     }
 }

@@ -36,11 +36,13 @@ internal object PageLogic {
     }
 
     /**
-     * Same zones as the Readium reader: the central block (30%..70% on both axes) is [TapZone.CENTER],
+     * The central block ([center] of the view on both axes, 0.4 = 30%..70% like the Readium reader) is [TapZone.CENTER],
      * everything else is a side tap; right half goes forward unless [invert] swaps the sides.
      */
-    fun tapZone(x: Float, y: Float, width: Int, height: Int, invert: Boolean): TapZone {
-        if (x in width * 0.3f..width * 0.7f && y in height * 0.3f..height * 0.7f) return TapZone.CENTER
+    fun tapZone(x: Float, y: Float, width: Int, height: Int, invert: Boolean, center: Float = 0.4f): TapZone {
+        val lo = 0.5f - center / 2
+        val hi = 0.5f + center / 2
+        if (x in width * lo..width * hi && y in height * lo..height * hi) return TapZone.CENTER
         val tapRight = x > width * 0.5f
         return if (tapRight != invert) TapZone.FORWARD else TapZone.BACKWARD
     }

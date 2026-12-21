@@ -14,6 +14,15 @@ class HtmlCleanTest {
         assertEquals("<html><body><p>Hi</p></body></html>", out)
     }
 
+    @Test fun withoutStylesTheBooksCssIsIgnoredButIdsAreKept() {
+        val html = "<head><style>.it{font-style:italic}</style></head><body><p class=\"it\" style=\"text-align:center\" id=\"a\">x</p></body>"
+        val out = HtmlClean.prepare(html, styles = false)
+        assertFalse(out.html.contains("<i>"))
+        assertFalse(out.html.contains("text-align:center;"))
+        assertEquals(listOf("a"), out.ids)
+        assertTrue(out.html.contains("<nra0/>"))
+    }
+
     @Test fun dropsStyleAndScriptInBody() {
         assertEquals("<body><p>a</p></body>", prep("<body><style>p{}</style><p>a</p><script>x()</script></body>").html)
     }

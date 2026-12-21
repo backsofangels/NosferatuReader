@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -30,6 +32,15 @@ fun BooksScreenLibraryList(
     onToggleAuthor: (String) -> Unit
 ) {
     val groupedBooks = remember(state.books) { state.books.groupBy { it.author ?: "Autore Sconosciuto" } }
+
+    if (state.books.isEmpty() && state.query.isNotBlank()) {
+        Text(
+            text = stringResource(id = com.nosferatu.launcher.R.string.search_empty),
+            color = LocalAppColors.current.onBg.copy(alpha = 0.5f),
+            modifier = Modifier.fillMaxWidth().background(LocalAppColors.current.bg).padding(dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16))
+        )
+        return
+    }
 
     LazyColumn(modifier = Modifier.fillMaxSize().background(LocalAppColors.current.bg)) {
         when (state.booksFilterTab) {

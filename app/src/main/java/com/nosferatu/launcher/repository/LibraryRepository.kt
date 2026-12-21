@@ -135,6 +135,15 @@ class LibraryRepository(
         }
     }
 
+    /** Deletes every book row with its TOC and cover; the files on disk stay. */
+    suspend fun wipeLibrary() {
+        bookDao.getAllBooksFlow().first().forEach { row ->
+            tocDao?.deleteForBook(row.id)
+            coverManager.deleteCover(row.coverPath)
+            bookDao.deleteBook(row)
+        }
+    }
+
     // Older syncs inserted a new row per re-import. Keep one row per path: prefer a row with reading position, then highest progression, then newest id.
     private suspend fun removeDuplicateBooks() {
         val duplicates = bookDao.getAllBooksFlow().first().groupBy { it.filePath }.filterValues { it.size > 1 }

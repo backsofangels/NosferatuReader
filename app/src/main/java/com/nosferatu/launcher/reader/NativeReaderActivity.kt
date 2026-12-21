@@ -10,6 +10,7 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.ProgressBar
@@ -26,6 +27,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.nosferatu.launcher.NosferatuApp
 import com.nosferatu.launcher.R
+import com.nosferatu.launcher.library.FontCatalog
 import com.nosferatu.launcher.library.LibraryConfig
 import com.nosferatu.launcher.library.ReaderConfig
 import com.nosferatu.readingengine.ChapterIndex
@@ -35,6 +37,7 @@ import com.nosferatu.readingengine.ReaderView
 import com.nosferatu.readingengine.ReadingTheme
 import com.nosferatu.readingengine.TapZone
 import java.io.File
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -95,8 +98,9 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
         // After a rotation the intent still carries the position from when the book was opened.
         val lastLocation = savedInstanceState?.getString(STATE_LOCATOR) ?: intent.getStringExtra("LAST_LOCATION_JSON")
 
-        // Theme before inflation so the XML attr references resolve.
-        when (libraryConfig.backgroundMode.toInt()) {
+        // Theme before inflation so the XML attr references resolve. The bars follow the reading theme too.
+        themeMode = effectiveMode()
+        when (themeMode) {
             1 -> setTheme(R.style.Theme_NosferatuReader_Cream)
             2 -> setTheme(R.style.Theme_NosferatuReader_Dark)
             else -> setTheme(R.style.Theme_NosferatuReader)
@@ -128,6 +132,8 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
         findViewById<View>(R.id.btn_bookmarks).setOnClickListener { openBookmarksPanel() }
         setupSeekBar()
         statusBar.attach(findViewById(R.id.reader_status_bar_container))
+        statusBar.showItems(libraryConfig.statusClock, libraryConfig.statusBattery)
+        applyWindowSettings()
         findViewById<TextView>(R.id.menu_book_title).text = intent.getStringExtra("BOOK_TITLE")?.uppercase()
         findViewById<TextView>(R.id.menu_book_author).text = intent.getStringExtra("BOOK_AUTHOR")
 
@@ -142,6 +148,7 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
                 }
                 Log.d(TAG, "opened ${start.book.spine.size} chapters, start chapter ${start.index} at ${(start.fraction * 100).roundToInt()}% +${SystemClock.uptimeMillis() - t0}ms")
                 book = start.book
+                reader.settings = readerSettings() // now that the book language is known
                 canSave = !start.restoreFailed
                 if (start.restoreFailed) Log.w(TAG, "saved position not found in the spine, starting at the beginning")
                 start.book.title?.let { findViewById<TextView>(R.id.menu_book_title).text = it.uppercase() }
@@ -150,8 +157,8 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
                 reader.showHtml(start.html, start.fraction, { src -> start.book.resource(start.index, src) }, key = start.index, index = indexes[start.index])
                 loadToc(start.book)
             } catch (t: Throwable) {
-                Log.e(TAG, "native open failed, falling back to Readium: ${t.message}", t)
-                startActivity(Intent(this@NativeReaderActivity, ReaderActivity::class.java).putExtras(intent))
+                Log.e(TAG, "native open failed: ${t.message}", t)
+                Toast.makeText(this@NativeReaderActivity, getString(R.string.book_open_failed), Toast.LENGTH_LONG).show()
                 finish()
             }
         }
@@ -163,18 +170,29 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
 
     override fun provideLibraryConfig(): LibraryConfig = libraryConfig
     override fun provideReaderConfig(): ReaderConfig = readerConfig
-    override fun applyReaderPreferences() { reader.settings = readerSettings() }
-
-    // Same lookup as the Readium reader: a missing font resource falls back to the system serif.
-    private val literata: Typeface? by lazy {
-        resources.getIdentifier("literata_regular", "font", packageName).takeIf { it != 0 }
-            ?.let { runCatching { ResourcesCompat.getFont(this, it) }.getOrNull() }
+    override fun applyReaderPreferences() {
+        // The bars are themed from XML attrs, so a new reading theme needs a fresh inflate (position comes back through STATE_LOCATOR).
+        if (effectiveMode() != themeMode) return recreate()
+        reader.settings = readerSettings()
+        applyWindowSettings()
     }
 
+    private fun applyWindowSettings() {
+        val b = libraryConfig.brightness
+        window.attributes = window.attributes.apply {
+            screenBrightness = if (b < 0f) WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE else b.coerceIn(0.01f, 1f)
+        }
+        if (libraryConfig.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    private var themeMode = 0
+
+    private fun effectiveMode() = if (readerConfig.readingBackgroundMode >= 0f) readerConfig.readingBackgroundMode.toInt() else libraryConfig.backgroundMode.toInt()
+
     private fun readerSettings(): ReaderSettings {
-        val mode = if (readerConfig.readingBackgroundMode >= 0f) readerConfig.readingBackgroundMode.toInt() else libraryConfig.backgroundMode.toInt()
         return ReaderSettings(
-            theme = when (mode) {
+            theme = when (effectiveMode()) {
                 1 -> ReadingTheme.SEPIA
                 2 -> ReadingTheme.DARK
                 else -> ReadingTheme.LIGHT
@@ -182,8 +200,17 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
             fontSizeScale = libraryConfig.fontSizeScale,
             invertTouches = libraryConfig.invertTouches,
             volumeKeys = libraryConfig.volumeKeys,
-            typeface = if (libraryConfig.fontChoice.toInt() == 1) literata else null,
+            typeface = FontCatalog.typeface(this, libraryConfig.fontChoice.toInt()),
             bold = libraryConfig.forceBold,
+            lineSpacing = libraryConfig.lineSpacing,
+            sideMargin = libraryConfig.sideMargin,
+            verticalMargin = libraryConfig.verticalMargin,
+            publisherStyles = libraryConfig.publisherStyles,
+            justify = libraryConfig.justify,
+            hyphenation = libraryConfig.hyphenation,
+            locale = book?.language?.let { Locale.forLanguageTag(it) },
+            tapCenter = libraryConfig.tapCenter,
+            volumeChapter = libraryConfig.volumeStep >= 0.5f,
         )
     }
 
@@ -216,6 +243,15 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
             if (next !in b.spine.indices) return
             canSave = true
             openChapter(next, if (forward) 0f else 1f)
+        }
+
+        override fun onChapterSkip(forward: Boolean) {
+            val b = book ?: return
+            if (loadJob?.isActive == true) return
+            val next = chapter + if (forward) 1 else -1
+            if (next !in b.spine.indices) return
+            canSave = true
+            openChapter(next, 0f)
         }
 
         override fun onPageChanged(page: Int, pageCount: Int) {
@@ -326,7 +362,10 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
     private fun updateUi(total: Double) {
         val percent = (total * 100).toInt().coerceIn(0, 100)
         val title = findViewById<TextView>(R.id.menu_book_title).text
-        findViewById<TextView>(R.id.immersive_footer_text).text = getString(R.string.reader_footer_format, title, percent)
+        findViewById<TextView>(R.id.immersive_footer_text).text = listOfNotNull(
+            title.takeIf { libraryConfig.statusTitle },
+            getString(R.string.percent_format, percent).takeIf { libraryConfig.statusPercent },
+        ).joinToString(" - ")
         findViewById<ProgressBar>(R.id.immersive_progress_bar).progress = percent
         findViewById<TextView>(R.id.menu_page_text).text = getString(R.string.percent_format, percent)
         if (!isSeeking) findViewById<SeekBar>(R.id.menu_seek_bar).progress = percent
