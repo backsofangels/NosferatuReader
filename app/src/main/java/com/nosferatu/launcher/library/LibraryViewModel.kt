@@ -22,7 +22,9 @@ import kotlinx.coroutines.launch
 import kotlin.collections.emptyList
 
 class LibraryViewModel(
-    private val repository: LibraryRepository
+    private val repository: LibraryRepository,
+    initialSort: LibrarySort = LibrarySort.RECENT,
+    private val onSortChanged: (LibrarySort) -> Unit = {}
 ): ViewModel() {
     private val _tag = "LibraryViewModel"
     private val _isScanning = MutableStateFlow(false)
@@ -32,7 +34,7 @@ class LibraryViewModel(
     private val _error = MutableStateFlow<String?>(null)
     private val _syncResult = MutableStateFlow<SyncResult?>(null)
     private val _expandedAuthors = MutableStateFlow<Set<String>>(emptySet())
-    private val _sort = MutableStateFlow(LibrarySort.RECENT)
+    private val _sort = MutableStateFlow(initialSort)
     private val _query = MutableStateFlow("")
 
     private val _filteredBooks = combine(
@@ -103,7 +105,14 @@ class LibraryViewModel(
     fun getExpandedAuthorsForTests(): Set<String> = _expandedAuthors.value
     fun getScreenSelectionTabForTests(): ScreenSelectionTab = _screenSelectionTab.value
 
-    fun cycleSort() { _sort.value = _sort.value.next() }
+    fun cycleSort() {
+        _sort.value = _sort.value.next()
+        onSortChanged(_sort.value)
+    }
+
+    fun wipeLibrary() {
+        viewModelScope.launch { repository.wipeLibrary() }
+    }
 
     fun onQueryChange(query: String) { _query.value = query }
 

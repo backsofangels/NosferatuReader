@@ -27,6 +27,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.nosferatu.launcher.NosferatuApp
 import com.nosferatu.launcher.R
+import com.nosferatu.launcher.library.FontCatalog
 import com.nosferatu.launcher.library.LibraryConfig
 import com.nosferatu.launcher.library.ReaderConfig
 import com.nosferatu.readingengine.ChapterIndex
@@ -189,12 +190,6 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
 
     private fun effectiveMode() = if (readerConfig.readingBackgroundMode >= 0f) readerConfig.readingBackgroundMode.toInt() else libraryConfig.backgroundMode.toInt()
 
-    // Same lookup as the Readium reader: a missing font resource falls back to the system serif.
-    private val literata: Typeface? by lazy {
-        resources.getIdentifier("literata_regular", "font", packageName).takeIf { it != 0 }
-            ?.let { runCatching { ResourcesCompat.getFont(this, it) }.getOrNull() }
-    }
-
     private fun readerSettings(): ReaderSettings {
         return ReaderSettings(
             theme = when (effectiveMode()) {
@@ -205,10 +200,11 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
             fontSizeScale = libraryConfig.fontSizeScale,
             invertTouches = libraryConfig.invertTouches,
             volumeKeys = libraryConfig.volumeKeys,
-            typeface = if (libraryConfig.fontChoice.toInt() == 1) literata else null,
+            typeface = FontCatalog.typeface(this, libraryConfig.fontChoice.toInt()),
             bold = libraryConfig.forceBold,
             lineSpacing = libraryConfig.lineSpacing,
             sideMargin = libraryConfig.sideMargin,
+            verticalMargin = libraryConfig.verticalMargin,
             publisherStyles = libraryConfig.publisherStyles,
             justify = libraryConfig.justify,
             hyphenation = libraryConfig.hyphenation,

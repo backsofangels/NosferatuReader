@@ -39,7 +39,7 @@ sealed class SettingsNavigation {
 }
 
 @Composable
-fun SettingsScreen(libraryConfig: LibraryConfig, onLibraryFolderChanged: () -> Unit = {}) {
+fun SettingsScreen(libraryConfig: LibraryConfig, onLibraryFolderChanged: () -> Unit = {}, onExportDatabase: () -> Unit = {}, onWipeLibrary: () -> Unit = {}) {
     var currentNav by remember { mutableStateOf<SettingsNavigation>(SettingsNavigation.Main) }
 
     val colors = LocalAppColors.current
@@ -64,8 +64,10 @@ fun SettingsScreen(libraryConfig: LibraryConfig, onLibraryFolderChanged: () -> U
                             SettingKey.FORCE_BOLD, SettingKey.LINE_SPACING, SettingKey.MARGINS, SettingKey.PUBLISHER_STYLES, SettingKey.VOLUME_KEYS, SettingKey.INVERT_TOUCHES,
                             SettingKey.JUSTIFY, SettingKey.HYPHENATION, SettingKey.BRIGHTNESS, SettingKey.KEEP_SCREEN_ON, SettingKey.STATUS_CLOCK,
                             SettingKey.STATUS_BATTERY, SettingKey.STATUS_TITLE, SettingKey.STATUS_PERCENT, SettingKey.TAP_ZONE,
-                            SettingKey.VOLUME_STEP, SettingKey.LIBRARY_FOLDER ->
+                            SettingKey.VOLUME_STEP, SettingKey.LIBRARY_FOLDER, SettingKey.VERTICAL_MARGINS, SettingKey.AUTOMATIC_SCAN, SettingKey.ABOUT, SettingKey.LICENSES ->
                                 currentNav = SettingsNavigation.SubMenu(key, parentCategoryRes = nav.categoryRes)
+                            SettingKey.EXPORT_DATABASE -> onExportDatabase()
+                            SettingKey.WIPE_LIBRARY -> onWipeLibrary()
                             else -> Log.d("Settings", "Azione per $key")
                         }
                     }
@@ -144,6 +146,23 @@ fun SettingsScreen(libraryConfig: LibraryConfig, onLibraryFolderChanged: () -> U
                         onBack = { currentNav = if (nav.parentCategoryRes != null) SettingsNavigation.Category(nav.parentCategoryRes) else SettingsNavigation.Main },
                         onSelect = { libraryConfig.updateInvertTouches(it) }
                     )
+                    SettingKey.VERTICAL_MARGINS -> SelectionSubMenu(
+                        title = stringResource(id = com.nosferatu.launcher.R.string.setting_vertical_margins),
+                        currentValue = libraryConfig.verticalMargin,
+                        options = VerticalMarginOption.entries.toTypedArray(),
+                        getLabelRes = { it.labelRes },
+                        getValue = { it.value },
+                        onBack = back,
+                        onSelect = { libraryConfig.updateVerticalMargin(it.value) }
+                    )
+                    SettingKey.AUTOMATIC_SCAN -> BooleanSubMenu(
+                        title = stringResource(id = com.nosferatu.launcher.R.string.setting_automatic_scan),
+                        currentValue = libraryConfig.automaticScan,
+                        onBack = back,
+                        onSelect = { libraryConfig.updateAutomaticScan(it) }
+                    )
+                    SettingKey.ABOUT -> AboutMenu(licenses = false, onBack = back)
+                    SettingKey.LICENSES -> AboutMenu(licenses = true, onBack = back)
                     SettingKey.JUSTIFY -> BooleanSubMenu(
                         title = stringResource(id = R.string.setting_justify),
                         currentValue = libraryConfig.justify,

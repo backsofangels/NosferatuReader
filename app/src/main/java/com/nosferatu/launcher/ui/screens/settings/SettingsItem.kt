@@ -13,6 +13,7 @@ val settingsList = listOfNotNull(
     SettingItem(SettingKey.FONT_SIZE, com.nosferatu.launcher.R.string.setting_font_size, com.nosferatu.launcher.R.string.category_appearance),
     SettingItem(SettingKey.FORCE_BOLD, com.nosferatu.launcher.R.string.setting_force_bold, com.nosferatu.launcher.R.string.category_appearance),
     SettingItem(SettingKey.LINE_SPACING, com.nosferatu.launcher.R.string.setting_line_spacing, com.nosferatu.launcher.R.string.category_appearance),
+    SettingItem(SettingKey.VERTICAL_MARGINS, com.nosferatu.launcher.R.string.setting_vertical_margins, com.nosferatu.launcher.R.string.category_appearance),
     SettingItem(SettingKey.MARGINS, com.nosferatu.launcher.R.string.setting_margins, com.nosferatu.launcher.R.string.category_appearance),
     SettingItem(SettingKey.PUBLISHER_STYLES, com.nosferatu.launcher.R.string.setting_publisher_styles, com.nosferatu.launcher.R.string.category_appearance),
     // StaticLayout justifies from Android 8 only, so the row is not offered below.
@@ -32,5 +33,7 @@ val settingsList = listOfNotNull(
     SettingItem(SettingKey.AUTOMATIC_SCAN, com.nosferatu.launcher.R.string.setting_automatic_scan, com.nosferatu.launcher.R.string.category_library),
     SettingItem(SettingKey.EXPORT_DATABASE, com.nosferatu.launcher.R.string.setting_export_database, com.nosferatu.launcher.R.string.category_maintenance),
     SettingItem(SettingKey.BACKGROUND_COLOR, com.nosferatu.launcher.R.string.setting_background_color, com.nosferatu.launcher.R.string.category_appearance),
+    SettingItem(SettingKey.ABOUT, com.nosferatu.launcher.R.string.setting_about, com.nosferatu.launcher.R.string.category_about),
+    SettingItem(SettingKey.LICENSES, com.nosferatu.launcher.R.string.setting_licenses, com.nosferatu.launcher.R.string.category_about),
     SettingItem(SettingKey.WIPE_LIBRARY, com.nosferatu.launcher.R.string.setting_wipe_library, com.nosferatu.launcher.R.string.category_maintenance)
 )

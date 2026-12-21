@@ -64,7 +64,7 @@
     <string name="publisher_styles_on">Stile dell\'editore: sì</string>
     <string name="publisher_styles_off">Stile dell\'editore: no</string>
     <!-- Margins -->
-    <string name="setting_margins">Margini</string>
+    <string name="setting_margins">Margini laterali</string>
     <string name="margins_label">Margini</string>
     <string name="margins_narrow">Stretti</string>
     <string name="margins_normal">Normali</string>
@@ -76,6 +76,9 @@
     <!-- Font choice options -->
     <string name="font_choice_default">Predefinito</string>
     <string name="font_choice_literata">Literata</string>
+    <string name="font_choice_lora">Lora</string>
+    <string name="font_choice_source_serif">Source Serif 4</string>
+    <string name="font_choice_atkinson">Atkinson Hyperlegible</string>
     <string name="cd_bookmark_toggle">Aggiungi o rimuovi segnalibro</string>
     <string name="cd_font_settings">Impostazioni carattere</string>
     <string name="cd_back">Indietro</string>
@@ -126,4 +129,17 @@
     <string name="search_hint">Cerca titolo o autore</string>
     <string name="search_empty">Nessun libro trovato</string>
     <string name="cd_search">Cerca</string>
+    <string name="setting_vertical_margins">Margini alti e bassi</string>
+    <string name="export_db_done">Database esportato in %1$s</string>
+    <string name="export_db_failed">Esportazione non riuscita</string>
+    <string name="wipe_confirm_title">Reset libreria</string>
+    <string name="wipe_confirm_message">Cancella tutti i libri dalla libreria, con posizioni di lettura e copertine. I file epub restano sul dispositivo.</string>
+    <string name="wipe_confirm_ok">Cancella</string>
+    <string name="wipe_confirm_cancel">Annulla</string>
+    <string name="category_about">Informazioni</string>
+    <string name="setting_about">Informazioni sull\'app</string>
+    <string name="setting_licenses">Licenze di terze parti</string>
+    <string name="about_source">Codice sorgente</string>
+    <string name="about_license_note">La licenza dell\'app è nel file LICENSE del repository.</string>
+    <string name="licenses_note">I testi completi sono nel repository: readium/LICENSE, FONTS.md e assets/fonts/licenses.</string>
 </resources>

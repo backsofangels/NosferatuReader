@@ -86,7 +86,7 @@ class ReaderView @JvmOverloads constructor(
                 invalidate()
             }
             if (value.fontSizeScale != old.fontSizeScale || value.typeface !== old.typeface || value.bold != old.bold ||
-                value.lineSpacing != old.lineSpacing || value.sideMargin != old.sideMargin ||
+                value.lineSpacing != old.lineSpacing || value.sideMargin != old.sideMargin || value.verticalMargin != old.verticalMargin ||
                 value.publisherStyles != old.publisherStyles || value.justify != old.justify ||
                 value.hyphenation != old.hyphenation || (value.hyphenation && value.locale != old.locale)) startPass()
         }
@@ -331,7 +331,7 @@ class ReaderView @JvmOverloads constructor(
 
     private fun padX(viewWidth: Int, margin: Float) = (viewWidth * margin).toInt()
     private fun sidePad(l: Layout) = (width - l.width) / 2
-    private fun padY() = dp(18f)
+    private fun padY() = (height * settings.verticalMargin).toInt()
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
     private fun startPass() {

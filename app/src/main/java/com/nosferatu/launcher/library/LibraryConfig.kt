@@ -28,6 +28,9 @@ class LibraryConfig(private val context: Context) {
         private const val KEY_VOLUME_KEYS = "volume_keys"
         private const val KEY_INVERT_TOUCHES = "invert_touches"
         private const val KEY_JUSTIFY = "justify"
+        private const val KEY_LIBRARY_SORT = "library_sort"
+        private const val KEY_VERTICAL_MARGIN = "vertical_margin"
+        private const val KEY_AUTOMATIC_SCAN = "automatic_scan"
         private const val KEY_HYPHENATION = "hyphenation"
         private const val KEY_BRIGHTNESS = "brightness"
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
@@ -237,4 +240,27 @@ class LibraryConfig(private val context: Context) {
         volumeStep = newValue
         prefs.edit { putFloat(KEY_VOLUME_STEP, newValue) }
     }
+
+    /** Top and bottom margin, each as a fraction of the page height (0.02 = 2%), 0.01..0.08. */
+    var verticalMargin by mutableFloatStateOf(prefs.getFloat(KEY_VERTICAL_MARGIN, 0.02f))
+        private set
+
+    fun updateVerticalMargin(newValue: Float) {
+        verticalMargin = newValue
+        prefs.edit { putFloat(KEY_VERTICAL_MARGIN, newValue) }
+    }
+
+    /** Scan the library folder every time the app starts. */
+    var automaticScan by mutableStateOf(prefs.getBoolean(KEY_AUTOMATIC_SCAN, true))
+        private set
+
+    fun updateAutomaticScan(newValue: Boolean) {
+        automaticScan = newValue
+        prefs.edit { putBoolean(KEY_AUTOMATIC_SCAN, newValue) }
+    }
+
+    /** Order of the book list, the ordinal of [LibrarySort]. */
+    var librarySort: LibrarySort
+        get() = LibrarySort.entries.getOrElse(prefs.getInt(KEY_LIBRARY_SORT, 0)) { LibrarySort.RECENT }
+        set(value) { prefs.edit { putInt(KEY_LIBRARY_SORT, value.ordinal) } }
 }

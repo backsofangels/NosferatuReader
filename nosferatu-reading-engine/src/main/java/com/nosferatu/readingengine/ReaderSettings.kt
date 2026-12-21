@@ -18,6 +18,7 @@ enum class ReadingTheme(val background: Int, val text: Int) {
  * @param bold draws all the text bold, whatever the book says.
  * @param lineSpacing line height as a multiple of the font's own (1 = tight, 2 = double).
  * @param sideMargin left and right margin, each as a fraction of the view width (0.1 = 10%).
+ * @param verticalMargin top and bottom margin, each as a fraction of the view height (0.02 = 2%).
  * @param publisherStyles apply the book's own CSS (italics, alignment, indents...); off shows plain text and is faster.
  * @param justify spread each line to the full width (Android 8+; ignored below).
  * @param hyphenation break long words at the line end, with the patterns of [locale].
@@ -34,6 +35,7 @@ data class ReaderSettings(
     val bold: Boolean = false,
     val lineSpacing: Float = 1.5f,
     val sideMargin: Float = 0.1f,
+    val verticalMargin: Float = 0.02f,
     val publisherStyles: Boolean = true,
     val justify: Boolean = false,
     val hyphenation: Boolean = false,

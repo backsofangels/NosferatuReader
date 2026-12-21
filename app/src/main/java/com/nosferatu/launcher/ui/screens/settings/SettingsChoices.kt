@@ -25,6 +25,12 @@ enum class MarginOption(val labelRes: Int, val value: Float) {
     WIDE(com.nosferatu.launcher.R.string.margins_wide, 0.15f);
 }
 
+enum class VerticalMarginOption(val labelRes: Int, val value: Float) {
+    NARROW(com.nosferatu.launcher.R.string.margins_narrow, 0.01f),
+    NORMAL(com.nosferatu.launcher.R.string.margins_normal, 0.02f),
+    WIDE(com.nosferatu.launcher.R.string.margins_wide, 0.05f);
+}
+
 enum class BackgroundColorOption(val labelRes: Int, val value: Float) {
     WHITE(com.nosferatu.launcher.R.string.color_white, 0.0f),
     CREAM(com.nosferatu.launcher.R.string.color_cream, 1.0f),
@@ -38,7 +44,10 @@ enum class BackgroundColorOption(val labelRes: Int, val value: Float) {
 
 enum class FontChoiceOption(val labelRes: Int, val value: Float) {
     DEFAULT(com.nosferatu.launcher.R.string.font_choice_default, 0.0f),
-    LITERATA(com.nosferatu.launcher.R.string.font_choice_literata, 1.0f);
+    LITERATA(com.nosferatu.launcher.R.string.font_choice_literata, 1.0f),
+    LORA(com.nosferatu.launcher.R.string.font_choice_lora, 2.0f),
+    SOURCE_SERIF(com.nosferatu.launcher.R.string.font_choice_source_serif, 3.0f),
+    ATKINSON(com.nosferatu.launcher.R.string.font_choice_atkinson, 4.0f);
 
     companion object {
         fun fromValue(value: Float): FontChoiceOption =
