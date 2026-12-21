@@ -1,5 +1,5 @@
 # Dark reading theme: the reader recreates itself and keeps the position; the theme is put back at the end.
-appId: com.nosferatu.launcher
+appId: com.fruscio.reader
 ---
 - runFlow:
     file: lib/open_book.yaml

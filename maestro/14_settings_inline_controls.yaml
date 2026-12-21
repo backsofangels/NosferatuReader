@@ -1,5 +1,5 @@
 # Settings: steppers and switches work inline (no sub-page) and keep their value.
-appId: com.nosferatu.launcher
+appId: com.fruscio.reader
 ---
 - launchApp
 - tapOn: "Impostazioni"

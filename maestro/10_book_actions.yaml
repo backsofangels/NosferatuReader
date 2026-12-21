@@ -1,5 +1,5 @@
 # Long press on a book of the Library: mark as read takes it off the Home "continue" list; reset clears the progress.
-appId: com.nosferatu.launcher
+appId: com.fruscio.reader
 ---
 - runFlow:
     file: lib/open_book.yaml

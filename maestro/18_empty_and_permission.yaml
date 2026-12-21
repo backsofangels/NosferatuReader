@@ -1,6 +1,6 @@
 # Empty library says where it looks and keeps Sincronizza; a refused file permission is explained and can be asked again.
 # Runs last: it clears the app data.
-appId: com.nosferatu.launcher
+appId: com.fruscio.reader
 ---
 - launchApp
 - tapOn: "Impostazioni"

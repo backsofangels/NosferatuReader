@@ -1,5 +1,5 @@
 # Settings > Informazioni opens About and the licence list; Reset libreria asks before wiping and Annulla keeps the books.
-appId: com.nosferatu.launcher
+appId: com.fruscio.reader
 ---
 - launchApp
 - tapOn: "Impostazioni"

@@ -8,11 +8,11 @@ android
 
 ## Users
 
-Readers using a tablet running Nosferatu OS (or any AOSP-based device, minSdk 25). Their job: read ebooks from a local folder tree, long sessions, with no distractions between them and the text.
+Readers using a tablet running Fruscio OS (or any AOSP-based device, minSdk 25). Their job: read ebooks from a local folder tree, long sessions, with no distractions between them and the text.
 
 ## Product Purpose
 
-NosferatuReader is a native e-reader. It scans local storage for ebooks, extracts metadata and covers into a library, opens a book in a distraction-free reader, and remembers the reading position. Success: a reader opens the app, finds the book, and reads without friction or visual noise.
+Fruscio is a native e-reader. It scans local storage for ebooks, extracts metadata and covers into a library, opens a book in a distraction-free reader, and remembers the reading position. Success: a reader opens the app, finds the book, and reads without friction or visual noise.
 
 ## Positioning
 
@@ -20,10 +20,10 @@ A calm, firm, high-contrast minimal reader. Chosen by the user as the differenti
 
 ## Operating Context
 
-- Device: tablets on Nosferatu OS or any AOSP-based system.
+- Device: tablets on Fruscio OS or any AOSP-based system.
 - Books live in a user-chosen local folder. The scanner reads only the files directly in that folder, no subfolders (Kobo style).
 - Reading happens full-screen with on-demand typographic controls and minimal progress indicators.
-- Reader engine: `nosferatu-reading-engine`, for EPUB: native text layout on a Canvas, no WebView.
+- Reader engine: `fruscio-reading-engine`, for EPUB: native text layout on a Canvas, no WebView.
 
 ## Capabilities and Constraints
 
@@ -35,7 +35,7 @@ A calm, firm, high-contrast minimal reader. Chosen by the user as the differenti
 
 ## Brand Commitments
 
-- Name: NosferatuReader (repo `nosferatu-launcher`, package `com.nosferatu.launcher`).
+- Name: Fruscio (repo `fruscio`, package `com.fruscio.reader`).
 - Stated visual character by the user: calm, firm, high-contrast minimal. Recorded as positioning, not as a visual spec.
 
 ## Evidence on Hand

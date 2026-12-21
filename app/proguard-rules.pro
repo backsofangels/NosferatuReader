@@ -1,4 +1,4 @@
--keep class com.nosferatu.launcher.reader.** { *; }
+-keep class com.fruscio.reader.reader.** { *; }
 -dontwarn javax.annotation.**
 -dontwarn org.slf4j.**
 -dontwarn nl.siegmann.**

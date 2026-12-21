@@ -35,7 +35,7 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Unit tests and debug build
-        run: ./gradlew :app:testDebugUnitTest :nosferatu-reading-engine:testDebugUnitTest assembleDebug --console=plain
+        run: ./gradlew :app:testDebugUnitTest :fruscio-reading-engine:testDebugUnitTest assembleDebug --console=plain
 
       - name: Test reports
         if: failure()

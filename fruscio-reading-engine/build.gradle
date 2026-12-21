@@ -1,0 +1,33 @@
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.android)
+}
+
+android {
+    namespace 'com.fruscio.readingengine'
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 25
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = '1.8'
+    }
+
+    testOptions {
+        // Robolectric needs the merged resources of the module to start.
+        unitTests.includeAndroidResources = true
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    // Spannable, Uri and the XML parser are Android classes: Robolectric supplies them on the JVM (same version as :app).
+    testImplementation 'org.robolectric:robolectric:4.10.3'
+}

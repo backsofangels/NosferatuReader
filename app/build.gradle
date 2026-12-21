@@ -13,11 +13,11 @@ jacoco {
 }
 
 android {
-    namespace 'com.nosferatu.launcher'
+    namespace 'com.fruscio.reader'
     compileSdkVersion 36
 
     defaultConfig {
-        applicationId "com.nosferatu.launcher"
+        applicationId "com.fruscio.reader"
         minSdkVersion 25
         targetSdkVersion 36
         versionCode 1
@@ -94,8 +94,8 @@ dependencies {
     implementation libs.slf4j.android
 
     // Native reading engine
-    implementation project(':nosferatu-reading-engine')
-    implementation project(':nosferatu-comic-engine')
+    implementation project(':fruscio-reading-engine')
+    implementation project(':fruscio-comic-engine')
 
     // Database: Room
     implementation libs.androidx.room.runtime

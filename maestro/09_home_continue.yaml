@@ -1,5 +1,5 @@
 # Home offers one book to continue (the one read last) and the Library shows real progress.
-appId: com.nosferatu.launcher
+appId: com.fruscio.reader
 ---
 - runFlow:
     file: lib/open_book.yaml

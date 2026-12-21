@@ -1,4 +1,4 @@
-appId: com.nosferatu.launcher
+appId: com.fruscio.reader
 tags: [smoke]
 ---
 - runFlow:

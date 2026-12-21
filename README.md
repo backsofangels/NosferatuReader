@@ -1,10 +1,10 @@
-# NosferatuReader
+# Fruscio
 
-A minimalist and high-contrast e-reader specifically designed for **Nosferatu OS**.
+A minimalist and high-contrast e-reader specifically designed for **Fruscio OS**.
 
 ## Purpose
 
-NosferatuReader evolves from a simple invisible bridge into a complete native reading experience. Built with a brutalist and functional philosophy, it is optimized for tablet devices, including low-spec ones (tested on a 1 GB Nexus 7), and designed to eliminate every distraction between the reader and the text.
+Fruscio evolves from a simple invisible bridge into a complete native reading experience. Built with a brutalist and functional philosophy, it is optimized for tablet devices, including low-spec ones (tested on a 1 GB Nexus 7), and designed to eliminate every distraction between the reader and the text.
 
 ## Features
 
@@ -20,7 +20,7 @@ Only EPUB is supported today. PDF and CBZ are not discovered or opened.
 
 * **Android SDK**: 25 (Nougat 7.1.2) or higher.
 * **Target SDK**: 36 (Android 15+).
-* **Target Environment**: Nosferatu OS (or any AOSP-based system).
+* **Target Environment**: Fruscio OS (or any AOSP-based system).
 
 ## Project Structure
 Single Gradle module (`:app`), organized into the following main packages:
@@ -28,7 +28,7 @@ Single Gradle module (`:app`), organized into the following main packages:
 * ``library``: Scans the root folder, manages covers, and handles configurations.
 * ``parser``: Metadata and table-of-contents extraction for EPUB files.
 * ``repository``: Synchronizes the file system with the database.
-* ``reader``: The reading activity (it hosts `nosferatu-reading-engine`), bookmarks and the settings sheet.
+* ``reader``: The reading activity (it hosts `fruscio-reading-engine`), bookmarks and the settings sheet.
 * ``ui``: Compose components for the Home, Library and Settings screens.
 
 See [CLAUDE.md](CLAUDE.md) for architecture, conventions and known issues.

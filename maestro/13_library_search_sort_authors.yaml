@@ -1,5 +1,5 @@
 # Library: search filters the list, an empty search says so, sort cycles, the Autori tab groups by author.
-appId: com.nosferatu.launcher
+appId: com.fruscio.reader
 ---
 - launchApp
 - tapOn: "Libreria"

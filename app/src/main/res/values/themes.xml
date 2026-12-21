@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.NosferatuReader" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <style name="Theme.Fruscio" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="readerBackgroundColor">@color/reader_bg_light</item>
         <item name="readerRootBackgroundColor">@color/reader_bg_light</item>
         <item name="readerTextColor">@color/reader_text_light</item>
@@ -9,7 +9,7 @@
         <item name="android:alertDialogTheme">@style/ReaderDialog.Light</item>
     </style>
 
-    <style name="Theme.NosferatuReader.Cream">
+    <style name="Theme.Fruscio.Cream">
         <item name="readerBackgroundColor">@color/reader_bg_cream</item>
         <item name="readerRootBackgroundColor">@color/reader_bg_root_cream</item>
         <item name="readerTextColor">@color/reader_text_cream</item>
@@ -18,7 +18,7 @@
         <item name="android:alertDialogTheme">@style/ReaderDialog.Light</item>
     </style>
 
-    <style name="Theme.NosferatuReader.Dark">
+    <style name="Theme.Fruscio.Dark">
         <item name="readerBackgroundColor">@color/reader_bg_dark</item>
         <item name="readerRootBackgroundColor">@color/reader_bg_dark</item>
         <item name="readerTextColor">@color/reader_text_dark</item>

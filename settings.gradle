@@ -19,11 +19,11 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "nosferatu-launcher"
+rootProject.name = "fruscio"
 include ':app'
 
-// Native reading engine (StaticLayout on a Canvas, no WebView), see nosferatu-reading-engine/README.md
-include ':nosferatu-reading-engine'
+// Native reading engine (StaticLayout on a Canvas, no WebView), see fruscio-reading-engine/README.md
+include ':fruscio-reading-engine'
 
-// Comic reader (CBZ/CBR): pages are images, see nosferatu-comic-engine/README.md
-include ':nosferatu-comic-engine'
+// Comic reader (CBZ/CBR): pages are images, see fruscio-comic-engine/README.md
+include ':fruscio-comic-engine'

@@ -1,5 +1,5 @@
 # Opens a book from the library. env: TITLE (regex of the title shown in the list).
-appId: com.nosferatu.launcher
+appId: com.fruscio.reader
 ---
 - launchApp
 - tapOn: "Libreria"

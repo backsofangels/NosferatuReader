@@ -1,5 +1,5 @@
 # The position is saved on Back and restored on reopening (bug: the save was lost).
-appId: com.nosferatu.launcher
+appId: com.fruscio.reader
 tags: [smoke]
 ---
 - runFlow:
