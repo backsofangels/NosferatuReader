@@ -24,6 +24,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
 import com.nosferatu.launcher.R
 import com.nosferatu.launcher.ui.LocalAppColors
 
@@ -45,12 +48,12 @@ private val thirdParty = listOf(
     "Atkinson Hyperlegible" to "SIL OFL 1.1",
 )
 
-private fun versionName(context: Context): String =
+internal fun versionName(context: Context): String =
     runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
 
 /** About page (version, source) or the third-party licence list, depending on [licenses]. */
 @Composable
-fun AboutMenu(licenses: Boolean, onBack: () -> Unit) {
+fun AboutMenu(licenses: Boolean, onBack: () -> Unit, help: Boolean = false, onGo: (Int) -> Unit = {}) {
     val colors = LocalAppColors.current
     val context = LocalContext.current
     Column(modifier = Modifier.fillMaxSize().background(colors.bg)) {
@@ -62,8 +65,8 @@ fun AboutMenu(licenses: Boolean, onBack: () -> Unit) {
                 Icon(painter = painterResource(id = R.drawable.ic_arrow_back), contentDescription = stringResource(id = R.string.cd_back), tint = colors.onBg)
             }
             Text(
-                text = stringResource(id = if (licenses) R.string.setting_licenses else R.string.setting_about).uppercase(),
-                style = MaterialTheme.typography.labelLarge,
+                text = stringResource(id = if (help) R.string.setting_help else if (licenses) R.string.setting_licenses else R.string.setting_about),
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = colors.onBg
             )
@@ -73,12 +76,25 @@ fun AboutMenu(licenses: Boolean, onBack: () -> Unit) {
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(dimensionResource(id = R.dimen.spacing_16)),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
         ) {
-            if (licenses) {
+            if (help) {
+                listOf(
+                    Triple(R.string.help_menu_title, R.string.help_menu_body, null),
+                    Triple(R.string.help_pages_title, R.string.help_pages_body, R.string.category_navigation),
+                    Triple(R.string.help_library_title, R.string.help_library_body, R.string.category_library),
+                    Triple(R.string.help_actions_title, R.string.help_actions_body, null),
+                    Triple(R.string.help_settings_title, R.string.help_settings_body, R.string.category_appearance),
+                ).forEach { (t, b, go) ->
+                    Box(Modifier.heightIn(min = dimensionResource(id = R.dimen.touch_target_min)).then(if (go != null) Modifier.clickable { onGo(go) } else Modifier)) {
+                        Line(stringResource(id = t), stringResource(id = b) + if (go != null) "  ›" else "")
+                    }
+                }
+            } else if (licenses) {
                 thirdParty.forEach { (name, license) -> Line(name, license) }
                 Text(stringResource(id = R.string.licenses_note), style = MaterialTheme.typography.bodySmall, color = colors.onBg.copy(alpha = 0.6f))
             } else {
                 Line(stringResource(id = R.string.app_name), versionName(context))
-                Line(stringResource(id = R.string.about_source), REPO_URL)
+                val uri = androidx.compose.ui.platform.LocalUriHandler.current
+                Box(Modifier.heightIn(min = dimensionResource(id = R.dimen.touch_target_min)).clickable { runCatching { uri.openUri(REPO_URL) } }) { Line(stringResource(id = R.string.about_source), REPO_URL) }
                 Text(stringResource(id = R.string.about_license_note), style = MaterialTheme.typography.bodySmall, color = colors.onBg.copy(alpha = 0.6f))
             }
         }

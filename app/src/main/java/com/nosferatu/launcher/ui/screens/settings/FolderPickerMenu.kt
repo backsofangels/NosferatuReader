@@ -1,7 +1,11 @@
 package com.nosferatu.launcher.ui.screens.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,55 +41,75 @@ import java.io.File
 fun FolderPickerMenu(title: String, startPath: String, onBack: () -> Unit, onPick: (String) -> Unit) {
     val colors = LocalAppColors.current
     var dir by remember { mutableStateOf(File(startPath).takeIf { it.isDirectory } ?: File("/")) }
-    val folders = remember(dir) {
-        dir.listFiles { f -> f.isDirectory && !f.isHidden }?.sortedBy { it.name.lowercase() } ?: emptyList()
+    // One pass: sub-folders to walk into, and how many epub the scanner would find directly in this folder.
+    val (folders, bookCount) = remember(dir) {
+        val all = dir.listFiles()?.toList() ?: emptyList()
+        all.filter { it.isDirectory && !it.isHidden }.sortedBy { it.name.lowercase() } to
+            all.count { it.isFile && it.extension.equals("epub", ignoreCase = true) }
     }
     val parent = dir.parentFile?.takeIf { it.canRead() }
+    val pad = dimensionResource(id = R.dimen.spacing_16)
 
     Column(modifier = Modifier.fillMaxSize().background(colors.bg)) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(dimensionResource(id = R.dimen.spacing_16)),
+            modifier = Modifier.fillMaxWidth().padding(pad),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack, modifier = Modifier.size(dimensionResource(id = R.dimen.touch_target_min))) {
                 Icon(painter = painterResource(id = R.drawable.ic_arrow_back), contentDescription = stringResource(id = R.string.cd_back), tint = colors.onBg)
             }
-            Text(text = title.uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = colors.onBg)
+            Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = colors.onBg)
         }
         HorizontalDivider(thickness = dimensionResource(id = R.dimen.divider_1), color = colors.onBg.copy(alpha = 0.2f))
-        Text(
-            text = dir.absolutePath,
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.onBg.copy(alpha = 0.6f),
-            modifier = Modifier.padding(horizontal = dimensionResource(id = R.dimen.spacing_16), vertical = 8.dp)
-        )
-        FolderRow(stringResource(id = R.string.folder_use_this), bold = true) { onPick(dir.absolutePath) }
-        HorizontalDivider(color = colors.onBg.copy(alpha = 0.12f))
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
-            if (parent != null) item { FolderRow(stringResource(id = R.string.folder_up)) { dir = parent } }
+        Column(Modifier.padding(horizontal = pad, vertical = dimensionResource(id = R.dimen.spacing_sm))) {
+            Text(text = dir.absolutePath, style = MaterialTheme.typography.bodyMedium, color = colors.onBgMuted)
+            Text(
+                text = if (bookCount > 0) stringResource(id = R.string.folder_books, bookCount) else stringResource(id = R.string.folder_no_books),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Bold,
+                color = colors.onBg
+            )
+        }
+        HorizontalDivider(color = colors.divider)
+        LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            if (parent != null) item { FolderRow(stringResource(id = R.string.folder_up), up = true) { dir = parent } }
             items(folders, key = { it.absolutePath }) { f -> FolderRow(f.name) { dir = f } }
             if (folders.isEmpty()) item {
-                Text(
-                    text = stringResource(id = R.string.folder_empty),
-                    color = colors.onBg.copy(alpha = 0.5f),
-                    modifier = Modifier.padding(dimensionResource(id = R.dimen.spacing_16))
-                )
+                Text(text = stringResource(id = R.string.folder_empty), color = colors.onBgMuted, modifier = Modifier.padding(pad))
             }
         }
+        HorizontalDivider(color = colors.divider)
+        Text(
+            text = stringResource(id = R.string.folder_use_this),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = colors.onBg,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(pad)
+                .border(1.dp, colors.onBg)
+                .clickable { onPick(dir.absolutePath) }
+                .heightIn(min = dimensionResource(id = R.dimen.touch_target_min))
+                .wrapContentHeight(Alignment.CenterVertically)
+        )
     }
 }
 
 @Composable
-private fun FolderRow(label: String, bold: Boolean = false, onClick: () -> Unit) {
-    Text(
-        text = label,
-        style = MaterialTheme.typography.bodyLarge,
-        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-        color = LocalAppColors.current.onBg.copy(alpha = 0.87f),
+private fun FolderRow(label: String, up: Boolean = false, onClick: () -> Unit) {
+    val colors = LocalAppColors.current
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
             .heightIn(min = dimensionResource(id = R.dimen.row_min_height))
-            .padding(dimensionResource(id = R.dimen.spacing_16))
-    )
+            .padding(horizontal = dimensionResource(id = R.dimen.spacing_16)),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (up) Text("‹", color = colors.onBgMuted, fontSize = 20.sp, modifier = Modifier.padding(end = dimensionResource(id = R.dimen.spacing_sm)))
+        Text(text = label, style = MaterialTheme.typography.bodyLarge, color = if (up) colors.onBgMuted else colors.onBg, modifier = Modifier.weight(1f))
+        if (!up) Text("›", color = colors.onBgMuted, fontSize = 20.sp)
+    }
+    HorizontalDivider(modifier = Modifier.padding(horizontal = dimensionResource(id = R.dimen.spacing_16)), thickness = dimensionResource(id = R.dimen.divider_thin), color = colors.divider)
 }

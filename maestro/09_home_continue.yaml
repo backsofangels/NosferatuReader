@@ -1,0 +1,17 @@
+# Home offers one book to continue (the one read last) and the Library shows real progress.
+appId: com.nosferatu.launcher
+---
+- runFlow:
+    file: lib/open_book.yaml
+    env:
+      TITLE: "Frankenstein.*"
+- runFlow: lib/jump.yaml
+- back
+- tapOn:
+    point: "17%,94%"
+- assertVisible: "Continua a leggere"
+- assertVisible: "Frankenstein.*"
+- assertVisible: "Continua"
+- tapOn: "Continua"
+- assertVisible:
+    id: immersive_footer_text

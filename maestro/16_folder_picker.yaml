@@ -1,0 +1,16 @@
+# Folder picker: shows the epub count of the current folder, walks into a folder and back up, picks the folder.
+appId: com.nosferatu.launcher
+---
+- launchApp
+- tapOn: "Impostazioni"
+- tapOn: "Gestione libreria"
+- tapOn: "Cartella della libreria"
+- assertVisible: "Libri EPUB in questa cartella: 5"
+- tapOn: "Cartella superiore"
+- assertVisible: "Nessun libro EPUB in questa cartella"
+- assertVisible: "Usa questa cartella"
+- tapOn: "Books"
+- assertVisible: "Libri EPUB in questa cartella: 5"
+- tapOn: "Usa questa cartella"
+- tapOn: "Libreria"
+- assertVisible: "Ordina.*"

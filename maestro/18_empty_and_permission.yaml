@@ -1,0 +1,26 @@
+# Empty library says where it looks and keeps Sincronizza; a refused file permission is explained and can be asked again.
+# Runs last: it clears the app data.
+appId: com.nosferatu.launcher
+---
+- launchApp
+- tapOn: "Impostazioni"
+- tapOn: "Gestione libreria"
+- tapOn: "Reset libreria"
+- tapOn: "Cancella"
+- tapOn:
+    point: "17%,94%"
+- assertVisible: "Nessun libro in libreria"
+- assertVisible: "Cerco gli EPUB in:.*"
+- assertNotVisible: "5 libri in libreria"
+- tapOn: "Libreria"
+- assertVisible: "Nessun libro in libreria"
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
+- tapOn: "(?i)deny"
+- assertVisible: "Serve l'accesso ai file"
+- assertVisible: "Consenti accesso"
+- tapOn: "Consenti accesso"
+- tapOn: "(?i)allow"
+- assertNotVisible: "Serve l'accesso ai file"

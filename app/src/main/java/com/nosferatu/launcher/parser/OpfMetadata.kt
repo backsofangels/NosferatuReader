@@ -9,7 +9,8 @@ import java.io.InputStream
 data class OpfMetadata(
     val title: String? = null,
     val author: String? = null,
-    val coverHref: String? = null
+    val coverHref: String? = null,
+    val series: String? = null
 )
 
 object OpfParser {
@@ -29,6 +30,7 @@ object OpfParser {
 
         var title: String? = null
         var author: String? = null
+        var series: String? = null
         var coverIdFromMeta: String? = null
         var coverHrefFromGuide: String? = null
         val manifest = mutableMapOf<String, Pair<String, String>>()
@@ -53,7 +55,10 @@ object OpfParser {
                     name == "meta" -> {
                         val nameAttr = parser.getAttributeValue(null, "name")
                         val contentAttr = parser.getAttributeValue(null, "content")
-                        if (nameAttr == "cover") {
+                        if (nameAttr == "calibre:series" && !contentAttr.isNullOrBlank()) series = contentAttr.trim()
+                        if (parser.getAttributeValue(null, "property") == "belongs-to-collection") {
+                            series = parser.nextText().trim().ifEmpty { null }
+                        } else if (nameAttr == "cover") {
                             coverIdFromMeta = contentAttr
                             Log.d(TAG, "Cover ID found in metadata: $coverIdFromMeta")
                         }
@@ -86,7 +91,7 @@ object OpfParser {
 
         Log.d(TAG, "Parsing complete. Result: Title=$title, Author=$author, Cover=$finalCoverHref")
 
-        return OpfMetadata(title, author, finalCoverHref)
+        return OpfMetadata(title, author, finalCoverHref, series)
     }
 
     private fun resolveCover(

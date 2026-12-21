@@ -1,27 +1,31 @@
 appId: com.nosferatu.launcher
+tags: [smoke]
 ---
 - launchApp
 - tapOn: "Impostazioni"
-- tapOn: "Aspetto e Tipografia"
+- tapOn: "Aspetto e tipografia"
 - assertVisible: "Testo giustificato"
 - assertVisible: "Sillabazione"
-- assertVisible: "Luminosità"
+- scrollUntilVisible:
+    element: "Luminosità"
 - assertVisible: "Schermo sempre acceso"
-- tapOn: "Luminosità"
+# exclusive choices are chips in the row, no page of their own
 - assertVisible: "Massima"
-- tapOn: "Indietro"
-- tapOn: "Indietro"
+- tapOn: "Massima"
+# the system Back goes up one level
+- back
+- assertVisible: "Barra di stato"
 - tapOn: "Barra di stato"
 - assertVisible: "Mostra l'ora"
 - assertVisible: "Mostra la batteria"
 - assertVisible: "Mostra il titolo"
 - assertVisible: "Mostra la percentuale"
-- tapOn: "Indietro"
-- tapOn: "Comportamento e Navigazione"
+- back
+- tapOn: "Comportamento e navigazione"
 - assertVisible: "Zona centrale del tocco"
 - assertVisible: "Tasti volume"
-- tapOn: "Indietro"
-- tapOn: "Gestione Libreria"
+- back
+- tapOn: "Gestione libreria"
 - tapOn: "Cartella della libreria"
 - assertVisible: "Usa questa cartella"
 - tapOn: "Usa questa cartella"

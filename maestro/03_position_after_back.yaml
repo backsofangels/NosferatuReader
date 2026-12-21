@@ -1,5 +1,6 @@
 # The position is saved on Back and restored on reopening (bug: the save was lost).
 appId: com.nosferatu.launcher
+tags: [smoke]
 ---
 - runFlow:
     file: lib/open_book.yaml
@@ -15,4 +16,5 @@ appId: com.nosferatu.launcher
 - copyTextFrom:
     id: immersive_footer_text
 - evalScript: ${output.after = parseInt(maestro.copiedText.match(/(\d+)%/)[1])}
-- assertTrue: ${output.after == output.before}
+# Reopening snaps to the start of a page, so the percentage can differ by 1 from the one shown at the jump.
+- assertTrue: ${Math.abs(output.after - output.before) <= 1}

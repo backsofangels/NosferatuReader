@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
@@ -26,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nosferatu.launcher.R
@@ -58,7 +60,7 @@ fun ReaderTextSettings(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = dimensionResource(R.dimen.sheet_page_min_height))
-                .padding(horizontal = dimensionResource(R.dimen.spacing_lg), vertical = dimensionResource(R.dimen.spacing_sm))
+                .padding(start = dimensionResource(R.dimen.spacing_lg), end = dimensionResource(R.dimen.spacing_lg), top = dimensionResource(R.dimen.spacing_sm), bottom = dimensionResource(R.dimen.spacing_lg))
         ) {
             if (page == 0) TextPage(libraryConfig, onPreferenceChanged) else PagePage(libraryConfig, readerConfig, onPreferenceChanged, onThemeChosen)
         }
@@ -76,14 +78,8 @@ private fun TextPage(cfg: LibraryConfig, changed: () -> Unit) {
             FontChip(stringResource(res), family, cfg.fontChoice.roundToInt() == i) { cfg.updateFontChoice(i.toFloat()); changed() }
         }
     }
-    val sizeLabel = stringResource(R.string.dimension_label)
-    Stepper(sizeLabel, "${(cfg.fontSizeScale * 100).roundToInt()}%",
-        { cfg.updateFontSize((cfg.fontSizeScale - 0.1f).coerceAtLeast(0.5f)); changed() },
-        { cfg.updateFontSize((cfg.fontSizeScale + 0.1f).coerceAtMost(2.5f)); changed() })
-    val spacingLabel = stringResource(R.string.line_spacing_label)
-    Stepper(spacingLabel, String.format(Locale.getDefault(), "%.1f", cfg.lineSpacing),
-        { cfg.updateLineSpacing((cfg.lineSpacing - 0.1f).coerceAtLeast(1.0f)); changed() },
-        { cfg.updateLineSpacing((cfg.lineSpacing + 0.1f).coerceAtMost(2.0f)); changed() })
+    FontSizeStepper(cfg, changed)
+    LineSpacingStepper(cfg, changed)
     if (Build.VERSION.SDK_INT >= 26) SwitchRow(stringResource(R.string.setting_justify), cfg.justify) { cfg.updateJustify(it); changed() }
     SwitchRow(stringResource(R.string.setting_hyphenation), cfg.hyphenation) { cfg.updateHyphenation(it); changed() }
 }
@@ -104,21 +100,18 @@ private fun PagePage(cfg: LibraryConfig, readerConfig: ReaderConfig, changed: ()
                     .weight(1f)
                     .height(dimensionResource(R.dimen.sheet_swatch_height))
                     .background(swatch.bg)
-                    .border(if (mode == current) 3.dp else 1.dp, if (mode == current) colors.accent else colors.divider)
+                    .border(if (mode == current) 3.dp else 1.dp, if (mode == current) colors.onBg else colors.divider)
                     .semantics { contentDescription = name }
                     .clickable(role = Role.Button) { onThemeChosen(mode) },
                 contentAlignment = Alignment.Center
-            ) { Text("Aa", color = swatch.onBg, fontSize = 22.sp, fontFamily = FontFamily.Serif) }
+            ) {
+                Text("Aa", color = swatch.onBg, fontSize = 22.sp, fontFamily = FontFamily.Serif)
+                if (mode == current) Text("✓", color = swatch.onBg, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopEnd).padding(dimensionResource(R.dimen.spacing_xs)))
+            }
         }
     }
-    val marginsLabel = stringResource(R.string.margins_label)
-    Stepper(marginsLabel, "${(cfg.sideMargin * 100).roundToInt()}%",
-        { cfg.updateSideMargin((cfg.sideMargin - 0.02f).coerceAtLeast(0.02f)); changed() },
-        { cfg.updateSideMargin((cfg.sideMargin + 0.02f).coerceAtMost(0.18f)); changed() })
-    val verticalLabel = stringResource(R.string.setting_vertical_margins)
-    Stepper(verticalLabel, "${(cfg.verticalMargin * 100).roundToInt()}%",
-        { cfg.updateVerticalMargin((cfg.verticalMargin - 0.01f).coerceAtLeast(0.01f)); changed() },
-        { cfg.updateVerticalMargin((cfg.verticalMargin + 0.01f).coerceAtMost(0.08f)); changed() })
+    SideMarginStepper(cfg, changed)
+    VerticalMarginStepper(cfg, changed)
     val shown = if (cfg.brightness >= 0f) cfg.brightness else systemBrightness
     var drag by remember { mutableFloatStateOf(shown) }
     LaunchedEffect(shown) { drag = shown }
@@ -130,18 +123,11 @@ private fun PagePage(cfg: LibraryConfig, readerConfig: ReaderConfig, changed: ()
             onValueChangeFinished = { cfg.updateBrightness(drag); changed() },
             valueRange = 0.05f..1f,
             colors = SliderDefaults.colors(thumbColor = colors.onBg, activeTrackColor = colors.onBg, inactiveTrackColor = colors.progressTrack, activeTickColor = colors.onBg, inactiveTickColor = colors.progressTrack),
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).alpha(if (cfg.brightness < 0f) 0.4f else 1f) // the value shown is the system one, not a choice
         )
-        Text(
-            stringResource(R.string.sheet_brightness_system),
-            color = if (cfg.brightness < 0f) colors.accent else colors.onBgMuted,
-            fontWeight = if (cfg.brightness < 0f) FontWeight.Bold else FontWeight.Normal,
-            modifier = Modifier
-                .heightIn(min = dimensionResource(R.dimen.touch_target_min))
-                .clickable(role = Role.Button) { cfg.updateBrightness(-1f); changed() }
-                .padding(start = dimensionResource(R.dimen.spacing_sm))
-                .wrapContentHeight(Alignment.CenterVertically)
-        )
+        Text("${(drag * 100).toInt()}%", color = colors.onBg, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(48.dp).alpha(if (cfg.brightness < 0f) 0.4f else 1f))
+        Spacer(Modifier.width(dimensionResource(R.dimen.spacing_sm)))
+        FontChip(stringResource(R.string.sheet_brightness_system), FontFamily.Default, selected = cfg.brightness < 0f, compact = true) { cfg.updateBrightness(-1f); changed() }
     }
     SwitchRow(stringResource(R.string.setting_publisher_styles), cfg.publisherStyles) { cfg.updatePublisherStyles(it); changed() }
 }
@@ -158,7 +144,7 @@ private fun SheetTab(label: String, selected: Boolean, modifier: Modifier, onCli
     ) {
         Text(label, color = if (selected) colors.onBg else colors.onBgMuted, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, fontSize = 16.sp)
         Spacer(Modifier.height(dimensionResource(R.dimen.spacing_xs)))
-        Box(Modifier.fillMaxWidth().height(dimensionResource(R.dimen.sheet_tab_underline)).background(if (selected) colors.accent else colors.divider))
+        Box(Modifier.fillMaxWidth().height(dimensionResource(R.dimen.sheet_tab_underline)).background(if (selected) colors.onBg else colors.divider))
     }
 }
 
@@ -168,7 +154,7 @@ private fun SheetLabel(text: String) {
 }
 
 @Composable
-private fun FontChip(label: String, family: FontFamily, selected: Boolean, onClick: () -> Unit) {
+internal fun FontChip(label: String, family: FontFamily, selected: Boolean, compact: Boolean = false, onClick: () -> Unit) {
     val colors = LocalAppColors.current
     Box(
         Modifier
@@ -176,13 +162,13 @@ private fun FontChip(label: String, family: FontFamily, selected: Boolean, onCli
             .background(if (selected) colors.onBg else colors.bg)
             .border(1.dp, if (selected) colors.onBg else colors.divider)
             .clickable(role = Role.Button) { onClick() }
-            .padding(horizontal = dimensionResource(R.dimen.spacing_16)),
+            .padding(horizontal = dimensionResource(if (compact) R.dimen.spacing_md else R.dimen.spacing_16)),
         contentAlignment = Alignment.Center
-    ) { Text(label, fontFamily = family, fontSize = 16.sp, color = if (selected) colors.bg else colors.onBg) }
+    ) { Text(label, fontFamily = family, fontSize = if (compact) 14.sp else 16.sp, color = if (selected) colors.bg else colors.onBg) }
 }
 
 @Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     val colors = LocalAppColors.current
     Row(
         Modifier
@@ -196,7 +182,7 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
             checked = checked, onCheckedChange = null,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = colors.bg, checkedTrackColor = colors.onBg,
-                uncheckedThumbColor = colors.onBgMuted, uncheckedTrackColor = colors.bg, uncheckedBorderColor = colors.onBgMuted
+                uncheckedThumbColor = colors.onBg, uncheckedTrackColor = colors.bg, uncheckedBorderColor = colors.onBg
             )
         )
     }
@@ -204,7 +190,7 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 
 /** Label, value in the middle, [-] and [+] that repeat while held. One relayout per step, no dragging. */
 @Composable
-private fun Stepper(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
+internal fun Stepper(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     val colors = LocalAppColors.current
     Column(Modifier.fillMaxWidth().padding(vertical = dimensionResource(R.dimen.spacing_xs))) {
         SheetLabel(label)
@@ -238,3 +224,24 @@ private fun StepButton(symbol: String, description: String, onStep: () -> Unit) 
         contentAlignment = Alignment.Center
     ) { Text(symbol, color = colors.onBg, fontSize = 24.sp) }
 }
+
+// The four steppers are shared by the reader sheet and the Settings screens, so both change the same values the same way.
+@Composable
+internal fun FontSizeStepper(cfg: LibraryConfig, changed: () -> Unit) = Stepper(stringResource(R.string.dimension_label), "${(cfg.fontSizeScale * 100).roundToInt()}%",
+    { cfg.updateFontSize((cfg.fontSizeScale - 0.1f).coerceAtLeast(0.5f)); changed() },
+    { cfg.updateFontSize((cfg.fontSizeScale + 0.1f).coerceAtMost(2.5f)); changed() })
+
+@Composable
+internal fun LineSpacingStepper(cfg: LibraryConfig, changed: () -> Unit) = Stepper(stringResource(R.string.line_spacing_label), String.format(Locale.getDefault(), "%.1f", cfg.lineSpacing),
+    { cfg.updateLineSpacing((cfg.lineSpacing - 0.1f).coerceAtLeast(1.0f)); changed() },
+    { cfg.updateLineSpacing((cfg.lineSpacing + 0.1f).coerceAtMost(2.0f)); changed() })
+
+@Composable
+internal fun SideMarginStepper(cfg: LibraryConfig, changed: () -> Unit) = Stepper(stringResource(R.string.margins_label), "${(cfg.sideMargin * 100).roundToInt()}%",
+    { cfg.updateSideMargin((cfg.sideMargin - 0.02f).coerceAtLeast(0.02f)); changed() },
+    { cfg.updateSideMargin((cfg.sideMargin + 0.02f).coerceAtMost(0.18f)); changed() })
+
+@Composable
+internal fun VerticalMarginStepper(cfg: LibraryConfig, changed: () -> Unit) = Stepper(stringResource(R.string.setting_vertical_margins), "${(cfg.verticalMargin * 100).roundToInt()}%",
+    { cfg.updateVerticalMargin((cfg.verticalMargin - 0.01f).coerceAtLeast(0.01f)); changed() },
+    { cfg.updateVerticalMargin((cfg.verticalMargin + 0.01f).coerceAtMost(0.08f)); changed() })

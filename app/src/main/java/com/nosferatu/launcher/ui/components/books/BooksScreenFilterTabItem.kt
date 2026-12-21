@@ -17,9 +17,9 @@ fun BooksScreenFilterTabItem(
     ClickableText(
         text = AnnotatedString(label),
         style = TextStyle(
-            fontSize = 14.sp,
+            fontSize = 20.sp,
             fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-            color = if (active) LocalAppColors.current.onBg else LocalAppColors.current.onBg.copy(alpha = 0.5f)
+            color = if (active) LocalAppColors.current.onBg else LocalAppColors.current.onBgMuted
         ),
         onClick = { onClick() }
     )

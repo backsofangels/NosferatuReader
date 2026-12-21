@@ -31,6 +31,7 @@ class LibraryConfig(private val context: Context) {
         private const val KEY_LIBRARY_SORT = "library_sort"
         private const val KEY_VERTICAL_MARGIN = "vertical_margin"
         private const val KEY_AUTOMATIC_SCAN = "automatic_scan"
+        private const val KEY_READER_HINT_SEEN = "reader_hint_seen"
         private const val KEY_HYPHENATION = "hyphenation"
         private const val KEY_BRIGHTNESS = "brightness"
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
@@ -249,6 +250,11 @@ class LibraryConfig(private val context: Context) {
         verticalMargin = newValue
         prefs.edit { putFloat(KEY_VERTICAL_MARGIN, newValue) }
     }
+
+    /** The first-open hint of the reader (tap zones) was shown once. */
+    var readerHintSeen: Boolean
+        get() = prefs.getBoolean(KEY_READER_HINT_SEEN, false)
+        set(value) = prefs.edit { putBoolean(KEY_READER_HINT_SEEN, value) }
 
     /** Scan the library folder every time the app starts. */
     var automaticScan by mutableStateOf(prefs.getBoolean(KEY_AUTOMATIC_SCAN, true))

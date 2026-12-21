@@ -1,8 +1,15 @@
 package com.nosferatu.launcher.ui.components.books
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -27,18 +34,26 @@ import androidx.compose.ui.res.dimensionResource
 import coil.compose.AsyncImage
 import com.nosferatu.launcher.data.EbookEntity
 import java.io.File
+import kotlin.math.roundToInt
 import com.nosferatu.launcher.ui.LocalAppColors
+import com.nosferatu.launcher.ui.displayTitle
+import com.nosferatu.launcher.ui.displayAuthor
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun BooksScreenBookItem(
     book: EbookEntity,
     showAuthor: Boolean = true,
-    onClick: () -> Unit
+    // Authors tab: the author leads, the title is the line under it.
+    authorFirst: Boolean = false,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit = {}
 ) {
+    val moreLabel = stringResource(id = com.nosferatu.launcher.R.string.cd_book_actions)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_16)),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -63,7 +78,7 @@ fun BooksScreenBookItem(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = book.title,
+                        text = book.displayTitle(),
                         modifier = Modifier.padding(dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_xs)),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
@@ -82,7 +97,7 @@ fun BooksScreenBookItem(
                 .padding(horizontal = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_md))
         ) {
             Text(
-                text = book.title,
+                text = if (authorFirst) book.author?.displayAuthor() ?: stringResource(id = com.nosferatu.launcher.R.string.unknown_author) else book.displayTitle(),
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                 color = LocalAppColors.current.onBg,
                 fontSize = 15.sp,
@@ -90,7 +105,16 @@ fun BooksScreenBookItem(
                 overflow = TextOverflow.Ellipsis
             )
 
-            if (showAuthor) {
+            if (authorFirst) {
+                Text(
+                    text = book.displayTitle(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalAppColors.current.onBgMuted,
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            } else if (showAuthor) {
                 if (book.author == null) {
                     Text(
                         text = stringResource(id = com.nosferatu.launcher.R.string.unknown_author),
@@ -100,25 +124,42 @@ fun BooksScreenBookItem(
                     )
                 } else {
                     Text(
-                        text = book.author,
+                        text = book.author.displayAuthor(),
                         style = MaterialTheme.typography.bodySmall,
                         color = LocalAppColors.current.onBgMuted,
                         fontSize = 13.sp
                     )
                 }
             }
+            val pct = (book.progression.coerceIn(0.0, 1.0) * 100).roundToInt()
+            // A huge book can be started and still round to 0%: show it as under 1%, not as untouched.
+            if (book.progression > 0.0) {
+                Row(Modifier.padding(top = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_xs)), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(96.dp).height(4.dp).background(LocalAppColors.current.progressTrack)) {
+                        Box(Modifier.fillMaxWidth(maxOf(pct / 100f, 0.03f)).fillMaxSize().background(LocalAppColors.current.onBg))
+                    }
+                    Text(
+                        text = stringResource(id = com.nosferatu.launcher.R.string.read_percent_format, if (pct == 0) "<1" else pct.toString()),
+                        modifier = Modifier.padding(start = dimensionResource(id = com.nosferatu.launcher.R.dimen.spacing_sm)),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = LocalAppColors.current.onBg
+                    )
+                }
+            }
         }
 
-        Column(horizontalAlignment = Alignment.End) {
-            val isNew = book.lastLocationJson == null
-            val isReading = !isNew
-            Text(
-                text = if (isNew) stringResource(id = com.nosferatu.launcher.R.string.status_unread) else stringResource(id = com.nosferatu.launcher.R.string.status_reading),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isReading) LocalAppColors.current.accent else LocalAppColors.current.onBg
-            )
-            Text(text = book.format, fontSize = 12.sp, color = LocalAppColors.current.onBgFaint)
-        }
+        Text(
+            text = "⋯",
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            color = LocalAppColors.current.onBg,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .semantics { contentDescription = moreLabel }
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onLongClick)
+                .size(dimensionResource(id = com.nosferatu.launcher.R.dimen.touch_target_min))
+                .wrapContentSize(Alignment.Center)
+        )
     }
 }

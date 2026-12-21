@@ -22,6 +22,7 @@ enum class SettingKey {
     VOLUME_STEP,
     LIBRARY_FOLDER,
     ABOUT,
+    HELP,
     LICENSES,
     VOLUME_KEYS,
     AUTOMATIC_SCAN,

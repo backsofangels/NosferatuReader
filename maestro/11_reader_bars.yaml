@@ -1,0 +1,24 @@
+# Reader menu: title and author in the top bar, labelled Indice/Segnalibri, chapter + page X/Y + percent above the seek bar.
+appId: com.nosferatu.launcher
+---
+- runFlow:
+    file: lib/open_book.yaml
+    env:
+      TITLE: "Frankenstein.*"
+- runFlow: lib/jump.yaml
+- assertVisible:
+    id: immersive_footer_text
+    text: ".*pag\\. \\d+/\\d+.*"
+- tapOn:
+    point: "50%,50%"
+- assertVisible: "Mary Wollstonecraft Shelley"
+- assertVisible: "Indice"
+- assertVisible: "Segnalibri"
+- assertVisible:
+    id: menu_page_text
+    text: ".*pag\\. \\d+/\\d+ · \\d+%"
+# the index opens on the chapter being read
+- tapOn: "Indice"
+- assertVisible: "Chapter .*"
+- back
+- assertVisible: "Impostazioni lettore"

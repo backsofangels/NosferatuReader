@@ -5,7 +5,8 @@
         <item name="readerRootBackgroundColor">@color/reader_bg_light</item>
         <item name="readerTextColor">@color/reader_text_light</item>
         <item name="readerProgressBackgroundColor">@color/reader_progress_bg</item>
-        <item name="readerAccentColor">@color/primary_color</item>
+        <item name="readerAccentColor">@color/reader_text_light</item>
+        <item name="android:alertDialogTheme">@style/ReaderDialog.Light</item>
     </style>
 
     <style name="Theme.NosferatuReader.Cream">
@@ -13,7 +14,8 @@
         <item name="readerRootBackgroundColor">@color/reader_bg_root_cream</item>
         <item name="readerTextColor">@color/reader_text_cream</item>
         <item name="readerProgressBackgroundColor">@color/reader_progress_bg_cream</item>
-        <item name="readerAccentColor">@color/primary_color</item>
+        <item name="readerAccentColor">@color/reader_text_cream</item>
+        <item name="android:alertDialogTheme">@style/ReaderDialog.Light</item>
     </style>
 
     <style name="Theme.NosferatuReader.Dark">
@@ -21,6 +23,24 @@
         <item name="readerRootBackgroundColor">@color/reader_bg_dark</item>
         <item name="readerTextColor">@color/reader_text_dark</item>
         <item name="readerProgressBackgroundColor">@color/reader_progress_bg_dark</item>
-        <item name="readerAccentColor">@color/primary_color</item>
+        <item name="readerAccentColor">@color/reader_text_dark</item>
+        <item name="android:alertDialogTheme">@style/ReaderDialog.Dark</item>
+    </style>
+
+    <!-- Reader dialogs (index, bookmarks) follow the reading theme: colors come from the activity theme attrs. -->
+    <style name="ReaderDialog.Light" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorBackgroundFloating">?attr/readerRootBackgroundColor</item>
+        <item name="android:colorBackground">?attr/readerRootBackgroundColor</item>
+        <item name="android:textColorPrimary">?attr/readerTextColor</item>
+        <item name="android:textColorSecondary">?attr/readerTextColor</item>
+        <item name="android:colorAccent">?attr/readerAccentColor</item>
+    </style>
+
+    <style name="ReaderDialog.Dark" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorBackgroundFloating">?attr/readerRootBackgroundColor</item>
+        <item name="android:colorBackground">?attr/readerRootBackgroundColor</item>
+        <item name="android:textColorPrimary">?attr/readerTextColor</item>
+        <item name="android:textColorSecondary">?attr/readerTextColor</item>
+        <item name="android:colorAccent">?attr/readerAccentColor</item>
     </style>
 </resources>

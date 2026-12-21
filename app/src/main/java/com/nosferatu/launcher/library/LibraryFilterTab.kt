@@ -4,7 +4,8 @@ import com.nosferatu.launcher.R
 
 enum class LibraryFilterTab {
     ALL,
-    AUTHORS
+    AUTHORS,
+    SERIES
 }
 
 /** Order of the book list; the next one is what a tap on the sort button picks. */

@@ -13,7 +13,7 @@ appId: com.nosferatu.launcher
 - tapOn: "Aumenta Dimensioni carattere"
 - tapOn: "Aumenta Dimensioni carattere"
 - tapOn: "Pagina"
-- tapOn: "Stile dell'Editore"
+- tapOn: "Stile dell'editore"
 - back
 - tapOn:
     point: "50%,50%"

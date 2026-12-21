@@ -40,7 +40,10 @@ import com.nosferatu.launcher.ui.states.SyncResult
 fun TopActionBar(
     isScanning: Boolean,
     syncResult: SyncResult?,
-    onSyncClick: () -> Unit
+    onSyncClick: () -> Unit,
+    // Only the icon, floating over the content: no bar of its own when the Home has books to show.
+    compact: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
     val transition = rememberInfiniteTransition(label = "sync_rotation")
     val rotation by transition.animateFloat(
@@ -57,13 +60,12 @@ fun TopActionBar(
     val label = stringResource(id = if (isScanning) R.string.button_sync_busy else R.string.button_sync)
 
     Column(
-        modifier = Modifier
+        modifier = if (compact) modifier else modifier
             .fillMaxWidth()
             .background(colors.bg)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
+            modifier = (if (compact) Modifier else Modifier.fillMaxWidth())
                 .heightIn(min = dimensionResource(id = R.dimen.touch_target_min))
                 .clickable(enabled = !isScanning, role = Role.Button, onClick = onSyncClick)
                 .padding(horizontal = dimensionResource(id = R.dimen.spacing_16)),
@@ -82,11 +84,11 @@ fun TopActionBar(
                 text = label,
                 modifier = Modifier.padding(start = dimensionResource(id = R.dimen.spacing_sm)),
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = if (isScanning) colors.onBgMuted else colors.onBg
+                color = colors.onBg
             )
         }
-        val result = syncResult?.takeUnless { isScanning }
+        // Only a failure is worth a line: the count of books is on the Library.
+        val result = syncResult?.takeUnless { compact || isScanning || it is SyncResult.Done }
         if (result != null) {
             Text(
                 text = when (result) {
@@ -101,7 +103,7 @@ fun TopActionBar(
                 color = colors.onBgMuted
             )
         }
-        HorizontalDivider(
+        if (!compact) HorizontalDivider(
             modifier = Modifier.fillMaxWidth(),
             thickness = dimensionResource(id = R.dimen.divider_thin),
             color = colors.divider
