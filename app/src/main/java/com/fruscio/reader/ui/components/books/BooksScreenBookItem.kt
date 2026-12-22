@@ -1,44 +1,39 @@
 package com.fruscio.reader.ui.components.books
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.background
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.dimensionResource
-import coil.compose.AsyncImage
+import com.fruscio.reader.R
 import com.fruscio.reader.data.EbookEntity
-import java.io.File
-import kotlin.math.roundToInt
 import com.fruscio.reader.ui.LocalAppColors
-import com.fruscio.reader.ui.displayTitle
+import com.fruscio.reader.ui.TitleFont
+import com.fruscio.reader.ui.components.common.BookCover
+import com.fruscio.reader.ui.components.common.ProgressLine
 import com.fruscio.reader.ui.displayAuthor
+import com.fruscio.reader.ui.displayTitle
+import kotlin.math.roundToInt
 
+/** A row of the Authors and Series lists. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun BooksScreenBookItem(
@@ -49,117 +44,80 @@ fun BooksScreenBookItem(
     onClick: () -> Unit,
     onLongClick: () -> Unit = {}
 ) {
-    val moreLabel = stringResource(id = com.fruscio.reader.R.string.cd_book_actions)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(dimensionResource(id = com.fruscio.reader.R.dimen.spacing_16)),
+            .padding(horizontal = dimensionResource(R.dimen.spacing_lg), vertical = dimensionResource(R.dimen.spacing_md)),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .width(dimensionResource(id = com.fruscio.reader.R.dimen.cover_width))
-                .aspectRatio(2f / 3f)
-                .border(dimensionResource(id = com.fruscio.reader.R.dimen.divider_thin), LocalAppColors.current.onBg.copy(alpha = 0.4f))
-        ) {
-            if (book.coverPath != null) {
-                AsyncImage(
-                    model = File(book.coverPath),
-                    contentDescription = null,
-                    contentScale = ContentScale.FillBounds
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(LocalAppColors.current.surface)
-                        .border(dimensionResource(id = com.fruscio.reader.R.dimen.divider_thin), LocalAppColors.current.onBg.copy(alpha = 0.4f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = book.displayTitle(),
-                        modifier = Modifier.padding(dimensionResource(id = com.fruscio.reader.R.dimen.spacing_xs)),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
-                        color = LocalAppColors.current.onBg
-                    )
-                }
-            }
+        BookCover(book, Modifier.width(dimensionResource(R.dimen.cover_width)))
+        Column(Modifier.weight(1f).padding(horizontal = dimensionResource(R.dimen.spacing_16))) {
+            val author = book.author?.displayAuthor() ?: stringResource(R.string.unknown_author)
+            Title(if (authorFirst) author else book.displayTitle())
+            if (authorFirst) Subtitle(book.displayTitle()) else if (showAuthor) Subtitle(author)
+            Progress(book, Modifier.padding(top = dimensionResource(R.dimen.spacing_xs)).width(dimensionResource(R.dimen.row_progress_width)))
         }
+        MoreButton(onLongClick)
+    }
+}
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = dimensionResource(id = com.fruscio.reader.R.dimen.spacing_md))
-        ) {
-            Text(
-                text = if (authorFirst) book.author?.displayAuthor() ?: stringResource(id = com.fruscio.reader.R.string.unknown_author) else book.displayTitle(),
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                color = LocalAppColors.current.onBg,
-                fontSize = 15.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            if (authorFirst) {
-                Text(
-                    text = book.displayTitle(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalAppColors.current.onBgMuted,
-                    fontSize = 13.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            } else if (showAuthor) {
-                if (book.author == null) {
-                    Text(
-                        text = stringResource(id = com.fruscio.reader.R.string.unknown_author),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalAppColors.current.onBgMuted,
-                        fontSize = 13.sp
-                    )
-                } else {
-                    Text(
-                        text = book.author.displayAuthor(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalAppColors.current.onBgMuted,
-                        fontSize = 13.sp
-                    )
-                }
+/** A book of the grid: cover, title, author, menu. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun BooksScreenBookCell(book: EbookEntity, onClick: () -> Unit, onLongClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
+        BookCover(book, Modifier.fillMaxWidth())
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f).padding(top = dimensionResource(R.dimen.spacing_sm))) {
+                Title(book.displayTitle(), lines = 2)
+                Subtitle(book.author?.displayAuthor() ?: stringResource(R.string.unknown_author))
             }
-            val pct = (book.progression.coerceIn(0.0, 1.0) * 100).roundToInt()
-            // A huge book can be started and still round to 0%: show it as under 1%, not as untouched.
-            if (book.progression > 0.0) {
-                Row(Modifier.padding(top = dimensionResource(id = com.fruscio.reader.R.dimen.spacing_xs)), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.width(96.dp).height(4.dp).background(LocalAppColors.current.progressTrack)) {
-                        Box(Modifier.fillMaxWidth(maxOf(pct / 100f, 0.03f)).fillMaxSize().background(LocalAppColors.current.onBg))
-                    }
-                    Text(
-                        text = stringResource(id = com.fruscio.reader.R.string.read_percent_format, if (pct == 0) "<1" else pct.toString()),
-                        modifier = Modifier.padding(start = dimensionResource(id = com.fruscio.reader.R.dimen.spacing_sm)),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = LocalAppColors.current.onBg
-                    )
-                }
-            }
+            MoreButton(onLongClick)
         }
+        Progress(book, Modifier.padding(top = dimensionResource(R.dimen.spacing_xs)).fillMaxWidth())
+    }
+}
 
+@Composable
+private fun Title(text: String, lines: Int = 1) = Text(
+    text, style = MaterialTheme.typography.bodyLarge.copy(fontFamily = TitleFont), color = LocalAppColors.current.onBg,
+    maxLines = lines, overflow = TextOverflow.Ellipsis
+)
+
+@Composable
+private fun Subtitle(text: String) = Text(
+    text, style = MaterialTheme.typography.bodySmall, color = LocalAppColors.current.onBgMuted,
+    maxLines = 1, overflow = TextOverflow.Ellipsis
+)
+
+/** Only for a started book. A huge one can round to 0%: show it as under 1%, not as untouched. */
+@Composable
+private fun Progress(book: EbookEntity, modifier: Modifier) {
+    if (book.progression <= 0.0) return
+    val pct = (book.progression.coerceIn(0.0, 1.0) * 100).roundToInt()
+    Column(modifier) {
+        ProgressLine(maxOf(pct / 100f, 0.03f), Modifier.fillMaxWidth().height(dimensionResource(R.dimen.progress_thin)))
         Text(
-            text = "⋯",
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
-            color = LocalAppColors.current.onBg,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .semantics { contentDescription = moreLabel }
-                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onLongClick)
-                .size(dimensionResource(id = com.fruscio.reader.R.dimen.touch_target_min))
-                .wrapContentSize(Alignment.Center)
+            stringResource(R.string.read_percent_format, if (pct == 0) "<1" else pct.toString()),
+            style = MaterialTheme.typography.bodySmall, color = LocalAppColors.current.onBgMuted,
+            modifier = Modifier.padding(top = dimensionResource(R.dimen.spacing_xs))
         )
     }
+}
+
+@Composable
+private fun MoreButton(onClick: () -> Unit) {
+    val label = stringResource(R.string.cd_book_actions)
+    Text(
+        text = "⋯",
+        style = MaterialTheme.typography.titleLarge,
+        color = LocalAppColors.current.onBgMuted,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .semantics { contentDescription = label }
+            .clickable(role = Role.Button, onClick = onClick)
+            .size(dimensionResource(R.dimen.touch_target_min))
+            .wrapContentSize(Alignment.Center)
+    )
 }

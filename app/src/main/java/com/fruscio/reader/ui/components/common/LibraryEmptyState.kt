@@ -1,6 +1,8 @@
 package com.fruscio.reader.ui.components.common
 
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,9 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.fruscio.reader.R
 import com.fruscio.reader.ui.LocalAppColors
 
@@ -30,7 +30,6 @@ fun LibraryEmptyState(hasPermission: Boolean, rootPath: String, onGrantPermissio
         Text(
             text = stringResource(id = if (hasPermission) R.string.library_empty_title else R.string.permission_needed_title),
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
             color = colors.onBg
         )
         Text(
@@ -42,12 +41,12 @@ fun LibraryEmptyState(hasPermission: Boolean, rootPath: String, onGrantPermissio
             Text(
                 text = stringResource(id = R.string.permission_grant),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = colors.onBg,
+                color = colors.bg,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, colors.onBg)
+                    .clip(RoundedCornerShape(dimensionResource(id = R.dimen.radius_button)))
+                    .background(colors.onBg)
                     .clickable(role = Role.Button) { onGrantPermission() }
                     .heightIn(min = dimensionResource(id = R.dimen.touch_target_min))
                     .wrapContentHeight(Alignment.CenterVertically)

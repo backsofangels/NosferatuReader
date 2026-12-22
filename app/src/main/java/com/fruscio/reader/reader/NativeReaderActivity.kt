@@ -1,8 +1,6 @@
 package com.fruscio.reader.reader
 
-import android.app.AlertDialog
 import android.content.Intent
-import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
@@ -19,7 +17,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -125,8 +122,8 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
         onBackPressedDispatcher.addCallback(this, backFromLink)
         findViewById<ImageView>(R.id.btn_back).setOnClickListener { onBackPressedDispatcher.onBackPressed() }
         findViewById<ImageView>(R.id.btn_bookmark_toggle).setOnClickListener { toggleBookmark() }
-        findViewById<ImageView>(R.id.btn_reader_settings).setOnClickListener {
-            ReaderSettingsBottomSheet().show(supportFragmentManager, "ReaderSettings")
+        findViewById<View>(R.id.btn_reader_settings).setOnClickListener {
+            ReaderSettingsBottomSheet.show(this, SheetKind.SETTINGS)
         }
         findViewById<View>(R.id.btn_toc).setOnClickListener { openTocPanel() }
         findViewById<View>(R.id.btn_bookmarks).setOnClickListener { openBookmarksPanel() }
@@ -243,7 +240,10 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
             indexesDirty = true
         }
 
-        override fun onChapterLaidOut() = prefetchNext()
+        override fun onChapterLaidOut() {
+            prefetchNext()
+            com.fruscio.reader.ui.LockWallpaper.syncInBackground(this@NativeReaderActivity, libraryConfig, intent.getStringExtra("BOOK_COVER"))
+        }
 
         override fun onChapterEdge(forward: Boolean) {
             val b = book ?: return
@@ -372,13 +372,18 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
     private fun updateUi(total: Double, page: Int, pageCount: Int) {
         val percent = (total * 100).roundToInt().coerceIn(0, 100)
         val title = findViewById<TextView>(R.id.menu_book_title).text
+        val chapterTitle = tocTitle()
+        findViewById<TextView>(R.id.immersive_footer_chapter).text = if (libraryConfig.statusTitle) chapterTitle ?: title else ""
+        findViewById<TextView>(R.id.menu_chapter_title).apply {
+            text = chapterTitle
+            visibility = if (chapterTitle == null || chapterTitle == title.toString()) View.GONE else View.VISIBLE
+        }
         findViewById<TextView>(R.id.immersive_footer_text).text = listOfNotNull(
-            title.takeIf { libraryConfig.statusTitle },
             getString(R.string.page_of_chapter, page, pageCount).takeIf { libraryConfig.statusPercent },
             getString(R.string.percent_format, percent).takeIf { libraryConfig.statusPercent },
         ).joinToString(" · ")
         findViewById<ProgressBar>(R.id.immersive_progress_bar).progress = percent
-        findViewById<TextView>(R.id.menu_page_text).text = listOfNotNull(tocTitle(), getString(R.string.page_of_chapter, page, pageCount), getString(R.string.percent_format, percent)).joinToString(" · ")
+        findViewById<TextView>(R.id.menu_page_text).text = listOf(getString(R.string.page_of_chapter, page, pageCount), getString(R.string.percent_format, percent)).joinToString(" · ")
         if (!isSeeking) findViewById<SeekBar>(R.id.menu_seek_bar).progress = percent
     }
 
@@ -437,33 +442,12 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
 
     private fun tocTitle(): String? = tocItems.getOrNull(currentTocIndex())?.title
 
-    /** The reader hides the status bar; keep a dialog from bringing it back over the app's own strip. */
-    private fun hideStatusBar(d: android.app.Dialog) {
-        d.window?.let { WindowCompat.getInsetsController(it, it.decorView).hide(WindowInsetsCompat.Type.statusBars()) }
-    }
-
     private fun openTocPanel() {
         if (tocItems.isEmpty()) {
             Toast.makeText(this, R.string.toc_unavailable, Toast.LENGTH_SHORT).show()
             return
         }
-        val current = currentTocIndex().coerceAtLeast(0)
-        // The chapter being read is bold and tinted, so it can be told apart without counting.
-        val adapter = object : android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, tocItems.map { it.title }) {
-            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
-                super.getView(position, convertView, parent).also {
-                    (it as TextView).setTypeface(null, if (position == current) Typeface.BOLD else Typeface.NORMAL)
-                    it.setBackgroundColor(if (position == current) 0x1F808080 else 0)
-                }
-        }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.toc_title)
-            .setAdapter(adapter) { _, which -> tocItems[which].let { goTo(it.index, 0f, it.fragment) } }
-            .setNegativeButton(R.string.action_cancel, null)
-            .create()
-        dialog.show()
-        hideStatusBar(dialog)
-        dialog.listView.setSelection(current)
+        ReaderSettingsBottomSheet.show(this, SheetKind.TOC)
     }
 
     // --- bookmarks ------------------------------------------------------------------------------
@@ -486,6 +470,7 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
         findViewById<ImageView>(R.id.btn_bookmark_toggle).setImageResource(
             if (marked) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark_outline,
         )
+        findViewById<View>(R.id.bookmark_ribbon).visibility = if (marked) View.VISIBLE else View.GONE
     }
 
     private fun toggleBookmark() {
@@ -505,56 +490,30 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
         updateBookmarkIcon()
     }
 
-    private fun openBookmarksPanel() {
-        val list = bookmarkStore.listBookmarksForBookKey(bookKey).sortedBy { it.progression }
-        if (list.isEmpty()) {
-            AlertDialog.Builder(this)
-                .setTitle(R.string.bookmarks_title)
-                .setMessage(R.string.bookmarks_empty_hint)
-                .setPositiveButton(R.string.action_ok, null)
-                .show().also { hideStatusBar(it) }
-            return
+    private fun openBookmarksPanel() = ReaderSettingsBottomSheet.show(this, SheetKind.BOOKMARKS)
+
+    private fun bookmarks() = bookmarkStore.listBookmarksForBookKey(bookKey).sortedBy { it.progression }
+
+    override fun sheetEntries(kind: SheetKind): List<SheetEntry> = if (kind == SheetKind.TOC) {
+        val current = currentTocIndex().coerceAtLeast(0)
+        tocItems.mapIndexed { i, item -> SheetEntry(item.title, current = i == current) }
+    } else {
+        bookmarkEntries(this, bookmarks())
+    }
+
+    override fun openEntry(kind: SheetKind, position: Int) {
+        if (kind == SheetKind.TOC) {
+            tocItems.getOrNull(position)?.let { goTo(it.index, 0f, it.fragment) }
+        } else {
+            val b = book ?: return
+            val target = bookmarks().getOrNull(position)?.let { locatorTarget(b, it.locatorJson) } ?: return
+            goTo(target.first, target.second)
         }
-        val dateFormat = android.text.format.DateFormat.getMediumDateFormat(this)
-        val textColor = android.util.TypedValue().also { theme.resolveAttribute(R.attr.readerTextColor, it, true) }.data
-        val adapter = object : android.widget.ArrayAdapter<Bookmark>(this, android.R.layout.simple_list_item_2, android.R.id.text1, list) {
-            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-                val row = super.getView(position, convertView, parent)
-                val bm = list[position]
-                val title = row.findViewById<TextView>(android.R.id.text1)
-                val meta = row.findViewById<TextView>(android.R.id.text2)
-                title.text = bm.chapterTitle ?: getString(R.string.bookmark_default_name, position + 1)
-                meta.text = getString(R.string.bookmark_row_meta, (bm.progression * 100).let { if (it > 0 && it < 1) "<1%" else "${it.roundToInt()}%" }, dateFormat.format(java.util.Date(bm.createdAt)))
-                title.setTextColor(textColor)
-                meta.setTextColor(textColor)
-                meta.alpha = 0.7f
-                return row
-            }
-        }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(getString(R.string.bookmarks_title))
-            .setAdapter(adapter) { _, which ->
-                val target = book?.let { locatorTarget(it, list[which].locatorJson) }
-                if (target != null) goTo(target.first, target.second)
-            }
-            .setNegativeButton(R.string.action_cancel, null)
-            .create()
-        dialog.show()
-        hideStatusBar(dialog)
-        dialog.listView.setOnItemLongClickListener { _, _, position, _ ->
-            AlertDialog.Builder(this)
-                .setTitle(R.string.remove_bookmark_title)
-                .setPositiveButton(R.string.remove_bookmark) { _, _ ->
-                    bookmarkStore.removeBookmarkForBookKey(bookKey, list[position].locatorJson)
-                    Toast.makeText(this, getString(R.string.bookmark_removed), Toast.LENGTH_SHORT).show()
-                    updateBookmarkIcon()
-                    dialog.dismiss()
-                    openBookmarksPanel()
-                }
-                .setNegativeButton(R.string.action_cancel, null)
-                .show().also { hideStatusBar(it) }
-            true
-        }
+    }
+
+    override fun removeBookmark(position: Int) {
+        bookmarks().getOrNull(position)?.let { bookmarkStore.removeBookmarkForBookKey(bookKey, it.locatorJson) }
+        updateBookmarkIcon()
     }
 
     // --- locators -------------------------------------------------------------------------------

@@ -15,16 +15,16 @@ tags: [fixtures]
 - tapOn:
     point: "50%,50%"
 - assertVisible:
-    id: menu_page_text
-    text: "Sezione 1 · .*"
+    id: menu_chapter_title
+    text: "Sezione 1"
 # Jumps from the index, not page turns: the page count depends on the font size left by earlier flows.
 - tapOn: "Indice"
 - tapOn: "Sezione 2"
 - assertVisible:
-    id: menu_page_text
-    text: "Sezione 2 · .*"
+    id: menu_chapter_title
+    text: "Sezione 2"
 - tapOn: "Indice"
 - tapOn: "Sezione 3"
 - assertVisible:
-    id: menu_page_text
-    text: "Sezione 3 · .*"
+    id: menu_chapter_title
+    text: "Sezione 3"

@@ -8,9 +8,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
@@ -36,6 +45,7 @@ import com.fruscio.reader.ui.states.LibraryUiState
 import com.fruscio.reader.ui.LocalAppColors
 import com.fruscio.reader.ui.displayTitle
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BooksScreenLibraryList(
     state: LibraryUiState,
@@ -60,32 +70,32 @@ fun BooksScreenLibraryList(
     }
     actionBook?.let { book ->
         val colors = LocalAppColors.current
-        AlertDialog(
+        ModalBottomSheet(
             onDismissRequest = { actionBook = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = colors.bg,
-            title = { Text(book.displayTitle(), color = colors.onBg, maxLines = 2) },
-            text = {
-                Column {
-                    listOfNotNull(
-                        com.fruscio.reader.R.string.book_mark_finished to onMarkFinished,
-                        com.fruscio.reader.R.string.book_reset_progress to { b: EbookEntity -> resetBook = b },
-                        (com.fruscio.reader.R.string.book_fix_author to onFixAuthor).takeIf { book.author?.trim()?.contains(' ') == true }
-                    ).forEach { (label, action) ->
-                        Text(
-                            text = stringResource(id = label),
-                            color = colors.onBg,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = dimensionResource(id = com.fruscio.reader.R.dimen.touch_target_min))
-                                .clickable { action(book); actionBook = null }
-                                .wrapContentHeight(Alignment.CenterVertically)
-                        )
-                    }
+            contentColor = colors.onBg
+        ) {
+            Column(Modifier.padding(horizontal = dimensionResource(id = com.fruscio.reader.R.dimen.spacing_lg)).padding(bottom = dimensionResource(id = com.fruscio.reader.R.dimen.spacing_lg))) {
+                Text(book.displayTitle(), style = MaterialTheme.typography.titleLarge, maxLines = 2)
+                listOfNotNull(
+                    com.fruscio.reader.R.string.book_mark_finished to onMarkFinished,
+                    com.fruscio.reader.R.string.book_reset_progress to { b: EbookEntity -> resetBook = b },
+                    (com.fruscio.reader.R.string.book_fix_author to onFixAuthor).takeIf { book.author?.trim()?.contains(' ') == true },
+                    com.fruscio.reader.R.string.cancel to { _: EbookEntity -> }
+                ).forEach { (label, action) ->
+                    Text(
+                        text = stringResource(id = label),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = dimensionResource(id = com.fruscio.reader.R.dimen.row_min_height))
+                            .clickable { action(book); actionBook = null }
+                            .wrapContentHeight(Alignment.CenterVertically)
+                    )
                 }
-            },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = { actionBook = null }) { Text(stringResource(id = com.fruscio.reader.R.string.cancel), color = colors.onBg) } }
-        )
+            }
+        }
     }
 
     val unknownAuthor = stringResource(id = com.fruscio.reader.R.string.unknown_author)
@@ -98,6 +108,32 @@ fun BooksScreenLibraryList(
             color = LocalAppColors.current.onBg.copy(alpha = 0.5f),
             modifier = Modifier.fillMaxWidth().background(LocalAppColors.current.bg).padding(dimensionResource(id = com.fruscio.reader.R.dimen.spacing_16))
         )
+        return
+    }
+
+    val count: @Composable (Modifier) -> Unit = { modifier ->
+        Text(
+            text = androidx.compose.ui.res.pluralStringResource(com.fruscio.reader.R.plurals.sync_result_books, state.books.size, state.books.size),
+            color = LocalAppColors.current.onBgMuted,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = modifier
+        )
+    }
+
+    if (state.booksFilterTab != LibraryFilterTab.AUTHORS && state.booksFilterTab != LibraryFilterTab.SERIES) {
+        val margin = dimensionResource(id = com.fruscio.reader.R.dimen.spacing_lg)
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(dimensionResource(id = com.fruscio.reader.R.dimen.grid_cell)),
+            modifier = Modifier.fillMaxSize().background(LocalAppColors.current.bg),
+            contentPadding = PaddingValues(start = margin, end = margin, top = margin),
+            horizontalArrangement = Arrangement.spacedBy(margin),
+            verticalArrangement = Arrangement.spacedBy(margin)
+        ) {
+            items(state.books, key = { it.id }) { book ->
+                BooksScreenBookCell(book = book, onClick = { onOpenBook(book) }, onLongClick = { actionBook = book })
+            }
+            item(key = "count", span = { GridItemSpan(maxLineSpan) }) { count(Modifier.padding(bottom = margin)) }
+        }
         return
     }
 
@@ -138,7 +174,7 @@ fun BooksScreenLibraryList(
                 )
             }
 
-            LibraryFilterTab.SERIES -> {
+            else -> {
                 expandableGroup(
                     groups = seriesBooks,
                     expandedKeys = seriesBooks.keys - state.expandedAuthors,
@@ -152,26 +188,8 @@ fun BooksScreenLibraryList(
                 )
             }
 
-            else -> {
-                items(state.books, key = { it.id }) { book ->
-                    BooksScreenBookItem(
-                        book = book,
-                        showAuthor = true,
-                        onClick = { onOpenBook(book) },
-                            onLongClick = { actionBook = book }
-                    )
-                    ListDivider()
-                }
-            }
         }
-        item(key = "count") {
-            Text(
-                text = androidx.compose.ui.res.pluralStringResource(com.fruscio.reader.R.plurals.sync_result_books, state.books.size, state.books.size),
-                color = LocalAppColors.current.onBgMuted,
-                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(dimensionResource(id = com.fruscio.reader.R.dimen.spacing_16))
-            )
-        }
+        item(key = "count") { count(Modifier.padding(dimensionResource(id = com.fruscio.reader.R.dimen.spacing_lg))) }
     }
 }
 

@@ -61,6 +61,7 @@ import com.fruscio.reader.library.LibraryConfig
 import com.fruscio.reader.library.LibraryFilterTab
 import com.fruscio.reader.ui.AppColors
 import com.fruscio.reader.ui.LocalAppColors
+import com.fruscio.reader.ui.LockWallpaper
 import com.fruscio.reader.ui.appColorsFor
 import com.fruscio.reader.ui.screens.settings.SettingsScreen
 
@@ -88,6 +89,10 @@ class MainActivity: AppCompatActivity() {
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val libraryConfig = (application as FruscioApp).libraryConfig
+
+            // Same book as the top of Home.
+            val readingCover = uiState.books.filter { it.progression > 0.0 && it.progression < 0.99 }.maxByOrNull { it.lastReadAt }?.coverPath
+            androidx.compose.runtime.LaunchedEffect(libraryConfig.lockCover, readingCover) { syncLockWallpaper(readingCover) }
 
             val appColors = appColorsFor(libraryConfig.backgroundMode)
             val isDark = libraryConfig.backgroundMode.toInt() == 2
@@ -137,7 +142,7 @@ class MainActivity: AppCompatActivity() {
                 window.statusBarColor = appColors.bg.toArgb()
                 WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = appColors.bg.luminance() > 0.5f
             }
-            MaterialTheme(colorScheme = colorScheme, typography = typography) {
+            MaterialTheme(colorScheme = colorScheme, typography = typography.withTitleFont()) {
                 CompositionLocalProvider(LocalAppColors provides appColors) {
                     val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
                     val uiScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -156,6 +161,10 @@ class MainActivity: AppCompatActivity() {
                         withUndo(msg, change) { viewModel.restoreProgress(book) }
                     }
                     val authorMsg = stringResource(R.string.book_author_changed)
+                    val selectTab = { tab: ScreenSelectionTab ->
+                        snackbar.currentSnackbarData?.dismiss()
+                        viewModel.selectScreenTab(tab)
+                    }
                     Scaffold(
                         modifier = Modifier
                             .fillMaxSize()
@@ -165,15 +174,7 @@ class MainActivity: AppCompatActivity() {
                                 androidx.compose.material3.Snackbar(it, containerColor = appColors.onBg, contentColor = appColors.bg, actionColor = appColors.bg, actionContentColor = appColors.bg)
                             }
                         },
-                        bottomBar = {
-                            BottomBar(
-                                selectedTab = uiState.screenSelectionTab,
-                                onTabSelected = { tab ->
-                                    snackbar.currentSnackbarData?.dismiss()
-                                    viewModel.selectScreenTab(tab)
-                                }
-                            )
-                        }
+                        bottomBar = { BottomBar(uiState.screenSelectionTab, selectTab) }
                     ) { padding ->
                         Box(modifier = Modifier.padding(padding)) {
                             when (uiState.screenSelectionTab) {
@@ -315,6 +316,12 @@ class MainActivity: AppCompatActivity() {
         windowInsetsController.hide(WindowInsetsCompat.Type.statusBars())
     }
 
+    // Back from the reader or a sheet the system bar is shown again: hide it, or it pushes the cover field down.
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemUI()
+    }
+
     private fun openBook(book: EbookEntity) {
         Log.d(_tag, "Opening book: ${book.title}, path: ${book.filePath}")
         val reader = if (book.format == com.fruscio.reader.data.EbookFormat.CBZ.name) com.fruscio.reader.reader.ComicReaderActivity::class.java else com.fruscio.reader.reader.NativeReaderActivity::class.java
@@ -323,8 +330,13 @@ class MainActivity: AppCompatActivity() {
             putExtra("BOOK_ID", book.id)
             putExtra("BOOK_TITLE", book.displayTitle())
             putExtra("BOOK_AUTHOR", book.author?.displayAuthor())
+            // The reader puts it on the lock screen once the book is up, so opening does not wait for it.
+            putExtra("BOOK_COVER", book.coverPath)
             putExtra("LAST_LOCATION_JSON", book.lastLocationJson)
         }
         startActivity(intent)
     }
+
+    private fun syncLockWallpaper(coverPath: String?) =
+        LockWallpaper.syncInBackground(this, (application as FruscioApp).libraryConfig, coverPath)
 }

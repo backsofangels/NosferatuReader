@@ -13,7 +13,7 @@
 
 ---
 
-Fruscio is an e-reader for **Fruscio OS** and any other AOSP-based tablet. It has a high-contrast interface and one job: put the text in front of you with nothing in between. It runs on low-spec hardware (tested on a 1 GB Nexus 7).
+Fruscio is an e-reader for any AOSP-based tablet. It has a high-contrast interface and one job: put the text in front of you with nothing in between. It runs on low-spec hardware (tested on a 1 GB Nexus 7).
 
 ## What it does
 

@@ -12,9 +12,6 @@
     <dimen name="reader_progress_height">3dp</dimen>
     <dimen name="reader_icon_size">48dp</dimen>
     <dimen name="reader_icon_padding">12dp</dimen>
-    <dimen name="reader_bottom_padding">20dp</dimen>
-    <dimen name="reader_menu_seek_margin_top">16dp</dimen>
-    <dimen name="reader_menu_seek_margin_horizontal">16dp</dimen>
     <dimen name="reader_menu_title_margin_horizontal">8dp</dimen>
 
     <!-- Common tokens -->
@@ -30,10 +27,17 @@
     <dimen name="settings_icon_size">20dp</dimen>
 
     <!-- Reader settings sheet -->
-    <dimen name="sheet_stepper_button_width">72dp</dimen>
     <dimen name="sheet_swatch_height">56dp</dimen>
     <dimen name="sheet_page_min_height">340dp</dimen>
     <dimen name="sheet_tab_underline">2dp</dimen>
-    <dimen name="home_continue_cover">150dp</dimen>
     <dimen name="home_other_cover">140dp</dimen>
+    <dimen name="home_progress_max">320dp</dimen>
+
+    <!-- Shape and progress -->
+    <dimen name="radius_cover">4dp</dimen>
+    <dimen name="radius_button">6dp</dimen>
+    <dimen name="progress_thin">3dp</dimen>
+    <dimen name="progress_thick">5dp</dimen>
+    <dimen name="grid_cell">140dp</dimen>
+    <dimen name="row_progress_width">140dp</dimen>
 </resources>

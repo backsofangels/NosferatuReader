@@ -18,58 +18,18 @@ data class AppColors(
 )
 
 /** Default light palette for composition-local fallback. */
-val LocalAppColors = compositionLocalOf {
-    AppColors(
-        bg = Color.White,
-        surface = Color(0xFFF5F5F5),
-        onBg = Color(0xFF333333),
-        onBgMuted = Color(0xFF666666),
-        onBgFaint = Color(0xFF6E6E6E),
-        divider = Color(0xFFE0E0E0),
-        accent = Color(0xFFe94560),
-        progressTrack = Color(0xFFEEEEEE)
-        ,
-        selectedRowBackground = Color.Black.copy(alpha = 0.04f)
-    )
-}
+val LocalAppColors = compositionLocalOf { appColorsFor(0f) }
 
+private fun palette(bg: Long, surface: Long, onBg: Long, muted: Long, divider: Long, progress: Long, selected: Color) = AppColors(
+    bg = Color(bg), surface = Color(surface), onBg = Color(onBg), onBgMuted = Color(muted), onBgFaint = Color(muted),
+    divider = Color(divider), accent = Color(progress), progressTrack = Color(divider), selectedRowBackground = selected
+)
+
+/** The same page colours are in `ReadingTheme` (reading engine) and in `colors.xml` (reader views): change them together. */
 fun appColorsFor(mode: Float): AppColors = when (mode.toInt()) {
-    1 -> AppColors(
-        bg = Color(0xFFFFF8E1),
-        surface = Color(0xFFF0E6D0),
-        onBg = Color(0xFF333333),
-        onBgMuted = Color(0xFF7A6A50),
-        onBgFaint = Color(0xFF75664C),
-        divider = Color(0xFFD8C9A8),
-        accent = Color(0xFFe94560),
-        progressTrack = Color(0xFFEDE0C8)
-        ,
-        selectedRowBackground = Color.Black.copy(alpha = 0.04f)
-    )
-    2 -> AppColors(
-        bg = Color(0xFF222222),
-        surface = Color(0xFF2C2C2C),
-        onBg = Color(0xFFEEEEEE),
-        onBgMuted = Color(0xFF999999),
-        onBgFaint = Color(0xFF9A9A9A),
-        divider = Color(0xFF3A3A3A),
-        accent = Color(0xFFe94560),
-        progressTrack = Color(0xFF444444)
-        ,
-        selectedRowBackground = Color.White.copy(alpha = 0.06f)
-    )
-    else -> AppColors(
-        bg = Color.White,
-        surface = Color(0xFFF5F5F5),
-        onBg = Color(0xFF333333),
-        onBgMuted = Color(0xFF666666),
-        onBgFaint = Color(0xFF6E6E6E),
-        divider = Color(0xFFE0E0E0),
-        accent = Color(0xFFe94560),
-        progressTrack = Color(0xFFEEEEEE)
-        ,
-        selectedRowBackground = Color.Black.copy(alpha = 0.04f)
-    )
+    1 -> palette(0xFFF3EAD3, 0xFFEBE0C4, 0xFF382E20, 0xFF6B5B41, 0xFFDDCFAE, 0xFF855A00, Color.Black.copy(alpha = 0.05f))
+    2 -> palette(0xFF161616, 0xFF202020, 0xFFC8C5BF, 0xFF928F89, 0xFF2E2D2B, 0xFFD3A84A, Color.White.copy(alpha = 0.06f))
+    else -> palette(0xFFF8F8F6, 0xFFEEEEEB, 0xFF30302E, 0xFF5F5F5C, 0xFFE2E2DE, 0xFF8A6100, Color.Black.copy(alpha = 0.04f))
 }
 
 fun bgColorFor(mode: Float): Color = appColorsFor(mode).bg

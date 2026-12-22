@@ -2,10 +2,6 @@ package com.fruscio.reader.ui.components.books
 
 import androidx.compose.foundation.background
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.ui.text.font.FontFamily
-import com.fruscio.reader.ui.components.fontsettings.FontChip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import com.fruscio.reader.R
 import com.fruscio.reader.library.LibraryFilterTab
 import com.fruscio.reader.ui.LocalAppColors
+import com.fruscio.reader.ui.components.common.underline
 import com.fruscio.reader.ui.states.LibraryUiState
 
 @Composable
@@ -57,9 +56,9 @@ fun BooksFilterBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = dimensionResource(id = R.dimen.touch_target_min))
-                .padding(horizontal = dimensionResource(id = R.dimen.spacing_16), vertical = dimensionResource(id = R.dimen.spacing_sm)),
+                .padding(start = dimensionResource(id = R.dimen.spacing_lg), end = dimensionResource(id = R.dimen.spacing_md), top = dimensionResource(id = R.dimen.spacing_sm)),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.spacing_20))
+            horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.spacing_lg))
         ) {
             BooksScreenFilterTabItem(stringResource(id = R.string.tab_books), filter == LibraryFilterTab.ALL, onClick = { onFilterChange(LibraryFilterTab.ALL) })
             BooksScreenFilterTabItem(stringResource(id = R.string.tab_authors), filter == LibraryFilterTab.AUTHORS, onClick = { onFilterChange(LibraryFilterTab.AUTHORS) })
@@ -68,37 +67,38 @@ fun BooksFilterBar(
                 BooksScreenFilterTabItem(stringResource(id = R.string.tab_series), filter == LibraryFilterTab.SERIES, onClick = { onFilterChange(LibraryFilterTab.SERIES) })
             }
             Spacer(modifier = Modifier.weight(1f))
-            // The author tab is always ordered by author; the sort button is for the plain list.
-            if (filter == LibraryFilterTab.ALL) {
-                Text(
-                    text = stringResource(id = R.string.sort_label, stringResource(id = uiState.sort.labelRes)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onBgMuted,
-                    modifier = Modifier.clickable { onSortClick() }
-                )
+            Box(
+                Modifier.size(dimensionResource(id = R.dimen.touch_target_min)).clickable {
+                    searching = !searching
+                    if (!searching) onQueryChange("")
+                },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(painter = painterResource(id = R.drawable.ic_search), contentDescription = stringResource(id = R.string.cd_search), tint = colors.onBg, modifier = Modifier.size(24.dp))
             }
-            Icon(
-                painter = painterResource(id = R.drawable.ic_search),
-                contentDescription = stringResource(id = R.string.cd_search),
-                tint = colors.onBg,
-                modifier = Modifier
-                    .size(24.dp)
-                    .clickable {
-                        searching = !searching
-                        if (!searching) onQueryChange("")
-                    }
-            )
         }
         Row(
-            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = dimensionResource(id = R.dimen.spacing_16), vertical = dimensionResource(id = R.dimen.spacing_xs)),
-            horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.spacing_sm))
+            Modifier.fillMaxWidth().padding(horizontal = dimensionResource(id = R.dimen.spacing_lg)),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            StatusFilter.entries.forEach { f ->
-                FontChip(stringResource(id = f.labelRes), FontFamily.Default, f == status, compact = true) { onStatusChange(f) }
+            var menu by remember { mutableStateOf(false) }
+            Box {
+                BarAction(stringResource(id = status.labelRes) + " ▾") { menu = true }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = colors.surface) {
+                    StatusFilter.entries.forEach { f ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(id = f.labelRes), color = colors.onBg, modifier = Modifier.underline(f == status, colors.onBg)) },
+                            onClick = { menu = false; onStatusChange(f) }
+                        )
+                    }
+                }
             }
+            // The author tab is always ordered by author; the sort button is for the plain list.
+            if (filter == LibraryFilterTab.ALL) BarAction(stringResource(id = R.string.sort_label, stringResource(id = uiState.sort.labelRes)), onSortClick)
         }
         if (searching) {
-            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = dimensionResource(id = R.dimen.spacing_16), vertical = 8.dp)) {
+            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = dimensionResource(id = R.dimen.spacing_lg), vertical = dimensionResource(id = R.dimen.spacing_sm))) {
                 BasicTextField(
                     value = uiState.query,
                     onValueChange = onQueryChange,
@@ -112,13 +112,16 @@ fun BooksFilterBar(
                 }
             }
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(dimensionResource(id = R.dimen.divider_1))
-                .background(colors.onBg.copy(alpha = 0.3f))
-        )
+        Box(Modifier.fillMaxWidth().height(dimensionResource(id = R.dimen.divider_1)).background(colors.divider))
     }
+}
+
+@Composable
+private fun BarAction(label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.heightIn(min = dimensionResource(id = R.dimen.touch_target_min)).clickable(onClick = onClick),
+        contentAlignment = Alignment.CenterStart
+    ) { Text(label, style = MaterialTheme.typography.bodyMedium, color = LocalAppColors.current.onBgMuted) }
 }
 
 

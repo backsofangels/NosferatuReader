@@ -43,7 +43,8 @@ fun TopActionBar(
     onSyncClick: () -> Unit,
     // Only the icon, floating over the content: no bar of its own when the Home has books to show.
     compact: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    tint: androidx.compose.ui.graphics.Color? = null
 ) {
     val transition = rememberInfiniteTransition(label = "sync_rotation")
     val rotation by transition.animateFloat(
@@ -57,6 +58,7 @@ fun TopActionBar(
     )
 
     val colors = LocalAppColors.current
+    val content = tint ?: colors.onBg
     val label = stringResource(id = if (isScanning) R.string.button_sync_busy else R.string.button_sync)
 
     Column(
@@ -78,13 +80,13 @@ fun TopActionBar(
                 modifier = Modifier
                     .size(dimensionResource(id = R.dimen.icon_small))
                     .rotate(if (isScanning) rotation else 0f),
-                tint = colors.onBg
+                tint = content
             )
             Text(
                 text = label,
                 modifier = Modifier.padding(start = dimensionResource(id = R.dimen.spacing_sm)),
                 style = MaterialTheme.typography.labelLarge,
-                color = colors.onBg
+                color = content
             )
         }
         // Only a failure is worth a line: the count of books is on the Library.
