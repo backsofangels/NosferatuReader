@@ -1,0 +1,222 @@
+---
+import '../styles/global.css';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const repo = 'https://github.com/backsofangels/fruscio';
+const download = `${repo}/releases/latest`;
+
+const title = 'Fruscio, an EPUB and CBZ reader for Android tablets';
+const description =
+  'A free, open-source ebook and comic reader for Android 7.1 and newer. It reads the books in one folder on your tablet. No store and no account.';
+
+const themes = [
+  { id: 'white', name: 'White' },
+  { id: 'cream', name: 'Cream' },
+  { id: 'dark', name: 'Dark' },
+];
+
+const controls = [
+  ['Type', 'System serif, Literata, Lora, Source Serif 4 or Atkinson Hyperlegible. Size and bold.'],
+  ['Layout', 'Line spacing, side, top and bottom margins, hyphenation, and justified text on Android 8 and newer.'],
+  ['Screen', 'Three backgrounds, brightness inside the app, keep the screen on.'],
+  ['Turning pages', 'Tap zones you can invert, or the volume keys.'],
+  ['Finding your place', 'Table of contents, bookmarks, and the last position of every book.'],
+  ['Publisher styles', 'Keep the book’s own styling, or switch it off.'],
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f1eadb" />
+    <link rel="canonical" href={new URL(base, Astro.site)} />
+    <link rel="icon" type="image/webp" href={`${base}icon.webp`} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL(`${base}banner.png`, Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="top">
+      <a class="brand" href={base}>
+        <img src={`${base}icon.webp`} alt="" width="40" height="40" />
+        Fruscio
+      </a>
+      <nav>
+        <a href={repo}>Source on GitHub</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="hero-text">
+          <h1>A quiet reader for your Android tablet.</h1>
+          <p class="lede">
+            Fruscio reads the EPUB and CBZ files in a folder you choose, full screen, with a thin progress strip at the
+            bottom. It is free and open source.
+          </p>
+          <p class="actions">
+            <a class="button" href={download}>Download the APK</a>
+            <a href="#install">How to install it</a>
+          </p>
+          <p class="fine">
+            Alpha release. Needs Android 7.1 or newer. The app you can download today has its menus in Italian.
+          </p>
+        </div>
+
+        <figure class="device">
+          <svg class="rustle" viewBox="0 0 120 120" aria-hidden="true">
+            <path d="M14 82q20 4 24 24" />
+            <path d="M14 52q48 6 54 54" />
+            <path d="M14 22q78 10 84 84" />
+          </svg>
+          <div class="screen">
+            {
+              themes.map((t, i) => (
+                <img
+                  class={i === 0 ? 'shot on' : 'shot'}
+                  data-theme={t.id}
+                  src={`${base}shots/${t.id}.webp`}
+                  alt={`A page of Frankenstein in Fruscio on the ${t.name.toLowerCase()} background, with the clock, battery and reading progress.`}
+                  width="900"
+                  height="1368"
+                  loading={i === 0 ? 'eager' : 'lazy'}
+                />
+              ))
+            }
+          </div>
+          <figcaption>
+            <span class="switch" role="group" aria-label="Page background">
+              {
+                themes.map((t, i) => (
+                  <button type="button" data-set={t.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+                    {t.name}
+                  </button>
+                ))
+              }
+            </span>
+            <span class="fine">Screenshots from the app. The book is Mary Shelley’s Frankenstein.</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="hardware">
+        <h2>Made for old tablets</h2>
+        <div class="cols">
+          <p>
+            Fruscio is developed with old LCD tablets in mind and tested on a Nexus 7. It needs
+            Android 7.1 or newer.
+          </p>
+          <p>
+            It is kept light on purpose, so it asks little of an ageing processor. In comics you swipe to turn the page and pinch to zoom.
+          </p>
+        </div>
+      </section>
+
+      <section class="controls">
+        <h2>Adjust the page</h2>
+        <p class="intro">The settings stay out of sight while you read. A tap brings them back.</p>
+        <dl>
+          {
+            controls.map(([term, detail]) => (
+              <div>
+                <dt>{term}</dt>
+                <dd>{detail}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+
+      <section class="files">
+        <h2>Your books stay on the tablet</h2>
+        <div class="cols">
+          <div>
+            <p>
+              Pick a folder and Fruscio builds a library from it, with covers, titles, authors and series. Copy a
+              book in and it appears at the next scan.
+            </p>
+            <p>
+              There is no store, account or cloud sync. The app has no access to the internet.
+            </p>
+          </div>
+          <div>
+            <p>
+              Comics show their title and writer when the file includes them. You can read right to left or fit the page to the width.
+            </p>
+            <p>Keep your books directly in that folder: Fruscio does not look inside other folders within it.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="install" id="install">
+        <h2>Install it</h2>
+        <ol>
+          <li>
+            On the tablet, open the <a href={download}>latest release</a> and download the file ending in{' '}
+            <code>.apk</code>.
+          </li>
+          <li>Allow the install. On Android 7.1, turn on “Unknown sources” in the tablet’s Security settings. Newer versions
+            ask when you open the file.</li>
+          <li>Start Fruscio and let it access your files. It needs this to read your books.</li>
+          <li>In Settings (“Impostazioni”), choose the folder that holds your books.</li>
+        </ol>
+      </section>
+
+      <section class="limits">
+        <h2>What it does not do yet</h2>
+        <ul>
+          <li>PDF and CBR files do not show up in the library.</li>
+          <li>Tables lose their layout, and the publisher’s colours and margins are ignored.</li>
+          <li>
+            This is alpha software, so expect bugs.
+          </li>
+        </ul>
+        <p>
+          Found a problem? <a href={`${repo}/issues`}>Open an issue on GitHub</a>.
+        </p>
+      </section>
+
+      <section class="close">
+        <h2>Try it on your tablet</h2>
+        <a class="button" href={download}>Download the APK</a>
+        <p>Free, from GitHub releases only.</p>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Fruscio is released under the <a href={`${repo}/blob/main/LICENSE`}>Apache License 2.0</a>.
+      </p>
+      <p>
+        This page uses Outfit and Atkinson Hyperlegible, both under the SIL Open Font License (
+        <a href={`${base}fonts/OFL-outfit.txt`}>Outfit</a>,{' '}
+        <a href={`${base}fonts/OFL-atkinsonhyperlegible.txt`}>Atkinson</a>).
+      </p>
+    </footer>
+
+    <script>
+      const buttons = document.querySelectorAll<HTMLButtonElement>('[data-set]');
+      const shots = document.querySelectorAll<HTMLImageElement>('.shot');
+      const device = document.querySelector('.device')!;
+      buttons.forEach((button) =>
+        button.addEventListener('click', () => {
+          const id = button.dataset.set;
+          buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+          shots.forEach((s) => s.classList.toggle('on', s.dataset.theme === id));
+          // restart the arcs animation
+          device.classList.remove('turned');
+          void (device as HTMLElement).offsetWidth;
+          device.classList.add('turned');
+        }),
+      );
+    </script>
+  </body>
+</html>
