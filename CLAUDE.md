@@ -168,10 +168,10 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 - If `processDebugResources` fails with an `IOException` about `R.jar`, it is a Windows file lock. Run `.\gradlew.bat clean assembleDebug`.
 - Validate every code change at least with `assembleDebug`. Run `test` when you touch parser, DAO, repository, or view-model code.
 - Instrumented tests (`app/src/androidTest`) need a device or emulator. Run them only when asked.
-- Release builds are unsigned locally. CI signs them.
-- `app/proguard-rules.pro` exists (keeps `reader.**`); `minifyEnabled` is false for `release`, true for `perf`.
+- Release builds are unsigned locally. CI signs them. R8 and resource shrinking are on: a resource looked up by name needs an entry in `app/src/main/res/raw/keep.xml`. A new language also goes in `localeFilters` (`app/build.gradle`).
+- `app/proguard-rules.pro` keeps `reader.**`. After changing a dependency, try the shrunk build (`perf`) on the emulator.
 - After `adb install` the app runs in `interpret-only` (JIT, no AOT) on Android 7. Timings taken then are about 2x slower for the reader open. Before measuring performance run `adb shell cmd package compile -m speed -f com.fruscio.reader`.
-- `app/build.gradle` has a `perf` build type (R8 on, debug-signed, `debuggable` still true) for local measurements only: `.\gradlew.bat :app:assemblePerf`.
+- The `perf` build type is `release` signed with the debug key (not debuggable), for tests of the shrunk app and timings: `.\gradlew.bat :app:assemblePerf`.
 - `gradle.properties` sets `ksp.useKSP2=true`: with KSP1 the build fails with `AbstractMethodError` (`typeParametersSerializers`) as soon as Room reads an existing schema JSON.
 - `gradle.properties` sets `org.gradle.caching=true` and `parallel=true`. Use `--no-build-cache` if you suspect a stale cached result.
 
@@ -191,7 +191,7 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 - Maestro E2E suite in `maestro/` (flows `00_*.yaml`..`20_*.yaml` plus `99_empty_and_permission` (it clears app data, keep it last), shared steps in `maestro/lib/`, test books in `maestro/fixtures/`, pushed by `run.ps1` only for the flows tagged `fixtures`). Run `.\maestro\run.ps1` (`-Build` to assemble first, `-Flow '03_*'` for one flow, `-Smoke` for the flows tagged `tags: [smoke]`: 00, 01, 02, 03, 06, 07, about 3 minutes) on an emulator only: it refuses non-emulator serials, installs the debug APK, wipes app data, sets `root_path=/sdcard/Books` and grants storage, then runs every flow (about 5 min; the smoke subset about 3). Needs the 5 test epubs in `/sdcard/Books` (or `-BooksDir`). Maestro lives in `C:\Users\backs\maestro` (on PATH). The reader text is a Canvas, so flows assert the footer (`immersive_footer_text`), the seek bar and other view ids, not the page text. The app does not scan on start: `00_sync` presses Sync. Run the smoke subset after each implementation and the full suite before a release; add a flow for each new feature (tag it `smoke` only if it is a main path).
 - Instrumented tests: `LibraryInstrumentedTest`, `LibraryScreenTest`, `SettingsScreenTest`. They are not run in CI.
 - `jacocoTestReport` task exists for debug unit-test coverage.
-- Current status (last run on this tree): `:app:testDebugUnitTest` 38 tests and `:fruscio-reading-engine:testDebugUnitTest` 59 tests pass. Maestro full suite: 18 of 19 on the last run (flow 17 asserted the old Settings subtitle and was fixed afterwards); smoke 6 of 6.
+- Current status (last run on this tree): `:app:testDebugUnitTest` 38 tests and `:fruscio-reading-engine:testDebugUnitTest` 59 tests pass. Maestro full suite: 22 of 22 flows pass.
 - Known gap: no EPUB-fixture end-to-end test of `syncLibrary()` through the real parser. Check whether `LibraryRepositorySyncTest` covers it before adding one.
 
 ## 10. CI

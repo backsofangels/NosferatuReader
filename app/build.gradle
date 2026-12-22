@@ -20,14 +20,19 @@ android {
         applicationId "com.fruscio.reader"
         minSdkVersion 25
         targetSdkVersion 36
-        versionCode 3
-        versionName "0.1.0-alpha-3"
+        versionCode 4
+        versionName "1.0.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
         ksp {
             arg("room.schemaLocation", "$projectDir/schemas")
         }
+    }
+
+    androidResources {
+        // Only the app's languages: drops the other translations shipped by the libraries.
+        localeFilters += ['en', 'it', 'es', 'fr', 'de', 'pt']
     }
 
     buildFeatures {
@@ -43,15 +48,13 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-        }
-        // shortcut: local perf experiment (R8 on, debug-signed so it installs over the debug APK), drop or fold into release once measured
-        perf {
-            initWith release
             minifyEnabled true
             shrinkResources true
-            debuggable true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        // The release build signed with the debug key, to test the shrunk app on an emulator. Not debuggable: that turns R8 optimizations off.
+        perf {
+            initWith release
             signingConfig signingConfigs.debug
             matchingFallbacks = ['release']
         }

@@ -69,6 +69,7 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
     private var lastLocator: JSONObject? = null
     private class TocItem(val title: String, val index: Int, val fragment: String?)
     private var tocItems: List<TocItem> = emptyList()
+    private var pageShown: Pair<Int, Int>? = null
     private var linkReturn: Pair<Int, Float>? = null // chapter and fraction to go back to after following a link
     // Opening in the middle of a chapter parses only the stretch around the position, using this index from an earlier
     // full parse. Saved per book in the cache dir; losing it only makes the next open slower.
@@ -156,6 +157,8 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
                 chapter = start.index
                 reader.showHtml(start.html, start.fraction, { src -> start.book.resource(start.index, src) }, key = start.index, index = indexes[start.index])
                 loadToc(start.book)
+                // The first page can be on screen before the index is read: report it again to fill the chapter title.
+                pageShown?.let { (page, count) -> readerListener.onPageChanged(page, count) }
                 if (!libraryConfig.readerHintSeen) {
                     libraryConfig.readerHintSeen = true
                     // At the top: at the bottom it covers the last lines of the page.
@@ -262,6 +265,7 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
 
         override fun onPageChanged(page: Int, pageCount: Int) {
             val b = book ?: return
+            pageShown = page to pageCount
             val fraction = reader.pageProgress
             val total = b.totalProgression(chapter, fraction)
             Log.d(TAG, "page ${page + 1}/$pageCount of chapter $chapter, progression $fraction")
