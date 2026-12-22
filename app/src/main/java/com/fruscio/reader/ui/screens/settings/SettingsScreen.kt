@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.activity.compose.BackHandler
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
@@ -212,6 +214,8 @@ fun CategorySubMenu(
                             )
                         }
                     }
+                    // Setting the locales recreates the activity with the new strings.
+                    item.key == SettingKey.LANGUAGE -> ChoiceRow(stringResource(id = item.titleRes), LanguageOption.entries, { it.labelRes }, { it.ordinal.toFloat() }, LanguageOption.current().ordinal.toFloat(), { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(it.tag)) })
                     item.key == SettingKey.BACKGROUND_COLOR -> ChoiceRow(stringResource(id = item.titleRes), BackgroundColorOption.entries, { it.labelRes }, { it.value }, config.backgroundMode, { config.updateBackgroundMode(it.value) })
                     item.key == SettingKey.BRIGHTNESS -> ChoiceRow(stringResource(id = item.titleRes), BrightnessOption.entries, { it.labelRes }, { it.value }, config.brightness, { config.updateBrightness(it.value) })
                     item.key == SettingKey.TAP_ZONE -> ChoiceRow(stringResource(id = item.titleRes), TapZoneOption.entries, { it.labelRes }, { it.value }, config.tapCenter, { config.updateTapCenter(it.value) })

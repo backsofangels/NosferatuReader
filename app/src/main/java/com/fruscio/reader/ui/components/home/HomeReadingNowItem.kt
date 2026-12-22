@@ -55,7 +55,7 @@ fun HomeContinueItem(book: EbookEntity, onClick: () -> Unit) {
         Cover(book, Modifier.width(dimensionResource(R.dimen.home_continue_cover)))
         Column(Modifier.weight(1f).align(Alignment.CenterVertically)) {
             Text(book.displayTitle(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = colors.onBg, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            book.author?.let { Text(it.displayAuthor(), style = MaterialTheme.typography.bodyLarge, color = colors.onBgMuted, modifier = Modifier.padding(top = dimensionResource(R.dimen.spacing_xs))) }
+            Text(book.author?.displayAuthor() ?: stringResource(R.string.unknown_author), style = MaterialTheme.typography.bodyLarge, color = colors.onBgMuted, modifier = Modifier.padding(top = dimensionResource(R.dimen.spacing_xs)))
             Box(Modifier.padding(top = dimensionResource(R.dimen.spacing_16)).fillMaxWidth().height(4.dp).background(colors.progressTrack)) {
                 Box(Modifier.fillMaxWidth(pct / 100f).fillMaxHeight().background(colors.onBg))
             }

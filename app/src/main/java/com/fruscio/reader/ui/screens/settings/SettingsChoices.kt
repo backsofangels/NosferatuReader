@@ -1,5 +1,7 @@
 package com.fruscio.reader.ui.screens.settings
 
+import androidx.appcompat.app.AppCompatDelegate
+
 enum class FontSizeOption(val labelRes: Int, val value: Float) {
     SMALL(com.fruscio.reader.R.string.font_size_small, 0.8f),
     MEDIUM(com.fruscio.reader.R.string.font_size_medium, 1.1f),
@@ -29,6 +31,24 @@ enum class VerticalMarginOption(val labelRes: Int, val value: Float) {
     NARROW(com.fruscio.reader.R.string.margins_narrow, 0.01f),
     NORMAL(com.fruscio.reader.R.string.margins_normal, 0.02f),
     WIDE(com.fruscio.reader.R.string.margins_wide, 0.05f);
+}
+
+/** App language; the empty tag follows the device. AppCompat keeps the choice, not LibraryConfig. */
+enum class LanguageOption(val labelRes: Int, val tag: String) {
+    SYSTEM(com.fruscio.reader.R.string.language_system, ""),
+    ITALIAN(com.fruscio.reader.R.string.language_italian, "it"),
+    ENGLISH(com.fruscio.reader.R.string.language_english, "en"),
+    SPANISH(com.fruscio.reader.R.string.language_spanish, "es"),
+    FRENCH(com.fruscio.reader.R.string.language_french, "fr"),
+    GERMAN(com.fruscio.reader.R.string.language_german, "de"),
+    PORTUGUESE(com.fruscio.reader.R.string.language_portuguese, "pt");
+
+    companion object {
+        fun current(): LanguageOption {
+            val language = AppCompatDelegate.getApplicationLocales().get(0)?.language
+            return entries.find { it.tag == language } ?: SYSTEM
+        }
+    }
 }
 
 enum class BackgroundColorOption(val labelRes: Int, val value: Float) {

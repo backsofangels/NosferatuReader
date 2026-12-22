@@ -9,6 +9,7 @@ data class SettingItem(
 )
 
 val settingsList = listOfNotNull(
+    SettingItem(SettingKey.LANGUAGE, com.fruscio.reader.R.string.setting_language, com.fruscio.reader.R.string.category_appearance),
     SettingItem(SettingKey.FONT_CHOICE, com.fruscio.reader.R.string.setting_font_choice, com.fruscio.reader.R.string.category_appearance),
     SettingItem(SettingKey.FONT_SIZE, com.fruscio.reader.R.string.setting_font_size, com.fruscio.reader.R.string.category_appearance),
     SettingItem(SettingKey.FORCE_BOLD, com.fruscio.reader.R.string.setting_force_bold, com.fruscio.reader.R.string.category_appearance),

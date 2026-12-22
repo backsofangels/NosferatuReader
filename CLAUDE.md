@@ -15,7 +15,7 @@ Current state: EPUB and CBZ have a parser and a reader. PDF is in the data model
 
 Git: `develop` and `main` are the integration branches; work happens on feature branches and lands through PRs (small CI changes went straight to `develop`). Releases are tags `v*.*.*` (the last ones are `v0.1.0-alpha-N`).
 
-Project is in development, not production. Schema bumps that wipe the library are accepted (see section 4, Persistence).
+Schema 7 is the 1.0 baseline: a schema change must keep the library and the reading positions (see section 4, Persistence).
 
 Name history: the project was called NosferatuReader (package `com.nosferatu.launcher`) until the rename to Fruscio (`feature/rename`). The new `applicationId` installs as a separate app, so the library and positions of an old install are not carried over. The GitHub remote and the local folder may still carry the old name.
 
@@ -108,11 +108,11 @@ LibraryViewModel.scanBooks()
 - To add CBR: a RAR reader (junrar, RAR up to v4 only) that extracts to `cacheDir`, then `EbookFormat.CBR` and a second `ParserStrategy` entry. Some `.cbr` files are zips: check the magic bytes.
 
 ### Persistence
-- Room database `fruscio_library.db`, **version 7**, with `fallbackToDestructiveMigration(true)`. No `Migration` objects exist.
+- Room database `fruscio_library.db`, **version 7** (the 1.0 baseline), with no destructive fallback. No `Migration` objects exist yet.
 - Entities: `EbookEntity` (includes `tocImported: Boolean` and `series: String?`, read from `calibre:series` or an EPUB3 `belongs-to-collection`; the Library shows a "Serie" tab only when some book has one; the long-press menu has "Nome prima del cognome", which moves the first word of the author to the end and survives rescans while the file is unchanged; no unique index on `filePath`), `TocEntryEntity` (flattened TOC rows per `bookId`, no FK, so the sync deletes them explicitly).
 - DAOs: `BookDao` (`getAllBooksFlow`, `insertBook` returns `Long`, `updateReadingProgress`, `deleteBook`, `getBookByPath`, `updateBook`, `deleteBooks`), `TocDao` (`getForBook`, `insertAll`, `deleteForBook`, `replaceForBook`).
-- `exportSchema = false`. There is no `schemas/` directory, even though `app/build.gradle` passes `room.schemaLocation` to KSP.
-- **Dev phase:** the app is not in production. A schema bump that resets the library and reading positions is accepted. Say so in the final message when you bump the version. Add a real `Migration` only if the user asks, or once the app ships.
+- `exportSchema = true`: KSP writes `app/schemas/<AppDatabase FQN>/<version>.json`. Commit these files and never edit or delete an old one.
+- **Changing the schema:** bump the version, prefer `@AutoMigration` (new NOT NULL columns need `@ColumnInfo(defaultValue = ...)`), commit the new JSON. Hand-written SQL runs on old SQLite (minSdk 25): no `RENAME COLUMN` or `DROP COLUMN`, recreate the table. `MigrationTest` fails when a version 7 database no longer opens with its rows. A database newer than the app (older build installed over a newer one) makes the app crash, on purpose: the data stays.
 
 ### Settings
 - `LibraryConfig` persists to SharedPreferences `library_prefs`. It exposes observable Compose state (`mutableFloatStateOf`, `mutableStateOf`).
@@ -150,7 +150,8 @@ Three background modes, stored as a Float under `background_mode` in `library_pr
 - Settings single-choice rows: use `ui/components/common/SingleChoiceOptionRow.kt`. Do not add trailing checkmarks or radio buttons without product sign-off.
 - `ChoiceRow` in `SettingsScreen.kt` shows exclusive choices as chips and preselects the preset nearest to the saved value. Keep this behavior: custom slider values must map to the closest preset.
 - Use dimension tokens from `res/values/dimens.xml` (for example `row_min_height = 56dp`) through `dimensionResource()`, not hard-coded dp, where practical.
-- Many UI strings are hard-coded Italian literals in Kotlin (for example "Indice non disponibile"). Localization is not in place yet. If you add new strings, prefer `strings.xml`, but match the existing style when editing nearby code.
+- Localization: English in `res/values/strings.xml` (fallback), plus `values-it`, `-es`, `-fr`, `-de`, `-pt` (Brazilian, also the pt-PT fallback). Every new string goes in all of them; names that must not be translated get `translatable="false"`. No literals in Kotlin or layouts. The language setting (Settings > Aspetto, System plus one chip per language) uses `AppCompatDelegate.setApplicationLocales`; AppCompat stores it (not `LibraryConfig`), and it applies to Activity contexts only, so do not take UI strings from the application context. A new language also goes in `res/xml/locales_config.xml` and `LanguageOption`.
+- A book without an author has `author = null`; the UI shows `unknown_author`. `LibraryRepository.allBooks` also maps the old stored placeholder `Autore Sconosciuto` to null.
 - Buttons in the in-reader overlay intentionally have no border decoration.
 
 ## 8. Build and run
@@ -171,12 +172,13 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 - `app/proguard-rules.pro` exists (keeps `reader.**`); `minifyEnabled` is false for `release`, true for `perf`.
 - After `adb install` the app runs in `interpret-only` (JIT, no AOT) on Android 7. Timings taken then are about 2x slower for the reader open. Before measuring performance run `adb shell cmd package compile -m speed -f com.fruscio.reader`.
 - `app/build.gradle` has a `perf` build type (R8 on, debug-signed, `debuggable` still true) for local measurements only: `.\gradlew.bat :app:assemblePerf`.
+- `gradle.properties` sets `ksp.useKSP2=true`: with KSP1 the build fails with `AbstractMethodError` (`typeParametersSerializers`) as soon as Room reads an existing schema JSON.
 - `gradle.properties` sets `org.gradle.caching=true` and `parallel=true`. Use `--no-build-cache` if you suspect a stale cached result.
 
 ## 9. Tests
 
 - Unit tests live in `app/src/test/java/com/fruscio/reader/`:
-  - `data/`: `BookDaoTest`, `EbookFormatTest`, `EbookTest`, `TocDaoTest`
+  - `data/`: `BookDaoTest`, `MigrationTest`, `EbookFormatTest`, `EbookTest`, `TocDaoTest`
   - `library/`: `CoverManagerTest`, `LibraryScannerTest`, `LibraryViewModelTest`
   - `parser/`: `BookParserTest`, `RawMetadataTest`, `TocParserTest`
   - `repository/`: `LibraryRepositoryTest`, `LibraryRepositorySyncTest`
@@ -189,7 +191,7 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 - Maestro E2E suite in `maestro/` (flows `00_*.yaml`..`18_*.yaml` (18 clears app data, keep it last), shared steps in `maestro/lib/`). Run `.\maestro\run.ps1` (`-Build` to assemble first, `-Flow '03_*'` for one flow, `-Smoke` for the flows tagged `tags: [smoke]`: 00, 01, 02, 03, 06, 07, about 3 minutes) on an emulator only: it refuses non-emulator serials, installs the debug APK, wipes app data, sets `root_path=/sdcard/Books` and grants storage, then runs every flow (about 5 min; the smoke subset about 3). Needs the 5 test epubs in `/sdcard/Books` (or `-BooksDir`). Maestro lives in `C:\Users\backs\maestro` (on PATH). The reader text is a Canvas, so flows assert the footer (`immersive_footer_text`), the seek bar and other view ids, not the page text. The app does not scan on start: `00_sync` presses Sync. Run the smoke subset after each implementation and the full suite before a release; add a flow for each new feature (tag it `smoke` only if it is a main path).
 - Instrumented tests: `LibraryInstrumentedTest`, `LibraryScreenTest`, `SettingsScreenTest`. They are not run in CI.
 - `jacocoTestReport` task exists for debug unit-test coverage.
-- Current status (last run on this tree): `:app:testDebugUnitTest` 36 tests and `:fruscio-reading-engine:testDebugUnitTest` 58 tests pass. Maestro full suite: 18 of 19 on the last run (flow 17 asserted the old Settings subtitle and was fixed afterwards); smoke 6 of 6.
+- Current status (last run on this tree): `:app:testDebugUnitTest` 38 tests and `:fruscio-reading-engine:testDebugUnitTest` 58 tests pass. Maestro full suite: 18 of 19 on the last run (flow 17 asserted the old Settings subtitle and was fixed afterwards); smoke 6 of 6.
 - Known gap: no EPUB-fixture end-to-end test of `syncLibrary()` through the real parser. Check whether `LibraryRepositorySyncTest` covers it before adding one.
 
 ## 10. CI
@@ -201,12 +203,12 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 
 ## 11. Known issues and technical debt
 
-1. **Destructive DB migrations.** `fallbackToDestructiveMigration(true)` at version 7. Accepted during dev (see section 4); once testers hold data, write a `Migration` per schema change or say in the release notes that an update can wipe positions. Installing a build whose DB version is higher resets the library and the positions on the device.
+1. **Migrations.** Schema 7 is the baseline and nothing is wiped any more: every version bump needs a migration (section 4).
 2. **Wrong chapter in the footer and the TOC highlight.** `NativeReaderActivity.tocTitle()` and `openTocPanel()` use `lastOrNull`/`indexOfLast { it.index <= chapter }`: when one spine file carries several TOC entries (fragments), the last one wins instead of the one reached. Not fixed.
 3. **Duplicate `LibraryConfig` fallback.** `ReaderSettingsBottomSheet` falls back to `LibraryConfig(ctx)` (lines 45 and 102) when the host is not a `ReaderHost`; with `NativeReaderActivity` it uses the app-wide instance.
 4. **Format support is EPUB and CBZ.** PDF is in `EbookFormat` but has no `ParserStrategy`; CBR does not exist yet. The scanner filters on `supportedFormats`, so they are skipped. No Maestro flow covers CBZ yet.
 5. **Storage permissions.** `MANAGE_EXTERNAL_STORAGE` plus legacy `READ/WRITE_EXTERNAL_STORAGE` with `maxSdkVersion`. This needs a clear permission UX.
-6. **Hard-coded Italian strings** in some Kotlin and XML, so localization is not complete (new strings go in `strings.xml`).
+6. **Tests and language.** Maestro and `androidTest` assert Italian text; `maestro/run.ps1` sets the app language to `it` on Android < 13.
 7. **Version.** `versionCode` / `versionName` in `app/build.gradle` are set by hand: before each `v*.*.*` tag raise `versionCode` (updates over an older install are refused otherwise) and set `versionName` to the tag without the `v`.
 8. **Licensing.** The project is Apache-2.0: `LICENSE`, `README.md` and the `FruscioApp.kt` header agree. The only source header is in `FruscioApp.kt`. epublib is LGPL-3.0 (listed in `AboutMenu.kt`). Do not change license text without asking.
 9. **Build artifacts in repo root.** `build.log` and `mupdf-font-debug.log` are untracked logs and are gitignored. Do not treat them as sources.
@@ -221,7 +223,7 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 - When you add a reading preference, add it to `LibraryConfig`, to the settings (`SettingKey`, `SettingsItem`) and to the engine settings that `NativeReaderActivity` builds.
 - Reader dialogs: no custom colors (they come from `android:alertDialogTheme`), app strings only, and call `hideStatusBar()` after `show()`.
 - The scanner is root-only (Kobo-style, no subfolders). Changed on the user's request. Do not add recursion unless the user asks.
-- When you change entities or DAOs, state the data-loss impact in the final message. Bumping the version is accepted during dev. Add a Room `Migration` only if the user asks.
+- When you change entities, bump the version and add the migration in the same change (section 4). Never add a destructive fallback.
 - When you add a format, wire the `ParserStrategy` in `FruscioApp` first. Do not assume PDF or CBZ works.
 - Do not run `git push`, merge PRs, or change remotes without explicit instructions.
 - Do not run the Maestro suite, and never touch the physical Nexus 7 (serial `015d3248d9340207`), unless the user says so: it holds the book being read. Maestro and `adb` tests run on the emulator only.
