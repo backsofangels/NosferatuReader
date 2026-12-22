@@ -65,12 +65,11 @@ fun AboutMenu(licenses: Boolean, onBack: () -> Unit, help: Boolean = false, onGo
             }
             Text(
                 text = stringResource(id = if (help) R.string.setting_help else if (licenses) R.string.setting_licenses else R.string.setting_about),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineSmall,
                 color = colors.onBg
             )
         }
-        HorizontalDivider(thickness = dimensionResource(id = R.dimen.divider_1), color = colors.onBg.copy(alpha = 0.2f))
+        HorizontalDivider(thickness = dimensionResource(id = R.dimen.divider_1), color = colors.divider)
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(dimensionResource(id = R.dimen.spacing_16)),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
@@ -104,7 +103,7 @@ fun AboutMenu(licenses: Boolean, onBack: () -> Unit, help: Boolean = false, onGo
 private fun Line(title: String, value: String) {
     val colors = LocalAppColors.current
     Column {
-        Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = colors.onBg)
+        Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onBg)
         Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.onBg.copy(alpha = 0.7f))
     }
 }

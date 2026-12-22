@@ -98,7 +98,7 @@ LibraryViewModel.scanBooks()
 - `MainActivity.openBook()` launches `reader.NativeReaderActivity`, which hosts `fruscio-reading-engine` (`ReaderView`: one chapter of HTML laid out with `StaticLayout` on a Canvas, no WebView) inside `activity_reader.xml` (menu, seek bar, footer, bookmarks, TOC list). It passes `BOOK_TITLE` and `BOOK_AUTHOR` from the library row, so the top bar matches the Library; the values read from the file only fill in what is empty. The bars follow the reading theme: a theme change from the settings sheet calls `recreate()`, the position survives through `STATE_LOCATOR`.
 - `EpubBook` reads the spine from the OPF and chapter sizes from the zip directory (progress = size-weighted). Positions are saved as locators in the Readium JSON shape (href + progression + totalProgression) through `LibraryRepository.updateBookPosition` on an app-level scope (a viewModelScope write was cancelled by Back on the Nexus 7). If the engine throws on open it shows a toast and closes.
 - The engine reads a CSS subset (italic/bold/align/indent/hidden by class, tag, id, `body#x .cls`), `#id` anchors (TOC fragments) and internal links/footnotes (Back returns to the link). Opening mid-chapter and the next chapter are fast: the host keeps a `ChapterIndex` per book in `cacheDir/nre_index_*` (safe to delete) and prefetches the next chapter. `force_bold`, `font_choice` and `publisher_styles` apply. Plain paragraphs get a 1.2 em first-line indent (`ParagraphIndent`, applied in `ReaderView.build()` on a copy: the cached text is shared with the draw pass and is never changed; skipped for aligned, indented or headline paragraphs). Not in the engine yet: CSS margins/colors, tables, justification of images.
-- Page colors are the ones of the app shell (`ReadingTheme` in the engine: light `#FFFFFF`, cream `#FFF8E1`, dark `#222222`), so the page has no band against the bars.
+- Page colors are the ones of the app shell (`ReadingTheme` in the engine: light `#F8F8F6`, cream `#F3EAD3`, dark `#161616`), so the page has no band against the bars.
 - Dialogs: the index has a Cancel button, the bookmark list sorts by position and shows chapter, percent ("<1%" under 1%) and date; long press removes a bookmark after a confirm. Every dialog calls `hideStatusBar()` so the system bar does not come back over the app's strip.
 - MuPDF and Readium were removed for weight and speed on low-spec devices; both are in git history.
 
@@ -126,9 +126,11 @@ Three background modes, stored as a Float under `background_mode` in `library_pr
 
 | Value | Name | Hex |
 |---|---|---|
-| 0 | Default | `#FFFFFF` |
-| 1 | Cream | `#FFF8E1` |
-| 2 | Dark | `#222222` |
+| 0 | Default | `#F8F8F6` |
+| 1 | Cream | `#F3EAD3` |
+| 2 | Dark | `#161616` |
+
+The same page, text, divider and progress colors are written in three places: `ui/AppColors.kt`, `ReadingTheme` (engine) and `res/values/colors.xml` (reader views). Change them together. `accent` is the ochre used only for reading progress.
 
 - `ui/AppColors.kt`: `AppColors` (semantic tokens, including `selectedRowBackground`), `LocalAppColors`, `bgColorFor()`, `contentColorFor()`, `appColorsFor()`.
 - `MainActivity` provides `LocalAppColors`, reads the saved mode at startup and sets the system status bar color and icon contrast from it.
@@ -145,6 +147,10 @@ Three background modes, stored as a Float under `background_mode` in `library_pr
 
 ## 7. UI conventions
 
+- Look: clean and calm, no shadows or animation, no all-caps headers, no 1dp boxes around controls. Titles use Literata (`ui/TitleFont.kt`), the rest follows `font_choice`. Covers go through `components/common/BookCover` (radius `radius_cover`), progress through `ProgressLine`.
+- Home: the book read last sits on a field coloured from its cover (`ui/CoverColor.kt`: main hue, darkened until white text has 7:1; petrol for grey, black or missing covers; cached per cover path, computed off the main thread).
+- Library: the Libri tab is a grid, Autori and Serie are lists; the status filter is a menu; book actions open in a bottom sheet. Navigation is text tabs with an underline. All activities are locked to portrait.
+- Settings: Aspetto, Barra di stato and Navigazione start with a preview (`SettingsPreviews.kt`; `TapZonePreview` must match `PageLogic.tapZone`).
 - App shell (home, library, settings) is Compose-only.
 - The reader screen is XML (`activity_reader.xml`) plus a `ComposeView` for settings overlays (`TextSettingsOverlay`, `ReaderSettingsBottomSheet`).
 - Settings single-choice rows: use `ui/components/common/SingleChoiceOptionRow.kt`. Do not add trailing checkmarks or radio buttons without product sign-off.
@@ -179,6 +185,7 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 
 - Unit tests live in `app/src/test/java/com/fruscio/reader/`:
   - `data/`: `BookDaoTest`, `MigrationTest`, `EbookFormatTest`, `EbookTest`, `TocDaoTest`
+  - `ui/`: `CoverColorTest` (cover field colour)
   - `library/`: `CoverManagerTest`, `LibraryScannerTest`, `LibraryViewModelTest`
   - `parser/`: `BookParserTest`, `RawMetadataTest`, `TocParserTest`
   - `repository/`: `LibraryRepositoryTest`, `LibraryRepositorySyncTest`
@@ -191,7 +198,7 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 - Maestro E2E suite in `maestro/` (flows `00_*.yaml`..`20_*.yaml` plus `99_empty_and_permission` (it clears app data, keep it last), shared steps in `maestro/lib/`, test books in `maestro/fixtures/`, pushed by `run.ps1` only for the flows tagged `fixtures`). Run `.\maestro\run.ps1` (`-Build` to assemble first, `-Flow '03_*'` for one flow, `-Smoke` for the flows tagged `tags: [smoke]`: 00, 01, 02, 03, 06, 07, about 3 minutes) on an emulator only: it refuses non-emulator serials, installs the debug APK, wipes app data, sets `root_path=/sdcard/Books` and grants storage, then runs every flow (about 5 min; the smoke subset about 3). Needs the 5 test epubs in `/sdcard/Books` (or `-BooksDir`). Maestro lives in `C:\Users\backs\maestro` (on PATH). The reader text is a Canvas, so flows assert the footer (`immersive_footer_text`), the seek bar and other view ids, not the page text. The app does not scan on start: `00_sync` presses Sync. Run the smoke subset after each implementation and the full suite before a release; add a flow for each new feature (tag it `smoke` only if it is a main path).
 - Instrumented tests: `LibraryInstrumentedTest`, `LibraryScreenTest`, `SettingsScreenTest`. They are not run in CI.
 - `jacocoTestReport` task exists for debug unit-test coverage.
-- Current status (last run on this tree): `:app:testDebugUnitTest` 38 tests and `:fruscio-reading-engine:testDebugUnitTest` 59 tests pass. Maestro full suite: 22 of 22 flows pass.
+- Current status (last run on this tree): `:app:testDebugUnitTest` 42 tests and `:fruscio-reading-engine:testDebugUnitTest` 59 tests pass. Maestro full suite: 22 of 22 flows passed before the restyling of 2026-12-22 (not re-run since).
 - Known gap: no EPUB-fixture end-to-end test of `syncLibrary()` through the real parser. Check whether `LibraryRepositorySyncTest` covers it before adding one.
 
 ## 10. CI

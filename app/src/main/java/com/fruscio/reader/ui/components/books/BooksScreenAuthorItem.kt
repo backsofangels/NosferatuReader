@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.dimensionResource
@@ -42,7 +41,7 @@ fun BooksScreenAuthorItem(
         Column(Modifier.weight(1f)) {
             Text(
                 text = if (raw) author else author.displayAuthor(),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium,
                 color = LocalAppColors.current.onBg
             )
             Text(

@@ -7,6 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -99,8 +102,9 @@ private fun PagePage(cfg: LibraryConfig, readerConfig: ReaderConfig, changed: ()
                 Modifier
                     .weight(1f)
                     .height(dimensionResource(R.dimen.sheet_swatch_height))
+                    .clip(RoundedCornerShape(dimensionResource(R.dimen.radius_button)))
                     .background(swatch.bg)
-                    .border(if (mode == current) 3.dp else 1.dp, if (mode == current) colors.onBg else colors.divider)
+                    .border(if (mode == current) 2.dp else 1.dp, if (mode == current) colors.onBg else colors.divider, RoundedCornerShape(dimensionResource(R.dimen.radius_button)))
                     .semantics { contentDescription = name }
                     .clickable(role = Role.Button) { onThemeChosen(mode) },
                 contentAlignment = Alignment.Center
@@ -150,7 +154,7 @@ private fun SheetTab(label: String, selected: Boolean, modifier: Modifier, onCli
 
 @Composable
 private fun SheetLabel(text: String) {
-    Text(text.uppercase(), color = LocalAppColors.current.onBgMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(top = dimensionResource(R.dimen.spacing_sm)))
+    Text(text, style = MaterialTheme.typography.titleMedium, color = LocalAppColors.current.onBg, modifier = Modifier.padding(top = dimensionResource(R.dimen.spacing_sm), bottom = dimensionResource(R.dimen.spacing_sm)))
 }
 
 @Composable
@@ -159,8 +163,8 @@ internal fun FontChip(label: String, family: FontFamily, selected: Boolean, comp
     Box(
         Modifier
             .heightIn(min = dimensionResource(R.dimen.touch_target_min))
-            .background(if (selected) colors.onBg else colors.bg)
-            .border(1.dp, if (selected) colors.onBg else colors.divider)
+            .clip(RoundedCornerShape(dimensionResource(R.dimen.radius_button)))
+            .background(if (selected) colors.onBg else colors.surface)
             .clickable(role = Role.Button) { onClick() }
             .padding(horizontal = dimensionResource(if (compact) R.dimen.spacing_md else R.dimen.spacing_16)),
         contentAlignment = Alignment.Center
@@ -211,7 +215,8 @@ private fun StepButton(symbol: String, description: String, onStep: () -> Unit) 
         Modifier
             .width(dimensionResource(R.dimen.sheet_stepper_button_width))
             .heightIn(min = dimensionResource(R.dimen.touch_target_min))
-            .border(1.dp, colors.onBgMuted)
+            .clip(RoundedCornerShape(dimensionResource(R.dimen.radius_button)))
+            .background(colors.surface)
             .semantics { contentDescription = description }
             .pointerInput(Unit) {
                 detectTapGestures(onPress = {

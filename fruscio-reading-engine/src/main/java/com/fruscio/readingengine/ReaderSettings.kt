@@ -3,11 +3,11 @@ package com.fruscio.readingengine
 import android.graphics.Typeface
 import java.util.Locale
 
-/** Page colors: the same backgrounds as the app shell (cream #FFF8E1, dark #222222), so the page does not show as a band between the bars. */
+/** Page colors: the same backgrounds as the app shell (see the shell's ui/AppColors.kt), so the page does not show as a band between the bars. */
 enum class ReadingTheme(val background: Int, val text: Int) {
-    LIGHT(0xFFFFFFFF.toInt(), 0xFF121212.toInt()),
-    SEPIA(0xFFFFF8E1.toInt(), 0xFF121212.toInt()),
-    DARK(0xFF222222.toInt(), 0xFFFEFEFE.toInt()),
+    LIGHT(0xFFF8F8F6.toInt(), 0xFF30302E.toInt()),
+    SEPIA(0xFFF3EAD3.toInt(), 0xFF382E20.toInt()),
+    DARK(0xFF161616.toInt(), 0xFFC8C5BF.toInt()),
 }
 
 /**

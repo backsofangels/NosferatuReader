@@ -9,7 +9,7 @@ package com.fruscio.comicengine
  * @param tapCenter side of the central block (fraction of the view, both axes) that opens the menu instead of turning the page.
  */
 data class ComicSettings(
-    val background: Int = 0xFF222222.toInt(),
+    val background: Int = 0xFF161616.toInt(),
     val rtl: Boolean = false,
     val fitWidth: Boolean = false,
     val invertTouches: Boolean = false,

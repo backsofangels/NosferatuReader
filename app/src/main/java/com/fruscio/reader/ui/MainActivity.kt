@@ -137,7 +137,7 @@ class MainActivity: AppCompatActivity() {
                 window.statusBarColor = appColors.bg.toArgb()
                 WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = appColors.bg.luminance() > 0.5f
             }
-            MaterialTheme(colorScheme = colorScheme, typography = typography) {
+            MaterialTheme(colorScheme = colorScheme, typography = typography.withTitleFont()) {
                 CompositionLocalProvider(LocalAppColors provides appColors) {
                     val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
                     val uiScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -156,6 +156,10 @@ class MainActivity: AppCompatActivity() {
                         withUndo(msg, change) { viewModel.restoreProgress(book) }
                     }
                     val authorMsg = stringResource(R.string.book_author_changed)
+                    val selectTab = { tab: ScreenSelectionTab ->
+                        snackbar.currentSnackbarData?.dismiss()
+                        viewModel.selectScreenTab(tab)
+                    }
                     Scaffold(
                         modifier = Modifier
                             .fillMaxSize()
@@ -165,15 +169,7 @@ class MainActivity: AppCompatActivity() {
                                 androidx.compose.material3.Snackbar(it, containerColor = appColors.onBg, contentColor = appColors.bg, actionColor = appColors.bg, actionContentColor = appColors.bg)
                             }
                         },
-                        bottomBar = {
-                            BottomBar(
-                                selectedTab = uiState.screenSelectionTab,
-                                onTabSelected = { tab ->
-                                    snackbar.currentSnackbarData?.dismiss()
-                                    viewModel.selectScreenTab(tab)
-                                }
-                            )
-                        }
+                        bottomBar = { BottomBar(uiState.screenSelectionTab, selectTab) }
                     ) { padding ->
                         Box(modifier = Modifier.padding(padding)) {
                             when (uiState.screenSelectionTab) {
@@ -313,6 +309,12 @@ class MainActivity: AppCompatActivity() {
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
 
         windowInsetsController.hide(WindowInsetsCompat.Type.statusBars())
+    }
+
+    // Back from the reader or a sheet the system bar is shown again: hide it, or it pushes the cover field down.
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemUI()
     }
 
     private fun openBook(book: EbookEntity) {

@@ -1,7 +1,8 @@
 package com.fruscio.reader.ui.screens.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.text.style.TextAlign
@@ -58,9 +59,9 @@ fun FolderPickerMenu(title: String, startPath: String, onBack: () -> Unit, onPic
             IconButton(onClick = onBack, modifier = Modifier.size(dimensionResource(id = R.dimen.touch_target_min))) {
                 Icon(painter = painterResource(id = R.drawable.ic_arrow_back), contentDescription = stringResource(id = R.string.cd_back), tint = colors.onBg)
             }
-            Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = colors.onBg)
+            Text(text = title, style = MaterialTheme.typography.headlineSmall, color = colors.onBg)
         }
-        HorizontalDivider(thickness = dimensionResource(id = R.dimen.divider_1), color = colors.onBg.copy(alpha = 0.2f))
+        HorizontalDivider(thickness = dimensionResource(id = R.dimen.divider_1), color = colors.divider)
         Column(Modifier.padding(horizontal = pad, vertical = dimensionResource(id = R.dimen.spacing_sm))) {
             Text(text = dir.absolutePath, style = MaterialTheme.typography.bodyMedium, color = colors.onBgMuted)
             Text(
@@ -82,13 +83,13 @@ fun FolderPickerMenu(title: String, startPath: String, onBack: () -> Unit, onPic
         Text(
             text = stringResource(id = R.string.folder_use_this),
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = colors.onBg,
+            color = colors.bg,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(pad)
-                .border(1.dp, colors.onBg)
+                .clip(RoundedCornerShape(dimensionResource(id = R.dimen.radius_button)))
+                .background(colors.onBg)
                 .clickable { onPick(dir.absolutePath) }
                 .heightIn(min = dimensionResource(id = R.dimen.touch_target_min))
                 .wrapContentHeight(Alignment.CenterVertically)

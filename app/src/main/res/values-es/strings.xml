@@ -12,7 +12,7 @@
     <string name="unknown_author">Autor desconocido</string>
     <string name="status_unread">SIN LEER</string>
     <string name="status_reading">LEYENDO</string>
-    <string name="read_percent_format">%1$s%% LEÍDO</string>
+    <string name="read_percent_format">%1$s%% leído</string>
     <string name="dimension_label">Tamaño de letra</string>
     <string name="in_reading">Leyendo</string>
     <string name="font_size_title">Tamaño del texto</string>
@@ -138,9 +138,7 @@
     <string name="sheet_brightness_system">Sistema</string>
     <string name="sheet_increase">Aumentar %1$s</string>
     <string name="sheet_decrease">Reducir %1$s</string>
-    <string name="continue_reading">Seguir leyendo</string>
     <string name="button_continue">Continuar</string>
-    <string name="home_nothing_reading">No estás leyendo ningún libro. Elige uno en la Biblioteca.</string>
     <string name="other_reading">También estás leyendo</string>
     <string name="reader_first_hint">Toca el centro de la página para el menú y los lados para pasar página.</string>
     <string name="book_mark_finished">Marcar como leído</string>
@@ -207,4 +205,8 @@
     <string name="setting_language">Idioma</string>
     <string name="language_system">Sistema</string>
     <string name="toc_unavailable">Índice no disponible</string>
+    <string name="zone_previous">Página anterior</string>
+    <string name="zone_next">Página siguiente</string>
+    <string name="zone_menu">Menú</string>
+    <string name="preview_book_title">Título del libro</string>
 </resources>

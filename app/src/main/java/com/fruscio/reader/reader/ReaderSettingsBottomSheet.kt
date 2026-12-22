@@ -28,6 +28,7 @@ import com.fruscio.reader.library.LibraryConfig
 import com.fruscio.reader.library.ReaderConfig
 import com.fruscio.reader.ui.LocalAppColors
 import com.fruscio.reader.ui.appColorsFor
+import com.fruscio.reader.ui.withTitleFont
 import com.fruscio.reader.ui.components.fontsettings.ReaderTextSettings
 
 class ReaderSettingsBottomSheet : BottomSheetDialogFragment() {
@@ -64,7 +65,7 @@ class ReaderSettingsBottomSheet : BottomSheetDialogFragment() {
                 )
             }
 
-            val baseTypography = Typography()
+            val baseTypography = Typography().withTitleFont()
 
             MaterialTheme(colorScheme = colorScheme, typography = baseTypography) {
                 CompositionLocalProvider(LocalAppColors provides appColors) {
@@ -102,7 +103,11 @@ class ReaderSettingsBottomSheet : BottomSheetDialogFragment() {
                     val libraryConfig = (activity as? ReaderHost)?.provideLibraryConfig() ?: LibraryConfig(requireContext())
                     val rc = (activity as? ReaderHost)?.provideReaderConfig()
                     val mode = if (rc != null && rc.readingBackgroundMode >= 0f) rc.readingBackgroundMode else libraryConfig.backgroundMode
-                    bottomSheet.setBackgroundColor(appColorsFor(mode).bg.toArgb())
+                    val radius = 12 * resources.displayMetrics.density
+                    bottomSheet.background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(appColorsFor(mode).bg.toArgb())
+                        cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
+                    }
                 } catch (_: Exception) {}
 
                 try {

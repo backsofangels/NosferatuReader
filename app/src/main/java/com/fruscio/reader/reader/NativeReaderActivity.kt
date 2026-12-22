@@ -442,22 +442,38 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
         d.window?.let { WindowCompat.getInsetsController(it, it.decorView).hide(WindowInsetsCompat.Type.statusBars()) }
     }
 
+    private val titleFont by lazy { androidx.core.content.res.ResourcesCompat.getFont(this, R.font.literata_regular) }
+
+    // The framework dialog cannot take a font resource on API 25, so the title is our own view.
+    private fun dialogTitle(text: Int) = TextView(this).apply {
+        setText(text)
+        typeface = titleFont
+        textSize = 22f
+        val color = android.util.TypedValue().also { theme.resolveAttribute(R.attr.readerTextColor, it, true) }.data
+        setTextColor(color)
+        val pad = (24 * resources.displayMetrics.density).toInt()
+        setPadding(pad, pad, pad, pad / 2)
+    }
+
     private fun openTocPanel() {
         if (tocItems.isEmpty()) {
             Toast.makeText(this, R.string.toc_unavailable, Toast.LENGTH_SHORT).show()
             return
         }
         val current = currentTocIndex().coerceAtLeast(0)
+        val textColor = android.util.TypedValue().also { theme.resolveAttribute(R.attr.readerTextColor, it, true) }.data
         // The chapter being read is bold and tinted, so it can be told apart without counting.
         val adapter = object : android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, tocItems.map { it.title }) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
                 super.getView(position, convertView, parent).also {
-                    (it as TextView).setTypeface(null, if (position == current) Typeface.BOLD else Typeface.NORMAL)
+                    (it as TextView).setTypeface(titleFont, if (position == current) Typeface.BOLD else Typeface.NORMAL)
+                    // The row is inflated with the activity context: without this it is black on the dark dialog.
+                    it.setTextColor(textColor)
                     it.setBackgroundColor(if (position == current) 0x1F808080 else 0)
                 }
         }
         val dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.toc_title)
+            .setCustomTitle(dialogTitle(R.string.toc_title))
             .setAdapter(adapter) { _, which -> tocItems[which].let { goTo(it.index, 0f, it.fragment) } }
             .setNegativeButton(R.string.action_cancel, null)
             .create()
@@ -509,7 +525,7 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
         val list = bookmarkStore.listBookmarksForBookKey(bookKey).sortedBy { it.progression }
         if (list.isEmpty()) {
             AlertDialog.Builder(this)
-                .setTitle(R.string.bookmarks_title)
+                .setCustomTitle(dialogTitle(R.string.bookmarks_title))
                 .setMessage(R.string.bookmarks_empty_hint)
                 .setPositiveButton(R.string.action_ok, null)
                 .show().also { hideStatusBar(it) }
@@ -526,13 +542,14 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
                 title.text = bm.chapterTitle ?: getString(R.string.bookmark_default_name, position + 1)
                 meta.text = getString(R.string.bookmark_row_meta, (bm.progression * 100).let { if (it > 0 && it < 1) "<1%" else "${it.roundToInt()}%" }, dateFormat.format(java.util.Date(bm.createdAt)))
                 title.setTextColor(textColor)
+                title.typeface = titleFont
                 meta.setTextColor(textColor)
                 meta.alpha = 0.7f
                 return row
             }
         }
         val dialog = AlertDialog.Builder(this)
-            .setTitle(getString(R.string.bookmarks_title))
+            .setCustomTitle(dialogTitle(R.string.bookmarks_title))
             .setAdapter(adapter) { _, which ->
                 val target = book?.let { locatorTarget(it, list[which].locatorJson) }
                 if (target != null) goTo(target.first, target.second)

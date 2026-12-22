@@ -155,7 +155,7 @@ private fun <T> ChoiceRow(
 ) {
     val selected = options.minByOrNull { abs(value(it) - current) }
     Column(Modifier.fillMaxWidth().padding(vertical = dimensionResource(id = R.dimen.spacing_sm))) {
-        Text(label.uppercase(), color = LocalAppColors.current.onBgMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Text(label, style = MaterialTheme.typography.titleMedium, color = LocalAppColors.current.onBg)
         Row(
             Modifier.horizontalScroll(rememberScrollState()).padding(top = dimensionResource(id = R.dimen.spacing_sm)),
             horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.spacing_sm))
@@ -177,7 +177,7 @@ fun CategorySubMenu(
 ) {
     val bg = LocalAppColors.current.bg
     val contentColor = LocalAppColors.current.onBg
-    val pad = dimensionResource(id = R.dimen.spacing_16)
+    val pad = dimensionResource(id = R.dimen.spacing_lg)
 
     Column(modifier = Modifier.fillMaxSize().background(bg).verticalScroll(rememberScrollState())) {
         Row(
@@ -187,14 +187,22 @@ fun CategorySubMenu(
             IconButton(onClick = onBack) {
                 Icon(painter = painterResource(id = R.drawable.ic_arrow_back), contentDescription = stringResource(id = R.string.cd_back), tint = contentColor)
             }
-            Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = contentColor)
+            Text(text = title, style = MaterialTheme.typography.headlineSmall, color = contentColor)
         }
-        HorizontalDivider(thickness = dimensionResource(id = R.dimen.divider_1), color = contentColor.copy(alpha = 0.2f))
+        HorizontalDivider(thickness = dimensionResource(id = R.dimen.divider_1), color = LocalAppColors.current.divider)
+
+        Box(Modifier.padding(horizontal = pad)) {
+            when (items.firstOrNull()?.categoryRes) {
+                R.string.category_appearance -> PagePreview(config)
+                R.string.category_status_bar -> StatusBarPreview(config)
+                R.string.category_navigation -> TapZonePreview(config)
+            }
+        }
 
         items.forEachIndexed { index, item ->
             val toggle = booleanSetting(item.key, config)
             groupTitle(item.key)?.let {
-                Text(stringResource(id = it), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = contentColor,
+                Text(stringResource(id = it), style = MaterialTheme.typography.titleLarge, color = contentColor,
                     modifier = Modifier.padding(start = pad, top = if (index == 0) pad else dimensionResource(id = R.dimen.spacing_lg), bottom = dimensionResource(id = R.dimen.spacing_xs)))
             }
             Box(Modifier.fillMaxWidth().padding(horizontal = pad)) {
@@ -205,13 +213,6 @@ fun CategorySubMenu(
                         Column {
                             ChoiceRow(stringResource(id = item.titleRes), FontChoiceOption.entries, { it.labelRes }, { it.value }, config.fontChoice, { config.updateFontChoice(it.value) },
                                 family = { FontCatalog.typeface(context, it.value.toInt())?.let { t -> FontFamily(t) } ?: FontFamily.Serif })
-                            // Sample of the chosen font at the reading size, so the choice is not made from a name alone.
-                            Text(
-                                stringResource(id = R.string.font_preview_sample),
-                                fontFamily = FontCatalog.typeface(context, config.fontChoice.toInt())?.let { t -> FontFamily(t) } ?: FontFamily.Serif,
-                                fontSize = (16 * config.fontSizeScale).sp, color = contentColor,
-                                modifier = Modifier.padding(bottom = dimensionResource(id = R.dimen.spacing_sm))
-                            )
                         }
                     }
                     // Setting the locales recreates the activity with the new strings.
@@ -242,7 +243,7 @@ fun CategorySubMenu(
             }
 
             if (index < items.size - 1) {
-                HorizontalDivider(modifier = Modifier.padding(horizontal = pad), thickness = dimensionResource(id = R.dimen.divider_thin), color = contentColor.copy(alpha = 0.12f))
+                HorizontalDivider(modifier = Modifier.padding(horizontal = pad), thickness = dimensionResource(id = R.dimen.divider_1), color = LocalAppColors.current.divider)
             }
         }
     }
@@ -281,10 +282,10 @@ private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color,
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(dimensionResource(id = R.dimen.spacing_16)),
+                    .padding(horizontal = dimensionResource(id = R.dimen.spacing_lg), vertical = dimensionResource(id = R.dimen.spacing_16)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = stringResource(id = R.string.settings_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = contentColor)
+                Text(text = stringResource(id = R.string.settings_title), style = MaterialTheme.typography.headlineSmall, color = contentColor)
             }
         }
 
@@ -297,15 +298,11 @@ private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color,
                         .fillMaxWidth()
                         .clickable { onOpenCategory(category) }
                         .heightIn(min = dimensionResource(id = R.dimen.row_min_height))
-                        .padding(dimensionResource(id = R.dimen.spacing_16)),
+                        .padding(horizontal = dimensionResource(id = R.dimen.spacing_lg), vertical = dimensionResource(id = R.dimen.spacing_md)),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text(
-                            text = stringResource(id = category),
-                            color = contentColor.copy(alpha = 0.87f),
-                            style = MaterialTheme.typography.bodyLarge
-                        )
+                        Text(text = stringResource(id = category), color = contentColor, style = MaterialTheme.typography.titleLarge)
                         categorySummary(category, config)?.let {
                             Text(text = it, color = LocalAppColors.current.onBgMuted, style = MaterialTheme.typography.bodyMedium)
                         }
@@ -315,19 +312,6 @@ private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color,
                 }
             }
 
-            if (index < groupedSettings.size - 1) {
-                item {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = dimensionResource(id = R.dimen.spacing_16)),
-                        thickness = dimensionResource(id = R.dimen.divider_thin),
-                        color = contentColor.copy(alpha = 0.12f)
-                    )
-                }
-            }
-
-            item {
-                Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_16)))
-            }
         }
     }
 }

@@ -53,7 +53,7 @@
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="0dp"
             android:layout_height="@dimen/reader_progress_height"
-            android:progressTint="?attr/readerTextColor"
+            android:progressTint="?attr/readerProgressColor"
             android:progressBackgroundTint="?attr/readerProgressBackgroundColor"
             tools:progress="30"
             app:layout_constraintTop_toTopOf="parent"
@@ -138,6 +138,7 @@
 
         <TextView
             android:id="@+id/menu_book_title"
+            android:fontFamily="@font/literata_regular"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:textSize="15sp"
@@ -172,8 +173,7 @@
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="?attr/readerTextColor"
-            android:alpha="0.2"
+            android:background="?attr/readerProgressBackgroundColor"
             app:layout_constraintBottom_toBottomOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -219,7 +219,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/reader_menu_seek_margin_top"
             android:layout_marginHorizontal="@dimen/reader_menu_seek_margin_horizontal"
-            android:progressTint="?attr/readerTextColor"
+            android:progressTint="?attr/readerProgressColor"
             android:thumbTint="?attr/readerTextColor"
             android:paddingVertical="@dimen/spacing_16"
             android:minHeight="48dp"
@@ -237,8 +237,7 @@
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginTop="16dp"
-            android:background="?attr/readerTextColor"
-            android:alpha="0.2"
+            android:background="?attr/readerProgressBackgroundColor"
             app:layout_constraintTop_toBottomOf="@id/menu_seek_bar" />
 
         <LinearLayout
