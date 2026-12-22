@@ -22,7 +22,7 @@ class BookParser(
             Log.w(_tag, "No strategy found for format: $format. Returning default ebook.")
             return Ebook(
                 title = file.nameWithoutExtension,
-                author = "Formato non supportato",
+                author = null,
                 filePath = file.absolutePath,
                 format = format, // Defaulting to EPUB if extension is unknown
                 coverImage = null
@@ -39,7 +39,7 @@ class BookParser(
 
         val ebook = Ebook(
             title = raw?.title ?: file.nameWithoutExtension,
-            author = raw?.author ?: "Autore Sconosciuto",
+            author = raw?.author,
             series = raw?.series,
             filePath = file.absolutePath,
             format = format,

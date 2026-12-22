@@ -435,7 +435,7 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
 
     private fun openTocPanel() {
         if (tocItems.isEmpty()) {
-            Toast.makeText(this, "Indice non disponibile", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.toc_unavailable, Toast.LENGTH_SHORT).show()
             return
         }
         val current = tocItems.indexOfLast { it.index <= chapter }.coerceAtLeast(0)

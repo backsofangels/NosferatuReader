@@ -150,7 +150,8 @@ Three background modes, stored as a Float under `background_mode` in `library_pr
 - Settings single-choice rows: use `ui/components/common/SingleChoiceOptionRow.kt`. Do not add trailing checkmarks or radio buttons without product sign-off.
 - `ChoiceRow` in `SettingsScreen.kt` shows exclusive choices as chips and preselects the preset nearest to the saved value. Keep this behavior: custom slider values must map to the closest preset.
 - Use dimension tokens from `res/values/dimens.xml` (for example `row_min_height = 56dp`) through `dimensionResource()`, not hard-coded dp, where practical.
-- Many UI strings are hard-coded Italian literals in Kotlin (for example "Indice non disponibile"). Localization is not in place yet. If you add new strings, prefer `strings.xml`, but match the existing style when editing nearby code.
+- Localization: English in `res/values/strings.xml` (fallback), plus `values-it`, `-es`, `-fr`, `-de`, `-pt` (Brazilian, also the pt-PT fallback). Every new string goes in all of them; names that must not be translated get `translatable="false"`. No literals in Kotlin or layouts. The language setting (Settings > Aspetto, System plus one chip per language) uses `AppCompatDelegate.setApplicationLocales`; AppCompat stores it (not `LibraryConfig`), and it applies to Activity contexts only, so do not take UI strings from the application context. A new language also goes in `res/xml/locales_config.xml` and `LanguageOption`.
+- A book without an author has `author = null`; the UI shows `unknown_author`. `LibraryRepository.allBooks` also maps the old stored placeholder `Autore Sconosciuto` to null.
 - Buttons in the in-reader overlay intentionally have no border decoration.
 
 ## 8. Build and run
@@ -190,7 +191,7 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 - Maestro E2E suite in `maestro/` (flows `00_*.yaml`..`18_*.yaml` (18 clears app data, keep it last), shared steps in `maestro/lib/`). Run `.\maestro\run.ps1` (`-Build` to assemble first, `-Flow '03_*'` for one flow, `-Smoke` for the flows tagged `tags: [smoke]`: 00, 01, 02, 03, 06, 07, about 3 minutes) on an emulator only: it refuses non-emulator serials, installs the debug APK, wipes app data, sets `root_path=/sdcard/Books` and grants storage, then runs every flow (about 5 min; the smoke subset about 3). Needs the 5 test epubs in `/sdcard/Books` (or `-BooksDir`). Maestro lives in `C:\Users\backs\maestro` (on PATH). The reader text is a Canvas, so flows assert the footer (`immersive_footer_text`), the seek bar and other view ids, not the page text. The app does not scan on start: `00_sync` presses Sync. Run the smoke subset after each implementation and the full suite before a release; add a flow for each new feature (tag it `smoke` only if it is a main path).
 - Instrumented tests: `LibraryInstrumentedTest`, `LibraryScreenTest`, `SettingsScreenTest`. They are not run in CI.
 - `jacocoTestReport` task exists for debug unit-test coverage.
-- Current status (last run on this tree): `:app:testDebugUnitTest` 37 tests and `:fruscio-reading-engine:testDebugUnitTest` 58 tests pass. Maestro full suite: 18 of 19 on the last run (flow 17 asserted the old Settings subtitle and was fixed afterwards); smoke 6 of 6.
+- Current status (last run on this tree): `:app:testDebugUnitTest` 38 tests and `:fruscio-reading-engine:testDebugUnitTest` 58 tests pass. Maestro full suite: 18 of 19 on the last run (flow 17 asserted the old Settings subtitle and was fixed afterwards); smoke 6 of 6.
 - Known gap: no EPUB-fixture end-to-end test of `syncLibrary()` through the real parser. Check whether `LibraryRepositorySyncTest` covers it before adding one.
 
 ## 10. CI
@@ -207,7 +208,7 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 3. **Duplicate `LibraryConfig` fallback.** `ReaderSettingsBottomSheet` falls back to `LibraryConfig(ctx)` (lines 45 and 102) when the host is not a `ReaderHost`; with `NativeReaderActivity` it uses the app-wide instance.
 4. **Format support is EPUB and CBZ.** PDF is in `EbookFormat` but has no `ParserStrategy`; CBR does not exist yet. The scanner filters on `supportedFormats`, so they are skipped. No Maestro flow covers CBZ yet.
 5. **Storage permissions.** `MANAGE_EXTERNAL_STORAGE` plus legacy `READ/WRITE_EXTERNAL_STORAGE` with `maxSdkVersion`. This needs a clear permission UX.
-6. **Hard-coded Italian strings** in some Kotlin and XML, so localization is not complete (new strings go in `strings.xml`).
+6. **Tests and language.** Maestro and `androidTest` assert Italian text; `maestro/run.ps1` sets the app language to `it` on Android < 13.
 7. **Version.** `versionCode` / `versionName` in `app/build.gradle` are set by hand: before each `v*.*.*` tag raise `versionCode` (updates over an older install are refused otherwise) and set `versionName` to the tag without the `v`.
 8. **Licensing.** The project is Apache-2.0: `LICENSE`, `README.md` and the `FruscioApp.kt` header agree. The only source header is in `FruscioApp.kt`. epublib is LGPL-3.0 (listed in `AboutMenu.kt`). Do not change license text without asking.
 9. **Build artifacts in repo root.** `build.log` and `mupdf-font-debug.log` are untracked logs and are gitignored. Do not treat them as sources.

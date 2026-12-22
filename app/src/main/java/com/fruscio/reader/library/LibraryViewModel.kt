@@ -37,6 +37,9 @@ class LibraryViewModel(
     private val _sort = MutableStateFlow(initialSort)
     private val _query = MutableStateFlow("")
 
+    // Sorts books without an author after every name.
+    private val UNKNOWN_LAST = "\uFFFF"
+
     private val _filteredBooks = combine(
         repository.allBooks,
         _booksFilterTab,
@@ -54,9 +57,9 @@ class LibraryViewModel(
             LibraryFilterTab.ALL -> when (sort) {
                 LibrarySort.RECENT -> found.sortedByDescending { it.id }
                 LibrarySort.TITLE -> found.sortedBy { it.title.lowercase() }
-                LibrarySort.AUTHOR -> found.sortedWith(compareBy({ (it.author ?: "Autore Sconosciuto").lowercase() }, { it.title.lowercase() }))
+                LibrarySort.AUTHOR -> found.sortedWith(compareBy({ it.author?.lowercase() ?: UNKNOWN_LAST }, { it.title.lowercase() }))
             }
-            LibraryFilterTab.AUTHORS -> found.sortedBy { it.author ?: "Autore Sconosciuto" }
+            LibraryFilterTab.AUTHORS -> found.sortedBy { it.author ?: UNKNOWN_LAST }
             LibraryFilterTab.SERIES -> found.filter { it.series != null }.sortedWith(compareBy({ it.series!!.lowercase() }, { it.title.lowercase() }))
         }
     }

@@ -12,6 +12,7 @@ import com.fruscio.reader.library.LibraryConfig
 import com.fruscio.reader.library.LibraryScanner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 class LibraryRepository(
@@ -21,7 +22,10 @@ class LibraryRepository(
     private val libraryConfig: LibraryConfig,
     private val tocDao: TocDao? = null
 ) {
-    val allBooks = bookDao.getAllBooksFlow()
+    // Older scans stored an Italian placeholder as author: read it as unknown, the UI names it in its language.
+    val allBooks = bookDao.getAllBooksFlow().map { books ->
+        books.map { if (it.author == "Autore Sconosciuto") it.copy(author = null) else it }
+    }
     private val _tag = "LibraryRepository"
 
     suspend fun syncLibrary() = withContext(Dispatchers.IO) {

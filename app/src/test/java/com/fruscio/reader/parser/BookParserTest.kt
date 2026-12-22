@@ -35,7 +35,7 @@ class BookParserTest {
 
         val ebook = parser.parseMetadata(file)
         assertEquals("broken", ebook.title)
-        assertEquals("Autore Sconosciuto", ebook.author)
+        assertEquals(null, ebook.author)
         assertNull(ebook.coverImage)
         }
     }
@@ -48,7 +48,7 @@ class BookParserTest {
 
             val ebook = parser.parseMetadata(file)
             assertEquals("legacy", ebook.title)
-            assertEquals("Formato non supportato", ebook.author)
+            assertEquals(null, ebook.author)
         }
     }
 }

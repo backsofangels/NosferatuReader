@@ -88,7 +88,8 @@ fun BooksScreenLibraryList(
         )
     }
 
-    val groupedBooks = remember(state.books) { state.books.groupBy { it.author ?: "Autore Sconosciuto" } }
+    val unknownAuthor = stringResource(id = com.fruscio.reader.R.string.unknown_author)
+    val groupedBooks = remember(state.books, unknownAuthor) { state.books.groupBy { it.author ?: unknownAuthor } }
     val seriesBooks = remember(state.books) { state.books.filter { it.series != null }.groupBy { it.series!! } }
 
     if (state.books.isEmpty() && state.query.isNotBlank()) {
