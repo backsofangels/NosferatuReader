@@ -9,7 +9,8 @@ import com.fruscio.reader.data.EbookEntity
 import com.fruscio.reader.data.TocDao
 import com.fruscio.reader.data.TocEntryEntity
 
-@Database(entities = [EbookEntity::class, TocEntryEntity::class], version = 7, exportSchema = false)
+// 7 is the 1.0 baseline. Never wipe: every version bump needs a migration (MigrationTest fails without one).
+@Database(entities = [EbookEntity::class, TocEntryEntity::class], version = 7, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun bookDao(): BookDao
     abstract fun tocDao(): TocDao
@@ -25,7 +26,6 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "fruscio_library.db"
                 )
-                    .fallbackToDestructiveMigration(true)
                     .build()
                 INSTANCE = instance
                 instance
