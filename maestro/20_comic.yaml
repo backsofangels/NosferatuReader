@@ -1,0 +1,26 @@
+# CBZ: import, page turn, Back returns to the Library and the page is restored on reopening.
+# Needs maestro/fixtures on the device (run.ps1 pushes them for the flows tagged `fixtures`).
+appId: com.fruscio.reader
+tags: [fixtures]
+---
+- launchApp
+- tapOn: "Sincronizza"
+- tapOn: "Libreria"
+- extendedWaitUntil:
+    visible: "ZZZ Fumetto prova"
+    timeout: 60000
+- tapOn: "ZZZ Fumetto prova"
+- assertVisible:
+    id: immersive_footer_text
+    text: ".*pag\\. 1/4.*"
+- tapOn:
+    point: "90%,50%"
+- assertVisible:
+    id: immersive_footer_text
+    text: ".*pag\\. 2/4.*"
+- back
+- assertVisible: "Ordina.*"
+- tapOn: "ZZZ Fumetto prova"
+- assertVisible:
+    id: immersive_footer_text
+    text: ".*pag\\. 2/4.*"

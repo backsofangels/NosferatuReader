@@ -11,7 +11,7 @@ appId: com.fruscio.reader
     point: "17%,94%"
 - assertVisible: "Nessun libro in libreria"
 - assertVisible: "Cerco EPUB e CBZ in:.*"
-- assertNotVisible: "5 libri in libreria"
+- assertNotVisible: "[1-9]\\d* libri in libreria"
 - tapOn: "Libreria"
 - assertVisible: "Nessun libro in libreria"
 - launchApp:
@@ -19,8 +19,9 @@ appId: com.fruscio.reader
     permissions:
       all: deny
 - tapOn: "(?i)deny"
-- assertVisible: "Serve l'accesso ai file"
-- assertVisible: "Consenti accesso"
-- tapOn: "Consenti accesso"
+# clearState also drops the app language set by run.ps1: from here the device language applies.
+- assertVisible: "(Serve l'accesso ai file|File access needed)"
+- assertVisible: "(Consenti accesso|Allow access)"
+- tapOn: "(Consenti accesso|Allow access)"
 - tapOn: "(?i)allow"
-- assertNotVisible: "Serve l'accesso ai file"
+- assertNotVisible: "(Serve l'accesso ai file|File access needed)"

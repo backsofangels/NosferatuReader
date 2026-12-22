@@ -8,7 +8,8 @@ tags: [smoke]
 - assertVisible: "Sillabazione"
 - scrollUntilVisible:
     element: "Luminosità"
-- assertVisible: "Schermo sempre acceso"
+- scrollUntilVisible:
+    element: "Schermo sempre acceso"
 # exclusive choices are chips in the row, no page of their own
 - assertVisible: "Massima"
 - tapOn: "Massima"
