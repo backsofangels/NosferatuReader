@@ -207,12 +207,11 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 4. **Format support is EPUB and CBZ.** PDF is in `EbookFormat` but has no `ParserStrategy`; CBR does not exist yet. The scanner filters on `supportedFormats`, so they are skipped. No Maestro flow covers CBZ yet.
 5. **Storage permissions.** `MANAGE_EXTERNAL_STORAGE` plus legacy `READ/WRITE_EXTERNAL_STORAGE` with `maxSdkVersion`. This needs a clear permission UX.
 6. **Hard-coded Italian strings** in some Kotlin and XML, so localization is not complete (new strings go in `strings.xml`).
-7. **`android:debuggable="true"` in the manifest.** The signed release APK is debuggable. Remove it before the first release (the `debug` build type is debuggable anyway; `perf` sets it itself).
-8. **Version.** `versionCode 1` / `versionName "1.0"` in `app/build.gradle` do not follow the `v0.1.0-alpha-N` tags; raise `versionCode` on each release or updates over an older install are refused.
-9. **Licensing.** The project is Apache-2.0: `LICENSE`, `README.md` and the `FruscioApp.kt` header agree. The only source header is in `FruscioApp.kt`. epublib is LGPL-3.0 (listed in `AboutMenu.kt`). Do not change license text without asking.
-10. **Build artifacts in repo root.** `build.log` and `mupdf-font-debug.log` are untracked logs and are gitignored. Do not treat them as sources.
-11. **Still open from the inefficiency review**: cover decode at full resolution (`CoverManager` still uses `decodeByteArray` without `inSampleSize`), Compose recomposition work in `MainActivity` (typography and color scheme rebuilt each recomposition), and reader saves that go through a full `LibraryViewModel` instead of the repository directly. Verify each against the code before changing it.
-12. **`ReaderView.onDraw` crash seen once** (`ArrayIndexOutOfBoundsException length=0; index=1`); the `ParagraphIndent` copy-on-write is the suspected fix, not reproduced since. If it recurs, take the full `adb logcat -b crash`.
+7. **Version.** `versionCode` / `versionName` in `app/build.gradle` are set by hand: before each `v*.*.*` tag raise `versionCode` (updates over an older install are refused otherwise) and set `versionName` to the tag without the `v`.
+8. **Licensing.** The project is Apache-2.0: `LICENSE`, `README.md` and the `FruscioApp.kt` header agree. The only source header is in `FruscioApp.kt`. epublib is LGPL-3.0 (listed in `AboutMenu.kt`). Do not change license text without asking.
+9. **Build artifacts in repo root.** `build.log` and `mupdf-font-debug.log` are untracked logs and are gitignored. Do not treat them as sources.
+10. **Still open from the inefficiency review**: cover decode at full resolution (`CoverManager` still uses `decodeByteArray` without `inSampleSize`), Compose recomposition work in `MainActivity` (typography and color scheme rebuilt each recomposition), and reader saves that go through a full `LibraryViewModel` instead of the repository directly. Verify each against the code before changing it.
+11. **`ReaderView.onDraw` crash seen once** (`ArrayIndexOutOfBoundsException length=0; index=1`); the `ParagraphIndent` copy-on-write is the suspected fix, not reproduced since. If it recurs, take the full `adb logcat -b crash`.
 
 ## 12. Working rules for agents
 

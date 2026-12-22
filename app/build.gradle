@@ -20,8 +20,8 @@ android {
         applicationId "com.fruscio.reader"
         minSdkVersion 25
         targetSdkVersion 36
-        versionCode 1
-        versionName "1.0"
+        versionCode 3
+        versionName "0.1.0-alpha-3"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
@@ -51,6 +51,7 @@ android {
             initWith release
             minifyEnabled true
             shrinkResources true
+            debuggable true
             signingConfig signingConfigs.debug
             matchingFallbacks = ['release']
         }
