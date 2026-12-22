@@ -69,6 +69,7 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
     private var lastLocator: JSONObject? = null
     private class TocItem(val title: String, val index: Int, val fragment: String?)
     private var tocItems: List<TocItem> = emptyList()
+    private var pageShown: Pair<Int, Int>? = null
     private var linkReturn: Pair<Int, Float>? = null // chapter and fraction to go back to after following a link
     // Opening in the middle of a chapter parses only the stretch around the position, using this index from an earlier
     // full parse. Saved per book in the cache dir; losing it only makes the next open slower.
@@ -156,6 +157,8 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
                 chapter = start.index
                 reader.showHtml(start.html, start.fraction, { src -> start.book.resource(start.index, src) }, key = start.index, index = indexes[start.index])
                 loadToc(start.book)
+                // The first page can be on screen before the index is read: report it again to fill the chapter title.
+                pageShown?.let { (page, count) -> readerListener.onPageChanged(page, count) }
                 if (!libraryConfig.readerHintSeen) {
                     libraryConfig.readerHintSeen = true
                     // At the top: at the bottom it covers the last lines of the page.
@@ -262,13 +265,14 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
 
         override fun onPageChanged(page: Int, pageCount: Int) {
             val b = book ?: return
+            pageShown = page to pageCount
             val fraction = reader.pageProgress
             val total = b.totalProgression(chapter, fraction)
             Log.d(TAG, "page ${page + 1}/$pageCount of chapter $chapter, progression $fraction")
             lastLocator = JSONObject()
                 .put("href", b.spine[chapter].href)
                 .put("type", "application/xhtml+xml")
-                .also { json -> tocTitle(chapter)?.let { json.put("title", it) } }
+                .also { json -> tocTitle()?.let { json.put("title", it) } }
                 .put("locations", JSONObject().put("progression", round6(fraction.toDouble())).put("totalProgression", round6(total)))
             updateUi(total, page + 1, pageCount)
             updateBookmarkIcon()
@@ -374,7 +378,7 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
             getString(R.string.percent_format, percent).takeIf { libraryConfig.statusPercent },
         ).joinToString(" · ")
         findViewById<ProgressBar>(R.id.immersive_progress_bar).progress = percent
-        findViewById<TextView>(R.id.menu_page_text).text = listOfNotNull(tocTitle(chapter), getString(R.string.page_of_chapter, page, pageCount), getString(R.string.percent_format, percent)).joinToString(" · ")
+        findViewById<TextView>(R.id.menu_page_text).text = listOfNotNull(tocTitle(), getString(R.string.page_of_chapter, page, pageCount), getString(R.string.percent_format, percent)).joinToString(" · ")
         if (!isSeeking) findViewById<SeekBar>(R.id.menu_seek_bar).progress = percent
     }
 
@@ -426,7 +430,12 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
         Log.d(TAG, "toc: ${tocItems.size} entries matched")
     }
 
-    private fun tocTitle(index: Int): String? = tocItems.lastOrNull { it.index <= index }?.title
+    // One file can hold several entries: in the current one only those reached so far count.
+    private fun currentTocIndex(): Int = tocItems.indexOfLast {
+        it.index < chapter || it.index == chapter && (it.fragment == null || reader.hasReached(it.fragment))
+    }
+
+    private fun tocTitle(): String? = tocItems.getOrNull(currentTocIndex())?.title
 
     /** The reader hides the status bar; keep a dialog from bringing it back over the app's own strip. */
     private fun hideStatusBar(d: android.app.Dialog) {
@@ -438,7 +447,7 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
             Toast.makeText(this, R.string.toc_unavailable, Toast.LENGTH_SHORT).show()
             return
         }
-        val current = tocItems.indexOfLast { it.index <= chapter }.coerceAtLeast(0)
+        val current = currentTocIndex().coerceAtLeast(0)
         // The chapter being read is bold and tinted, so it can be told apart without counting.
         val adapter = object : android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, tocItems.map { it.title }) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =

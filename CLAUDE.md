@@ -168,10 +168,10 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 - If `processDebugResources` fails with an `IOException` about `R.jar`, it is a Windows file lock. Run `.\gradlew.bat clean assembleDebug`.
 - Validate every code change at least with `assembleDebug`. Run `test` when you touch parser, DAO, repository, or view-model code.
 - Instrumented tests (`app/src/androidTest`) need a device or emulator. Run them only when asked.
-- Release builds are unsigned locally. CI signs them.
-- `app/proguard-rules.pro` exists (keeps `reader.**`); `minifyEnabled` is false for `release`, true for `perf`.
+- Release builds are unsigned locally. CI signs them. R8 and resource shrinking are on: a resource looked up by name needs an entry in `app/src/main/res/raw/keep.xml`. A new language also goes in `localeFilters` (`app/build.gradle`).
+- `app/proguard-rules.pro` keeps `reader.**`. After changing a dependency, try the shrunk build (`perf`) on the emulator.
 - After `adb install` the app runs in `interpret-only` (JIT, no AOT) on Android 7. Timings taken then are about 2x slower for the reader open. Before measuring performance run `adb shell cmd package compile -m speed -f com.fruscio.reader`.
-- `app/build.gradle` has a `perf` build type (R8 on, debug-signed, `debuggable` still true) for local measurements only: `.\gradlew.bat :app:assemblePerf`.
+- The `perf` build type is `release` signed with the debug key (not debuggable), for tests of the shrunk app and timings: `.\gradlew.bat :app:assemblePerf`.
 - `gradle.properties` sets `ksp.useKSP2=true`: with KSP1 the build fails with `AbstractMethodError` (`typeParametersSerializers`) as soon as Room reads an existing schema JSON.
 - `gradle.properties` sets `org.gradle.caching=true` and `parallel=true`. Use `--no-build-cache` if you suspect a stale cached result.
 
@@ -185,13 +185,13 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
   - `android/util/Log.kt`: test shim for `android.util.Log`
 - `fruscio-comic-engine/src/test`: `ComicBookTest` (natural order, page filter, `ComicInfo.xml`, empty archive).
 - `app/src/test/.../ui/BookTitleTest`: titles and authors as shown (author prefix dropped, name order).
-- `fruscio-reading-engine/src/test`: `PageLogicTest`, `BookMathTest`, `HtmlCleanTest`, `CssTest`, `ChapterIndexTest` (JVM) and `EpubBookTest`, `ParagraphIndentTest` (Robolectric, the EPUB for the first is built in a temp zip): 58 tests. Run with `.\gradlew.bat :fruscio-reading-engine:testDebugUnitTest`.
+- `fruscio-reading-engine/src/test`: `PageLogicTest`, `BookMathTest`, `HtmlCleanTest`, `CssTest`, `ChapterIndexTest` (JVM) and `EpubBookTest`, `ParagraphIndentTest` (Robolectric, the EPUB for the first is built in a temp zip): 59 tests. Run with `.\gradlew.bat :fruscio-reading-engine:testDebugUnitTest`.
 - Test stack: JUnit 4, Mockito 4.11 (inline), mockito-kotlin, kotlinx-coroutines-test, Robolectric 4.10.3, Room testing helpers.
 - Mockito on Java 21 needs `-Dnet.bytebuddy.experimental=true`. It is already set in `app/build.gradle`.
-- Maestro E2E suite in `maestro/` (flows `00_*.yaml`..`18_*.yaml` (18 clears app data, keep it last), shared steps in `maestro/lib/`). Run `.\maestro\run.ps1` (`-Build` to assemble first, `-Flow '03_*'` for one flow, `-Smoke` for the flows tagged `tags: [smoke]`: 00, 01, 02, 03, 06, 07, about 3 minutes) on an emulator only: it refuses non-emulator serials, installs the debug APK, wipes app data, sets `root_path=/sdcard/Books` and grants storage, then runs every flow (about 5 min; the smoke subset about 3). Needs the 5 test epubs in `/sdcard/Books` (or `-BooksDir`). Maestro lives in `C:\Users\backs\maestro` (on PATH). The reader text is a Canvas, so flows assert the footer (`immersive_footer_text`), the seek bar and other view ids, not the page text. The app does not scan on start: `00_sync` presses Sync. Run the smoke subset after each implementation and the full suite before a release; add a flow for each new feature (tag it `smoke` only if it is a main path).
+- Maestro E2E suite in `maestro/` (flows `00_*.yaml`..`20_*.yaml` plus `99_empty_and_permission` (it clears app data, keep it last), shared steps in `maestro/lib/`, test books in `maestro/fixtures/`, pushed by `run.ps1` only for the flows tagged `fixtures`). Run `.\maestro\run.ps1` (`-Build` to assemble first, `-Flow '03_*'` for one flow, `-Smoke` for the flows tagged `tags: [smoke]`: 00, 01, 02, 03, 06, 07, about 3 minutes) on an emulator only: it refuses non-emulator serials, installs the debug APK, wipes app data, sets `root_path=/sdcard/Books` and grants storage, then runs every flow (about 5 min; the smoke subset about 3). Needs the 5 test epubs in `/sdcard/Books` (or `-BooksDir`). Maestro lives in `C:\Users\backs\maestro` (on PATH). The reader text is a Canvas, so flows assert the footer (`immersive_footer_text`), the seek bar and other view ids, not the page text. The app does not scan on start: `00_sync` presses Sync. Run the smoke subset after each implementation and the full suite before a release; add a flow for each new feature (tag it `smoke` only if it is a main path).
 - Instrumented tests: `LibraryInstrumentedTest`, `LibraryScreenTest`, `SettingsScreenTest`. They are not run in CI.
 - `jacocoTestReport` task exists for debug unit-test coverage.
-- Current status (last run on this tree): `:app:testDebugUnitTest` 38 tests and `:fruscio-reading-engine:testDebugUnitTest` 58 tests pass. Maestro full suite: 18 of 19 on the last run (flow 17 asserted the old Settings subtitle and was fixed afterwards); smoke 6 of 6.
+- Current status (last run on this tree): `:app:testDebugUnitTest` 38 tests and `:fruscio-reading-engine:testDebugUnitTest` 59 tests pass. Maestro full suite: 22 of 22 flows pass.
 - Known gap: no EPUB-fixture end-to-end test of `syncLibrary()` through the real parser. Check whether `LibraryRepositorySyncTest` covers it before adding one.
 
 ## 10. CI
@@ -204,16 +204,15 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 ## 11. Known issues and technical debt
 
 1. **Migrations.** Schema 7 is the baseline and nothing is wiped any more: every version bump needs a migration (section 4).
-2. **Wrong chapter in the footer and the TOC highlight.** `NativeReaderActivity.tocTitle()` and `openTocPanel()` use `lastOrNull`/`indexOfLast { it.index <= chapter }`: when one spine file carries several TOC entries (fragments), the last one wins instead of the one reached. Not fixed.
-3. **Duplicate `LibraryConfig` fallback.** `ReaderSettingsBottomSheet` falls back to `LibraryConfig(ctx)` (lines 45 and 102) when the host is not a `ReaderHost`; with `NativeReaderActivity` it uses the app-wide instance.
-4. **Format support is EPUB and CBZ.** PDF is in `EbookFormat` but has no `ParserStrategy`; CBR does not exist yet. The scanner filters on `supportedFormats`, so they are skipped. No Maestro flow covers CBZ yet.
-5. **Storage permissions.** `MANAGE_EXTERNAL_STORAGE` plus legacy `READ/WRITE_EXTERNAL_STORAGE` with `maxSdkVersion`. This needs a clear permission UX.
-6. **Tests and language.** Maestro and `androidTest` assert Italian text; `maestro/run.ps1` sets the app language to `it` on Android < 13.
-7. **Version.** `versionCode` / `versionName` in `app/build.gradle` are set by hand: before each `v*.*.*` tag raise `versionCode` (updates over an older install are refused otherwise) and set `versionName` to the tag without the `v`.
-8. **Licensing.** The project is Apache-2.0: `LICENSE`, `README.md` and the `FruscioApp.kt` header agree. The only source header is in `FruscioApp.kt`. epublib is LGPL-3.0 (listed in `AboutMenu.kt`). Do not change license text without asking.
-9. **Build artifacts in repo root.** `build.log` and `mupdf-font-debug.log` are untracked logs and are gitignored. Do not treat them as sources.
-10. **Still open from the inefficiency review**: cover decode at full resolution (`CoverManager` still uses `decodeByteArray` without `inSampleSize`), Compose recomposition work in `MainActivity` (typography and color scheme rebuilt each recomposition), and reader saves that go through a full `LibraryViewModel` instead of the repository directly. Verify each against the code before changing it.
-11. **`ReaderView.onDraw` crash seen once** (`ArrayIndexOutOfBoundsException length=0; index=1`); the `ParagraphIndent` copy-on-write is the suspected fix, not reproduced since. If it recurs, take the full `adb logcat -b crash`.
+2. **Duplicate `LibraryConfig` fallback.** `ReaderSettingsBottomSheet` falls back to `LibraryConfig(ctx)` (lines 45 and 102) when the host is not a `ReaderHost`; with `NativeReaderActivity` it uses the app-wide instance.
+3. **Format support is EPUB and CBZ.** PDF is in `EbookFormat` but has no `ParserStrategy`; CBR does not exist yet. The scanner filters on `supportedFormats`, so they are skipped. No Maestro flow covers CBZ yet.
+4. **Storage permissions.** `MANAGE_EXTERNAL_STORAGE` plus legacy `READ/WRITE_EXTERNAL_STORAGE` with `maxSdkVersion`. This needs a clear permission UX.
+5. **Tests and language.** Maestro and `androidTest` assert Italian text; `maestro/run.ps1` sets the app language to `it` on Android < 13.
+6. **Version.** `versionCode` / `versionName` in `app/build.gradle` are set by hand: before each `v*.*.*` tag raise `versionCode` (updates over an older install are refused otherwise) and set `versionName` to the tag without the `v`.
+7. **Licensing.** The project is Apache-2.0: `LICENSE`, `README.md` and the `FruscioApp.kt` header agree. The only source header is in `FruscioApp.kt`. epublib is LGPL-3.0 (listed in `AboutMenu.kt`). Do not change license text without asking.
+8. **Build artifacts in repo root.** `build.log` and `mupdf-font-debug.log` are untracked logs and are gitignored. Do not treat them as sources.
+9. **Still open from the inefficiency review**: Compose recomposition work in `MainActivity` (typography and color scheme rebuilt each recomposition), and reader saves that go through a full `LibraryViewModel` instead of the repository directly. Verify each against the code before changing it.
+10. **`ReaderView.onDraw` crash seen once** (`ArrayIndexOutOfBoundsException length=0; index=1`); the `ParagraphIndent` copy-on-write is the suspected fix, not reproduced since. If it recurs, take the full `adb logcat -b crash`.
 
 ## 12. Working rules for agents
 

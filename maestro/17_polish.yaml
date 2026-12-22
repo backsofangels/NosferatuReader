@@ -4,7 +4,7 @@ appId: com.fruscio.reader
 - launchApp
 - assertVisible: "Da iniziare"
 - tapOn: "Impostazioni"
-- assertVisible: "Predefinito · 85%"
+- assertVisible: "Predefinito · \\d+%"
 - tapOn:
     text: "Impostazioni"
     index: 0

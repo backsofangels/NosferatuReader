@@ -1,0 +1,30 @@
+# Three TOC entries in one spine file: the menu names the section reached, not the last one of the file.
+# Needs maestro/fixtures on the device (run.ps1 pushes them for the flows tagged `fixtures`).
+appId: com.fruscio.reader
+tags: [fixtures]
+---
+- launchApp
+- tapOn: "Sincronizza"
+- tapOn: "Libreria"
+- extendedWaitUntil:
+    visible: "AAA Prova indice"
+    timeout: 60000
+- tapOn: "AAA Prova indice"
+- assertVisible:
+    id: immersive_footer_text
+- tapOn:
+    point: "50%,50%"
+- assertVisible:
+    id: menu_page_text
+    text: "Sezione 1 · .*"
+# Jumps from the index, not page turns: the page count depends on the font size left by earlier flows.
+- tapOn: "Indice"
+- tapOn: "Sezione 2"
+- assertVisible:
+    id: menu_page_text
+    text: "Sezione 2 · .*"
+- tapOn: "Indice"
+- tapOn: "Sezione 3"
+- assertVisible:
+    id: menu_page_text
+    text: "Sezione 3 · .*"

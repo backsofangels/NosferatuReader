@@ -22,6 +22,7 @@ Fruscio is an e-reader for **Fruscio OS** and any other AOSP-based tablet. It ha
 * **Stays out of the way.** Reading is full screen, with a thin progress strip. Font, size, spacing, margins, brightness, table of contents and bookmarks are one tap away.
 * **Remembers.** The last position of each book and your settings are saved with Room and SharedPreferences.
 * **Three backgrounds.** White, cream and dark.
+* **Six languages.** English, Italian, Spanish, French, German and Portuguese, following the device or picked in Settings.
 
 PDF is in the data model but the scanner does not pick it up yet. CBR is not implemented.
 
@@ -56,7 +57,7 @@ Use the Gradle wrapper. On Windows, run `gradlew.bat` in PowerShell; elsewhere, 
 .\gradlew.bat assembleRelease
 ```
 
-`assembleRelease` produces an unsigned APK. CI signs it.
+`assembleRelease` shrinks code and resources with R8 and produces an unsigned APK. CI signs it. `:app:assemblePerf` builds the same thing signed with the debug key, to try it on an emulator.
 
 If `processDebugResources` fails with an `IOException` about `R.jar`, a Windows process is holding the file. Run `.\gradlew.bat clean assembleDebug`.
 
@@ -72,7 +73,7 @@ Unit tests run on the JVM, with Robolectric where Android classes are needed:
 
 The instrumented tests in `app/src/androidTest` need a device or emulator and do not run in CI.
 
-End-to-end flows are in `maestro/`, run with [Maestro](https://maestro.mobile.dev) on an emulator only (the script refuses physical devices). `.\maestro\run.ps1` runs the full suite, and `-Smoke` runs the main flows in about three minutes. The flows need five test EPUBs in `/sdcard/Books`.
+End-to-end flows are in `maestro/`, run with [Maestro](https://maestro.mobile.dev) on an emulator only (the script refuses physical devices). `.\maestro\run.ps1` runs the full suite, and `-Smoke` runs the main flows in about three minutes. The flows need five test EPUBs in `/sdcard/Books`; the two extra test books are in `maestro/fixtures/`.
 
 ## Continuous integration
 

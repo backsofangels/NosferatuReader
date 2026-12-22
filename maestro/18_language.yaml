@@ -1,0 +1,27 @@
+# Settings > Aspetto > Lingua: every language applies at once and survives a restart; Italian is put back at the end.
+appId: com.fruscio.reader
+---
+- launchApp
+- tapOn: "Impostazioni"
+- tapOn: "Aspetto e tipografia"
+- tapOn: "English"
+- assertVisible: "Appearance and typography"
+- tapOn: "Appearance and typography"
+- tapOn: "Español"
+- assertVisible: "Apariencia y tipografía"
+- tapOn: "Apariencia y tipografía"
+- tapOn: "Français"
+- assertVisible: "Apparence et typographie"
+- tapOn: "Apparence et typographie"
+- tapOn: "Deutsch"
+- assertVisible: "Darstellung und Typografie"
+- tapOn: "Darstellung und Typografie"
+- tapOn: "Português"
+- assertVisible: "Aparência e tipografia"
+# the choice is kept across a restart
+- launchApp
+- assertVisible: "Início"
+- tapOn: "Configurações"
+- tapOn: "Aparência e tipografia"
+- tapOn: "Italiano"
+- assertVisible: "Aspetto e tipografia"

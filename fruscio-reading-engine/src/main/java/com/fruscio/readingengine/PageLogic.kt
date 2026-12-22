@@ -36,6 +36,15 @@ object PageLogic {
     }
 
     /**
+     * True if the element at [offset] starts before the end of [page]. A null [offset] (not in the laid out text) counts
+     * as reached, except when only the start of the chapter is laid out ([headOnly]): then it lies further on.
+     */
+    fun reached(offset: Int?, pageStartOffsets: List<Int>, page: Int, headOnly: Boolean): Boolean {
+        if (offset == null) return !headOnly
+        return page + 1 >= pageStartOffsets.size || offset < pageStartOffsets[page + 1]
+    }
+
+    /**
      * The central block ([center] of the view on both axes, 0.4 = 30%..70% like the Readium reader) is [TapZone.CENTER],
      * everything else is a side tap; right half goes forward unless [invert] swaps the sides.
      */
