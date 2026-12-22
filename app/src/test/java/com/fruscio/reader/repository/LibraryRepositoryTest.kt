@@ -7,6 +7,9 @@ import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.nio.file.Files
 import com.fruscio.reader.data.BookDao
+import com.fruscio.reader.data.EbookEntity
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import com.fruscio.reader.library.CoverManager
 import com.fruscio.reader.library.LibraryConfig
 import com.fruscio.reader.library.LibraryScanner
@@ -59,6 +62,18 @@ class LibraryRepositoryTest {
 
             verify(bookDao).insertBook(any())
             tmp.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun allBooks_readsOldAuthorPlaceholderAsUnknown() {
+        runBlocking {
+            val bookDao: BookDao = mock()
+            val row = EbookEntity(title = "t", author = "Autore Sconosciuto", filePath = "/b.cbz", lastModified = 1L, format = "CBZ")
+            whenever(bookDao.getAllBooksFlow()).thenReturn(flowOf(listOf(row)))
+            val repo = LibraryRepository(bookDao, mock(), mock(), mock())
+
+            assertNull(repo.allBooks.first().single().author)
         }
     }
 }
