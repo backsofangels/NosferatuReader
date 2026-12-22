@@ -34,6 +34,15 @@ class PageLogicTest {
         assertEquals(3, PageLogic.pageForOffset(starts, 9999))
     }
 
+    @Test fun reachedCountsElementsUpToTheEndOfThePage() {
+        val starts = listOf(0, 100, 250)
+        assertEquals(true, PageLogic.reached(99, starts, 0, false))
+        assertEquals(false, PageLogic.reached(100, starts, 0, false))
+        assertEquals(true, PageLogic.reached(900, starts, 2, false))
+        assertEquals(true, PageLogic.reached(null, starts, 0, false))
+        assertEquals(false, PageLogic.reached(null, starts, 0, true))
+    }
+
     @Test fun tapZonesMatchTheReadiumReader() {
         // 800x1200: centre block is x 240..560, y 360..840
         assertEquals(TapZone.CENTER, PageLogic.tapZone(400f, 600f, 800, 1200, false))

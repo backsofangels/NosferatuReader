@@ -236,6 +236,9 @@ class ReaderView @JvmOverloads constructor(
         return true
     }
 
+    /** True if the element with this id is on the page on screen or before it. */
+    fun hasReached(id: String): Boolean = PageLogic.reached(anchors[id], pageOffsets, page, cutEnd && !cutStart)
+
     /** Moves to [fraction] (0..1) of the chapter on screen. */
     fun goToFraction(fraction: Float) {
         if (layout == null) return
