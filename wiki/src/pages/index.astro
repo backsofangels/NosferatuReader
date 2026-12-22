@@ -7,7 +7,7 @@ const download = `${repo}/releases/latest`;
 
 const title = 'Fruscio, an EPUB and CBZ reader for Android tablets';
 const description =
-  'A free, open-source ebook and comic reader for Android 7.1 and newer. It reads the books in one folder on your tablet. No store and no account.';
+  'A free, open-source ebook and comic reader for Android 7.1 and newer. It reads the books and comics in a folder on your tablet, without a store or an account.';
 
 const themes = [
   { id: 'white', name: 'White' },
@@ -19,6 +19,7 @@ const controls = [
   ['Type', 'System serif, Literata, Lora, Source Serif 4 or Atkinson Hyperlegible. Size and bold.'],
   ['Layout', 'Line spacing, side, top and bottom margins, hyphenation, and justified text on Android 8 and newer.'],
   ['Screen', 'Three backgrounds, brightness inside the app, keep the screen on.'],
+  ['Lock screen', 'Optionally shows the cover of the book or comic you are reading.'],
   ['Turning pages', 'Tap zones you can invert, or the volume keys.'],
   ['Finding your place', 'Table of contents, bookmarks, and the last position of every book.'],
   ['Publisher styles', 'Keep the book’s own styling, or switch it off.'],
@@ -59,8 +60,8 @@ const controls = [
         <div class="hero-text">
           <h1>A quiet reader for your Android tablet.</h1>
           <p class="lede">
-            Fruscio reads the EPUB and CBZ files in a folder you choose, full screen, with a thin progress strip at the
-            bottom. It is free and open source.
+            Fruscio opens the EPUB books and CBZ comics in a folder you choose. You read full screen, with a thin progress
+            strip at the bottom. It is free and open source.
           </p>
           <p class="actions">
             <a class="button" href={download}>Download the APK</a>
@@ -111,18 +112,44 @@ const controls = [
         <h2>Made for old tablets</h2>
         <div class="cols">
           <p>
-            Fruscio is developed with old LCD tablets in mind and tested on a Nexus 7. It needs
-            Android 7.1 or newer.
+            Fruscio is developed with old LCD tablets in mind and tested on a Nexus 7. It needs Android 7.1 or newer.
           </p>
           <p>
-            It is kept light on purpose, so it asks little of an ageing processor. In comics you swipe to turn the page and pinch to zoom.
+            It is kept light on purpose, so that books open quickly on an old processor.
           </p>
         </div>
       </section>
 
+      <section class="shelf">
+        <h2>Novels and comics, one library</h2>
+        <p class="intro">
+          Home keeps the book you were reading at the top, on a colour taken from its cover. In comics you swipe to turn
+          the page and pinch to zoom.
+        </p>
+        <div class="pair">
+          <img
+            src={`${base}shots/home.webp`}
+            alt="Fruscio’s Home screen: Frankenstein at the top with a Continue button, and the Supergirl comic under Not started."
+            width="900"
+            height="1368"
+            loading="lazy"
+          />
+          <img
+            src={`${base}shots/comic.webp`}
+            alt="The cover of Supergirl: Woman of Tomorrow open full screen in the comic reader."
+            width="900"
+            height="1368"
+            loading="lazy"
+          />
+        </div>
+        <p class="fine">
+          Supergirl: Woman of Tomorrow is by Tom King, Bilquis Evely and Matheus Lopes. Cover art © DC.
+        </p>
+      </section>
+
       <section class="controls">
         <h2>Adjust the page</h2>
-        <p class="intro">The settings stay out of sight while you read. A tap brings them back.</p>
+        <p class="intro">While you read, the settings are hidden. Tap the page to bring them back.</p>
         <dl>
           {
             controls.map(([term, detail]) => (
@@ -140,8 +167,8 @@ const controls = [
         <div class="cols">
           <div>
             <p>
-              Pick a folder and Fruscio builds a library from it, with covers, titles, authors and series. Copy a
-              book in and it appears at the next scan.
+              Pick a folder and Fruscio builds a library from it, with covers, titles, authors and series. Books you
+              copy there appear at the next scan.
             </p>
             <p>
               There is no store, account or cloud sync. The app has no access to the internet.
@@ -151,7 +178,7 @@ const controls = [
             <p>
               Comics show their title and writer when the file includes them. You can read right to left or fit the page to the width.
             </p>
-            <p>Keep your books directly in that folder: Fruscio does not look inside other folders within it.</p>
+            <p>Put your books directly in that folder. Fruscio does not look in its subfolders.</p>
           </div>
         </div>
       </section>
@@ -165,7 +192,7 @@ const controls = [
           </li>
           <li>Allow the install. On Android 7.1, turn on “Unknown sources” in the tablet’s Security settings. Newer versions
             ask when you open the file.</li>
-          <li>Start Fruscio and let it access your files. It needs this to read your books.</li>
+          <li>Start Fruscio and allow it to access your files, so it can read your books.</li>
           <li>In Settings, choose the folder that holds your books.</li>
         </ol>
       </section>
@@ -184,7 +211,7 @@ const controls = [
       <section class="close">
         <h2>Try it on your tablet</h2>
         <a class="button" href={download}>Download the APK</a>
-        <p>Free, from GitHub releases only.</p>
+        <p>It is free and distributed only through GitHub releases.</p>
       </section>
     </main>
 

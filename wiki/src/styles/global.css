@@ -300,6 +300,21 @@ figcaption {
   max-width: 14ch;
 }
 
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 22rem));
+  justify-content: start;
+  gap: clamp(0.75rem, 4vw, 3rem);
+  margin-bottom: 1.25rem;
+}
+
+.pair img {
+  display: block;
+  width: 100%;
+  border: clamp(0.35rem, 1vw, 0.8rem) solid var(--ink);
+  border-radius: clamp(0.8rem, 2vw, 1.4rem);
+}
+
 .cols {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
