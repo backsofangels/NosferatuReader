@@ -12,7 +12,6 @@ appId: com.fruscio.reader
 - assertNotVisible: "CARATTERE"
 - tapOn: "Gestione libreria"
 - assertVisible: "Esporta database"
-- assertVisible: "Reset libreria"
 - back
 - tapOn: "Libreria"
 - tapOn: "Autori"

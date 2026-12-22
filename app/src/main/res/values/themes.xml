@@ -4,6 +4,8 @@
         <item name="readerBackgroundColor">@color/reader_bg_light</item>
         <item name="readerRootBackgroundColor">@color/reader_bg_light</item>
         <item name="readerTextColor">@color/reader_text_light</item>
+        <item name="readerPanelColor">@color/reader_bg_light</item>
+        <item name="readerMutedColor">@color/reader_muted_light</item>
         <item name="readerProgressBackgroundColor">@color/reader_line_light</item>
         <item name="readerProgressColor">@color/reader_progress_light</item>
         <item name="readerAccentColor">@color/reader_text_light</item>
@@ -14,6 +16,8 @@
         <item name="readerBackgroundColor">@color/reader_bg_cream</item>
         <item name="readerRootBackgroundColor">@color/reader_bg_cream</item>
         <item name="readerTextColor">@color/reader_text_cream</item>
+        <item name="readerPanelColor">@color/reader_bg_cream</item>
+        <item name="readerMutedColor">@color/reader_muted_cream</item>
         <item name="readerProgressBackgroundColor">@color/reader_line_cream</item>
         <item name="readerProgressColor">@color/reader_progress_cream</item>
         <item name="readerAccentColor">@color/reader_text_cream</item>
@@ -24,13 +28,32 @@
         <item name="readerBackgroundColor">@color/reader_bg_dark</item>
         <item name="readerRootBackgroundColor">@color/reader_bg_dark</item>
         <item name="readerTextColor">@color/reader_text_dark</item>
+        <item name="readerPanelColor">@color/reader_panel_dark</item>
+        <item name="readerMutedColor">@color/reader_muted_dark</item>
         <item name="readerProgressBackgroundColor">@color/reader_line_dark</item>
         <item name="readerProgressColor">@color/reader_progress_dark</item>
         <item name="readerAccentColor">@color/reader_text_dark</item>
         <item name="android:alertDialogTheme">@style/ReaderDialog.Dark</item>
     </style>
 
-    <!-- Reader dialogs (index, bookmarks) follow the reading theme: colors come from the activity theme attrs. -->
+    <!-- One of the equal-width text actions under the seek bar, set like the app's bottom navigation. -->
+    <style name="ReaderTab">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">56dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:fontFamily">@font/literata_regular</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">?attr/readerTextColor</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+    </style>
+
+    <style name="ReaderDialog.Button" parent="android:Widget.Material.Button.Borderless">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">?attr/readerTextColor</item>
+    </style>
+
+    <!-- Reader dialogs (delete confirm) follow the reading theme: colors come from the activity theme attrs. -->
     <style name="ReaderDialog.Light" parent="android:Theme.Material.Light.Dialog.Alert">
         <item name="android:colorBackgroundFloating">?attr/readerRootBackgroundColor</item>
         <item name="android:colorBackground">?attr/readerRootBackgroundColor</item>
@@ -38,6 +61,8 @@
         <item name="android:textColorSecondary">?attr/readerTextColor</item>
         <item name="android:colorAccent">?attr/readerAccentColor</item>
         <item name="android:windowBackground">@drawable/reader_dialog_bg</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/ReaderDialog.Button</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/ReaderDialog.Button</item>
     </style>
 
     <style name="ReaderDialog.Dark" parent="android:Theme.Material.Dialog.Alert">
@@ -47,5 +72,7 @@
         <item name="android:textColorSecondary">?attr/readerTextColor</item>
         <item name="android:colorAccent">?attr/readerAccentColor</item>
         <item name="android:windowBackground">@drawable/reader_dialog_bg</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/ReaderDialog.Button</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/ReaderDialog.Button</item>
     </style>
 </resources>

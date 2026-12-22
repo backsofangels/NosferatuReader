@@ -1,6 +1,5 @@
 package com.fruscio.reader.reader
 
-import android.app.AlertDialog
 import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
@@ -41,7 +40,7 @@ import kotlin.math.roundToInt
  * Positions are saved as locators in the same JSON shape as the text reader (href = the page's name in the archive),
  * so the library's progress bars and "continue reading" work unchanged.
  */
-class ComicReaderActivity : AppCompatActivity() {
+class ComicReaderActivity : AppCompatActivity(), ReaderHost {
     private val app get() = application as FruscioApp
     private val libraryConfig get() = app.libraryConfig
     private val readerConfig by lazy { ReaderConfig(this) }
@@ -89,7 +88,10 @@ class ComicReaderActivity : AppCompatActivity() {
 
         findViewById<ImageView>(R.id.btn_back).setOnClickListener { onBackPressedDispatcher.onBackPressed() }
         findViewById<ImageView>(R.id.btn_bookmark_toggle).setOnClickListener { toggleBookmark() }
-        findViewById<ImageView>(R.id.btn_reader_settings).setOnClickListener { openSettings() }
+        findViewById<TextView>(R.id.btn_reader_settings).apply {
+            setText(R.string.comic_settings_title)
+            setOnClickListener { ReaderSettingsBottomSheet.show(this@ComicReaderActivity, SheetKind.SETTINGS) }
+        }
         findViewById<View>(R.id.btn_toc).visibility = View.GONE // a comic has no index
         findViewById<View>(R.id.btn_bookmarks).setOnClickListener { openBookmarksPanel() }
         setupSeekBar()
@@ -130,22 +132,31 @@ class ComicReaderActivity : AppCompatActivity() {
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
-    private fun openSettings() {
-        val labels = arrayOf(getString(R.string.comic_rtl), getString(R.string.comic_fit_width))
-        val checked = booleanArrayOf(libraryConfig.comicRtl, libraryConfig.comicFitWidth)
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.comic_settings_title)
-            .setMultiChoiceItems(labels, checked) { _, which, on ->
-                if (which == 0) libraryConfig.updateComicRtl(on) else libraryConfig.updateComicFitWidth(on)
-                view.settings = comicSettings()
-            }
-            .setPositiveButton(R.string.action_ok, null)
-            .show()
-        hideStatusBar(dialog)
+    // --- host contract with the sheets ------------------------------------------------------------
+
+    override val isComic = true
+    override fun provideLibraryConfig() = libraryConfig
+    override fun provideReaderConfig() = readerConfig
+
+    override fun applyReaderPreferences() {
+        val mode = if (readerConfig.readingBackgroundMode >= 0f) readerConfig.readingBackgroundMode.toInt() else libraryConfig.backgroundMode.toInt()
+        if (mode != themeMode) return recreate() // the bars are themed from XML attrs; the page comes back through STATE_LOCATOR
+        view.settings = comicSettings()
+        applyWindowSettings()
     }
 
-    private fun hideStatusBar(d: android.app.Dialog) {
-        d.window?.let { WindowCompat.getInsetsController(it, it.decorView).hide(WindowInsetsCompat.Type.statusBars()) }
+    private fun bookmarks() = bookmarkStore.listBookmarksForBookKey(bookKey).sortedBy { it.progression }
+
+    override fun sheetEntries(kind: SheetKind) = bookmarkEntries(this, bookmarks())
+
+    override fun openEntry(kind: SheetKind, position: Int) {
+        val name = bookmarks().getOrNull(position)?.href ?: return
+        book?.indexOfPage(name)?.takeIf { it >= 0 }?.let { view.goTo(it) }
+    }
+
+    override fun removeBookmark(position: Int) {
+        bookmarks().getOrNull(position)?.let { bookmarkStore.removeBookmarkForBookKey(bookKey, it.locatorJson) }
+        updateBookmarkIcon()
     }
 
     // --- pages and position ---------------------------------------------------------------------
@@ -157,6 +168,7 @@ class ComicReaderActivity : AppCompatActivity() {
         }
 
         override fun onPageChanged(index: Int, count: Int) {
+            com.fruscio.reader.ui.LockWallpaper.syncInBackground(this@ComicReaderActivity, libraryConfig, intent.getStringExtra("BOOK_COVER"))
             val b = book ?: return
             val total = if (count > 1) index / (count - 1).toDouble() else 0.0
             lastLocator = JSONObject()
@@ -180,8 +192,8 @@ class ComicReaderActivity : AppCompatActivity() {
         val percent = (total * 100).roundToInt().coerceIn(0, 100)
         val pageText = getString(R.string.page_of_chapter, index + 1, count)
         val title = findViewById<TextView>(R.id.menu_book_title).text
+        findViewById<TextView>(R.id.immersive_footer_chapter).text = if (libraryConfig.statusTitle) title else ""
         findViewById<TextView>(R.id.immersive_footer_text).text = listOfNotNull(
-            title.takeIf { libraryConfig.statusTitle },
             pageText.takeIf { libraryConfig.statusPercent },
             getString(R.string.percent_format, percent).takeIf { libraryConfig.statusPercent },
         ).joinToString(" · ")
@@ -230,6 +242,7 @@ class ComicReaderActivity : AppCompatActivity() {
         findViewById<ImageView>(R.id.btn_bookmark_toggle).setImageResource(
             if (bookmarksOnPage().isNotEmpty()) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark_outline,
         )
+        findViewById<View>(R.id.bookmark_ribbon).visibility = if (bookmarksOnPage().isNotEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun toggleBookmark() {
@@ -249,18 +262,7 @@ class ComicReaderActivity : AppCompatActivity() {
         updateBookmarkIcon()
     }
 
-    private fun openBookmarksPanel() {
-        val list = bookmarkStore.listBookmarksForBookKey(bookKey).sortedBy { it.progression }
-        val dialog = AlertDialog.Builder(this).setTitle(R.string.bookmarks_title)
-        if (list.isEmpty()) {
-            dialog.setMessage(R.string.bookmarks_empty_hint).setPositiveButton(R.string.action_ok, null)
-        } else {
-            dialog.setItems(list.map { it.chapterTitle ?: it.href }.toTypedArray()) { _, which ->
-                book?.indexOfPage(list[which].href)?.takeIf { it >= 0 }?.let { view.goTo(it) }
-            }.setNegativeButton(R.string.action_cancel, null)
-        }
-        hideStatusBar(dialog.show())
-    }
+    private fun openBookmarksPanel() = ReaderSettingsBottomSheet.show(this, SheetKind.BOOKMARKS)
 
     // --- lifecycle ------------------------------------------------------------------------------
 

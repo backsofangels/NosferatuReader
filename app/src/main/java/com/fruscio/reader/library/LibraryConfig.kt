@@ -41,6 +41,8 @@ class LibraryConfig(private val context: Context) {
         private const val KEY_STATUS_PERCENT = "status_percent"
         private const val KEY_TAP_CENTER = "tap_center"
         private const val KEY_VOLUME_STEP = "volume_step"
+        private const val KEY_LOCK_COVER = "lock_cover"
+        private const val KEY_LOCK_COVER_APPLIED = "lock_cover_applied"
         private const val KEY_COMIC_RTL = "comic_rtl"
         private const val KEY_COMIC_FIT_WIDTH = "comic_fit_width"
         // Avoid accessing Android Environment at class initialization time so JVM unit tests
@@ -193,6 +195,20 @@ class LibraryConfig(private val context: Context) {
         keepScreenOn = newValue
         prefs.edit { putBoolean(KEY_KEEP_SCREEN_ON, newValue) }
     }
+
+    /** Lock screen shows the cover of the book being read. Off by default: it replaces the user's wallpaper. */
+    var lockCover by mutableStateOf(prefs.getBoolean(KEY_LOCK_COVER, false))
+        private set
+
+    fun updateLockCover(newValue: Boolean) {
+        lockCover = newValue
+        prefs.edit { putBoolean(KEY_LOCK_COVER, newValue) }
+    }
+
+    /** Cover last put on the lock screen, null if the app did not set it. */
+    var lockCoverApplied: String?
+        get() = prefs.getString(KEY_LOCK_COVER_APPLIED, null)
+        set(value) = prefs.edit { putString(KEY_LOCK_COVER_APPLIED, value) }
 
     var statusClock by mutableStateOf(prefs.getBoolean(KEY_STATUS_CLOCK, true))
         private set

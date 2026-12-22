@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams
 import android.content.DialogInterface
 import androidx.core.view.WindowCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.foundation.background
@@ -26,16 +27,35 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.fruscio.reader.R
 import com.fruscio.reader.library.LibraryConfig
 import com.fruscio.reader.library.ReaderConfig
+import com.fruscio.reader.ui.AppColors
 import com.fruscio.reader.ui.LocalAppColors
 import com.fruscio.reader.ui.appColorsFor
 import com.fruscio.reader.ui.withTitleFont
+import com.fruscio.reader.ui.components.fontsettings.ComicSheet
 import com.fruscio.reader.ui.components.fontsettings.ReaderTextSettings
 
+/** The reader's one bottom sheet: settings, index or bookmarks, all in the colours of the reading theme. */
 class ReaderSettingsBottomSheet : BottomSheetDialogFragment() {
+
+    private val kind get() = SheetKind.valueOf(arguments?.getString(ARG_KIND) ?: SheetKind.SETTINGS.name)
+
+    private fun mode(): Float {
+        val host = activity as? ReaderHost
+        val reader = host?.provideReaderConfig()?.readingBackgroundMode ?: -1f
+        return if (reader >= 0f) reader else (host?.provideLibraryConfig() ?: LibraryConfig(requireContext())).backgroundMode
+    }
+
+    // On the dark page the sheet is lifted to the surface colour, so chips and buttons on it move one step up.
+    private fun sheetColors(): AppColors = appColorsFor(mode()).let {
+        if (mode().toInt() == 2) it.copy(bg = it.surface, surface = it.divider) else it
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         val root = inflater.inflate(R.layout.reader_settings_popup, container, false)
         val compose = root.findViewById<ComposeView>(R.id.reader_settings_compose)
+
+        // The index and the bookmarks belong to a book that a restored activity has not loaded yet.
+        if (savedInstanceState != null && kind != SheetKind.SETTINGS) dismissAllowingStateLoss()
 
         // Safe composition strategy
         try { compose.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) } catch (_: Exception) {}
@@ -46,9 +66,8 @@ class ReaderSettingsBottomSheet : BottomSheetDialogFragment() {
             val libraryConfig = act?.provideLibraryConfig() ?: LibraryConfig(ctx)
             val readerConfig = act?.provideReaderConfig() ?: ReaderConfig(ctx)
 
-            val selectionBgMode = if (readerConfig.readingBackgroundMode >= 0f) readerConfig.readingBackgroundMode.toInt() else libraryConfig.backgroundMode.toInt()
-            val appColors = appColorsFor(selectionBgMode.toFloat())
-            val isDark = selectionBgMode == 2
+            val appColors = sheetColors()
+            val isDark = mode().toInt() == 2
             val colorScheme = if (isDark) {
                 darkColorScheme().copy(
                     background = appColors.bg,
@@ -69,16 +88,17 @@ class ReaderSettingsBottomSheet : BottomSheetDialogFragment() {
 
             MaterialTheme(colorScheme = colorScheme, typography = baseTypography) {
                 CompositionLocalProvider(LocalAppColors provides appColors) {
-                    ReaderTextSettings(
-                        libraryConfig = libraryConfig,
-                        readerConfig = readerConfig,
-                        onPreferenceChanged = { (activity as? ReaderHost)?.applyReaderPreferences() },
-                        onThemeChosen = { mode ->
-                            readerConfig.updateReadingBackgroundMode(mode.toFloat())
-                            (activity as? ReaderHost)?.applyReaderPreferences()
-                            dismiss()
-                        }
-                    )
+                    val host = act ?: return@CompositionLocalProvider
+                    val themeChosen: (Int) -> Unit = { mode ->
+                        readerConfig.updateReadingBackgroundMode(mode.toFloat())
+                        host.applyReaderPreferences()
+                        dismiss()
+                    }
+                    when {
+                        kind != SheetKind.SETTINGS -> ReaderListSheet(host, kind) { dismiss() }
+                        host.isComic -> ComicSheet(libraryConfig, readerConfig, host::applyReaderPreferences, themeChosen)
+                        else -> ReaderTextSettings(libraryConfig, readerConfig, host::applyReaderPreferences, themeChosen)
+                    }
                 }
             }
         }
@@ -98,35 +118,21 @@ class ReaderSettingsBottomSheet : BottomSheetDialogFragment() {
                 bottomSheet.layoutParams = lp
                 bottomSheet.requestLayout()
 
-                // Apply theme background
-                try {
-                    val libraryConfig = (activity as? ReaderHost)?.provideLibraryConfig() ?: LibraryConfig(requireContext())
-                    val rc = (activity as? ReaderHost)?.provideReaderConfig()
-                    val mode = if (rc != null && rc.readingBackgroundMode >= 0f) rc.readingBackgroundMode else libraryConfig.backgroundMode
-                    val radius = 12 * resources.displayMetrics.density
-                    bottomSheet.background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(appColorsFor(mode).bg.toArgb())
-                        cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
-                    }
-                } catch (_: Exception) {}
+                val radius = 16 * resources.displayMetrics.density
+                bottomSheet.background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(sheetColors().bg.toArgb())
+                    setStroke((resources.displayMetrics.density).toInt().coerceAtLeast(1), sheetColors().divider.toArgb())
+                    cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
+                }
 
-                try {
-                    val behavior = BottomSheetBehavior.from(bottomSheet)
-                    try { behavior.isFitToContents = true } catch (_: Throwable) {}
-                    try { behavior.isHideable = true } catch (_: Throwable) {}
-                    try { behavior.skipCollapsed = false } catch (_: Throwable) {}
+                val behavior = BottomSheetBehavior.from(bottomSheet)
+                behavior.skipCollapsed = true
+                behavior.state = BottomSheetBehavior.STATE_EXPANDED
+                // A long list scrolls itself: a drag on it must not pull the sheet down.
+                behavior.isDraggable = kind == SheetKind.SETTINGS
 
-                    bottomSheet.post {
-                        try {
-                            val contentH = if (bottomSheet.height > 0) bottomSheet.height else bottomSheet.measuredHeight
-                            if (contentH > 0) {
-                                try { behavior.peekHeight = contentH } catch (_: Throwable) {}
-                            }
-                            try { behavior.state = BottomSheetBehavior.STATE_COLLAPSED } catch (_: Throwable) {}
-                        } catch (_: Throwable) {}
-                    }
-                } catch (_: Exception) {}
-                dlg?.window?.setDimAmount(0f)
+                // The settings show their effect on the page live, so it is not dimmed.
+                if (kind == SheetKind.SETTINGS) dlg?.window?.setDimAmount(0f)
                 // Try to hide system status bar on the dialog's window so it doesn't show when the sheet appears
                 try {
                     val dlgWindow = dlg?.window
@@ -156,5 +162,16 @@ class ReaderSettingsBottomSheet : BottomSheetDialogFragment() {
                 } catch (_: Exception) {}
             }
         } catch (_: Exception) {}
+    }
+
+    companion object {
+        private const val ARG_KIND = "kind"
+
+        fun show(activity: FragmentActivity, kind: SheetKind) {
+            if (activity.supportFragmentManager.findFragmentByTag(kind.name) != null) return
+            ReaderSettingsBottomSheet()
+                .apply { arguments = Bundle().apply { putString(ARG_KIND, kind.name) } }
+                .show(activity.supportFragmentManager, kind.name)
+        }
     }
 }

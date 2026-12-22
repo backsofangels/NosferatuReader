@@ -92,6 +92,7 @@
     <string name="brightness_high">Alto</string>
     <string name="brightness_max">Máximo</string>
     <string name="setting_keep_screen_on">Pantalla siempre encendida</string>
+    <string name="setting_lock_cover">Portada en la pantalla de bloqueo</string>
     <string name="category_status_bar">Barra de estado</string>
     <string name="setting_status_clock">Mostrar la hora</string>
     <string name="setting_status_battery">Mostrar la batería</string>
@@ -203,6 +204,8 @@
     <string name="action_ok">OK</string>
     <!-- Language -->
     <string name="setting_language">Idioma</string>
+    <string name="setting_device">Ajustes del dispositivo</string>
+    <string name="summary_device">Wi-Fi, pantalla, sonido</string>
     <string name="language_system">Sistema</string>
     <string name="toc_unavailable">Índice no disponible</string>
     <string name="zone_previous">Página anterior</string>

@@ -61,6 +61,7 @@ import com.fruscio.reader.library.LibraryConfig
 import com.fruscio.reader.library.LibraryFilterTab
 import com.fruscio.reader.ui.AppColors
 import com.fruscio.reader.ui.LocalAppColors
+import com.fruscio.reader.ui.LockWallpaper
 import com.fruscio.reader.ui.appColorsFor
 import com.fruscio.reader.ui.screens.settings.SettingsScreen
 
@@ -88,6 +89,10 @@ class MainActivity: AppCompatActivity() {
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val libraryConfig = (application as FruscioApp).libraryConfig
+
+            // Same book as the top of Home.
+            val readingCover = uiState.books.filter { it.progression > 0.0 && it.progression < 0.99 }.maxByOrNull { it.lastReadAt }?.coverPath
+            androidx.compose.runtime.LaunchedEffect(libraryConfig.lockCover, readingCover) { syncLockWallpaper(readingCover) }
 
             val appColors = appColorsFor(libraryConfig.backgroundMode)
             val isDark = libraryConfig.backgroundMode.toInt() == 2
@@ -325,8 +330,13 @@ class MainActivity: AppCompatActivity() {
             putExtra("BOOK_ID", book.id)
             putExtra("BOOK_TITLE", book.displayTitle())
             putExtra("BOOK_AUTHOR", book.author?.displayAuthor())
+            // The reader puts it on the lock screen once the book is up, so opening does not wait for it.
+            putExtra("BOOK_COVER", book.coverPath)
             putExtra("LAST_LOCATION_JSON", book.lastLocationJson)
         }
         startActivity(intent)
     }
+
+    private fun syncLockWallpaper(coverPath: String?) =
+        LockWallpaper.syncInBackground(this, (application as FruscioApp).libraryConfig, coverPath)
 }

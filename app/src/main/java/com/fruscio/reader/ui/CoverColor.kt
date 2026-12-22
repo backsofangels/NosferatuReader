@@ -84,7 +84,7 @@ internal fun contrastWithWhite(color: Int): Double {
 // A new cover is a new file name (CoverManager), so the path is a safe key.
 private val cache = ConcurrentHashMap<Pair<String, Boolean>, Int>()
 
-private fun read(path: String, dark: Boolean): Int? {
+internal fun readCoverColor(path: String, dark: Boolean): Int? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(path, bounds)
     val options = BitmapFactory.Options().apply { inSampleSize = (maxOf(bounds.outWidth, bounds.outHeight) / 64).coerceAtLeast(1) }
@@ -100,7 +100,7 @@ fun rememberCoverFieldColor(path: String?, dark: Boolean): Color {
     val fallback = if (dark) PETROL_DARK else PETROL
     val color by produceState(path?.let { cache[it to dark] } ?: fallback, path, dark) {
         value = if (path == null) fallback else cache[path to dark]
-            ?: withContext(Dispatchers.IO) { read(path, dark) }?.also { cache[path to dark] = it } ?: fallback
+            ?: withContext(Dispatchers.IO) { readCoverColor(path, dark) }?.also { cache[path to dark] = it } ?: fallback
     }
     return Color(color)
 }

@@ -92,6 +92,7 @@
     <string name="brightness_high">Élevée</string>
     <string name="brightness_max">Maximale</string>
     <string name="setting_keep_screen_on">Garder l\'écran allumé</string>
+    <string name="setting_lock_cover">Couverture sur l’écran de verrouillage</string>
     <string name="category_status_bar">Barre d\'état</string>
     <string name="setting_status_clock">Afficher l\'heure</string>
     <string name="setting_status_battery">Afficher la batterie</string>
@@ -203,6 +204,8 @@
     <string name="action_ok">OK</string>
     <!-- Language -->
     <string name="setting_language">Langue</string>
+    <string name="setting_device">Paramètres de l’appareil</string>
+    <string name="summary_device">Wi-Fi, écran, son</string>
     <string name="language_system">Système</string>
     <string name="toc_unavailable">Sommaire non disponible</string>
     <string name="zone_previous">Page précédente</string>

@@ -8,7 +8,7 @@ android
 
 ## Users
 
-Readers using a tablet running Fruscio OS (or any AOSP-based device, minSdk 25). Their job: read ebooks from a local folder tree, long sessions, with no distractions between them and the text.
+Readers using an AOSP-based tablet (minSdk 25). Their job: read ebooks from a local folder tree, long sessions, with no distractions between them and the text.
 
 ## Product Purpose
 
@@ -20,7 +20,7 @@ A calm, firm, high-contrast minimal reader. Chosen by the user as the differenti
 
 ## Operating Context
 
-- Device: tablets on Fruscio OS or any AOSP-based system.
+- Device: any AOSP-based tablet.
 - Books live in a user-chosen local folder. The scanner reads only the files directly in that folder, no subfolders (Kobo style).
 - Reading happens full-screen with on-demand typographic controls and minimal progress indicators.
 - Reader engine: `fruscio-reading-engine`, for EPUB: native text layout on a Canvas, no WebView.

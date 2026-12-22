@@ -31,6 +31,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import com.fruscio.reader.ui.components.common.SingleChoiceOptionRow
 import com.fruscio.reader.ui.components.common.SectionHeader
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.platform.LocalContext
@@ -125,6 +126,7 @@ private fun booleanSetting(key: SettingKey, c: LibraryConfig): Pair<Boolean, (Bo
     SettingKey.JUSTIFY -> c.justify to c::updateJustify
     SettingKey.HYPHENATION -> c.hyphenation to c::updateHyphenation
     SettingKey.KEEP_SCREEN_ON -> c.keepScreenOn to c::updateKeepScreenOn
+    SettingKey.LOCK_COVER -> c.lockCover to c::updateLockCover
     SettingKey.STATUS_CLOCK -> c.statusClock to c::updateStatusClock
     SettingKey.STATUS_BATTERY -> c.statusBattery to c::updateStatusBattery
     SettingKey.STATUS_TITLE -> c.statusTitle to c::updateStatusTitle
@@ -145,7 +147,7 @@ private fun currentValueText(key: SettingKey, c: LibraryConfig): String? {
 /** A few exclusive choices shown as chips in the row itself; the one nearest to the saved value is selected. */
 @Composable
 private fun <T> ChoiceRow(
-    label: String,
+    label: String?, // null when the page header already says it
     options: List<T>,
     labelRes: (T) -> Int,
     value: (T) -> Float,
@@ -155,7 +157,7 @@ private fun <T> ChoiceRow(
 ) {
     val selected = options.minByOrNull { abs(value(it) - current) }
     Column(Modifier.fillMaxWidth().padding(vertical = dimensionResource(id = R.dimen.spacing_sm))) {
-        Text(label, style = MaterialTheme.typography.titleMedium, color = LocalAppColors.current.onBg)
+        label?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = LocalAppColors.current.onBg) }
         Row(
             Modifier.horizontalScroll(rememberScrollState()).padding(top = dimensionResource(id = R.dimen.spacing_sm)),
             horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.spacing_sm))
@@ -216,7 +218,12 @@ fun CategorySubMenu(
                         }
                     }
                     // Setting the locales recreates the activity with the new strings.
-                    item.key == SettingKey.LANGUAGE -> ChoiceRow(stringResource(id = item.titleRes), LanguageOption.entries, { it.labelRes }, { it.ordinal.toFloat() }, LanguageOption.current().ordinal.toFloat(), { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(it.tag)) })
+                    item.key == SettingKey.LANGUAGE -> Column {
+                        val current = LanguageOption.current()
+                        LanguageOption.entries.forEach { option ->
+                            SingleChoiceOptionRow(stringResource(option.labelRes), option == current, { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(option.tag)) })
+                        }
+                    }
                     item.key == SettingKey.BACKGROUND_COLOR -> ChoiceRow(stringResource(id = item.titleRes), BackgroundColorOption.entries, { it.labelRes }, { it.value }, config.backgroundMode, { config.updateBackgroundMode(it.value) })
                     item.key == SettingKey.BRIGHTNESS -> ChoiceRow(stringResource(id = item.titleRes), BrightnessOption.entries, { it.labelRes }, { it.value }, config.brightness, { config.updateBrightness(it.value) })
                     item.key == SettingKey.TAP_ZONE -> ChoiceRow(stringResource(id = item.titleRes), TapZoneOption.entries, { it.labelRes }, { it.value }, config.tapCenter, { config.updateTapCenter(it.value) })
@@ -267,6 +274,7 @@ private fun categorySummary(category: Int, config: LibraryConfig): String? = whe
     R.string.category_status_bar -> stringResource(R.string.summary_status_bar)
     R.string.category_navigation -> stringResource(R.string.summary_navigation)
     R.string.category_library -> java.io.File(config.rootPath).name.takeIf { it.isNotBlank() }?.let { stringResource(R.string.summary_library_value, it) } ?: stringResource(R.string.summary_library)
+    R.string.setting_language -> stringResource(LanguageOption.current().labelRes)
     R.string.category_about -> stringResource(R.string.summary_about)
     else -> null
 }
@@ -274,6 +282,7 @@ private fun categorySummary(category: Int, config: LibraryConfig): String? = whe
 @Composable
 private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color, config: LibraryConfig) {
     val groupedSettings = settingsList.groupBy { it.categoryRes }.entries.toList()
+    val context = LocalContext.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = 8.dp)
@@ -312,6 +321,19 @@ private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color,
                 }
             }
 
+        }
+
+        // Leaves the app: the launcher has no other way into the device's own settings.
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)) }
+                    .padding(horizontal = dimensionResource(id = R.dimen.spacing_lg), vertical = dimensionResource(id = R.dimen.spacing_md))
+            ) {
+                Text(text = stringResource(R.string.setting_device), color = contentColor, style = MaterialTheme.typography.titleLarge)
+                Text(text = stringResource(R.string.summary_device), color = LocalAppColors.current.onBgMuted, style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }

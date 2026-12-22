@@ -8,6 +8,8 @@ class BookmarkStore(private val context: Context) {
     private val prefs = context.getSharedPreferences("bookmarks_prefs", Context.MODE_PRIVATE)
     // New implementation: use a string-based book identifier (e.g. filename) to scope bookmarks.
     private fun sanitizeBookKey(raw: String): String = raw.replace(Regex("[^A-Za-z0-9_.-]"), "_")
+    // Every version so far wrote all books under this one literal name (an escaped template). It stays, or saved
+    // bookmarks would be lost: each entry carries its own "bookKey", and that is what tells the books apart.
     private fun keyFor(bookKey: String) = "book_${'$'}{sanitizeBookKey(bookKey)}_bookmarks"
 
     fun listBookmarksForBookKey(bookKey: String): List<Bookmark> {
@@ -17,6 +19,7 @@ class BookmarkStore(private val context: Context) {
         val out = mutableListOf<Bookmark>()
         for (i in 0 until arr.length()) {
             val obj = arr.optJSONObject(i) ?: continue
+            if (obj.optString("bookKey") != bookKey) continue
             val locator = obj.optString("locatorJson")
             val href = obj.optString("href")
             val progression = obj.optDouble("progression", 0.0)
@@ -33,7 +36,7 @@ class BookmarkStore(private val context: Context) {
         // avoid duplicates by locatorJson
         for (i in 0 until arr.length()) {
             val obj = arr.optJSONObject(i) ?: continue
-            if (obj.optString("locatorJson") == bookmark.locatorJson) return
+            if (obj.optString("bookKey") == bookKey && obj.optString("locatorJson") == bookmark.locatorJson) return
         }
         val obj = JSONObject()
         obj.put("locatorJson", bookmark.locatorJson)
@@ -53,7 +56,7 @@ class BookmarkStore(private val context: Context) {
         val out = JSONArray()
         for (i in 0 until arr.length()) {
             val obj = arr.optJSONObject(i) ?: continue
-            if (obj.optString("locatorJson") != locatorJson) out.put(obj)
+            if (obj.optString("bookKey") != bookKey || obj.optString("locatorJson") != locatorJson) out.put(obj)
         }
         prefs.edit().putString(key, out.toString()).apply()
     }
@@ -63,7 +66,7 @@ class BookmarkStore(private val context: Context) {
         val arr = JSONArray(prefs.getString(key, "[]") ?: "[]")
         for (i in 0 until arr.length()) {
             val obj = arr.optJSONObject(i) ?: continue
-            if (obj.optString("locatorJson") == locatorJson) return true
+            if (obj.optString("bookKey") == bookKey && obj.optString("locatorJson") == locatorJson) return true
         }
         return false
     }

@@ -92,6 +92,7 @@
     <string name="brightness_high">Hoch</string>
     <string name="brightness_max">Maximal</string>
     <string name="setting_keep_screen_on">Bildschirm eingeschaltet lassen</string>
+    <string name="setting_lock_cover">Cover auf dem Sperrbildschirm</string>
     <string name="category_status_bar">Statusleiste</string>
     <string name="setting_status_clock">Uhrzeit anzeigen</string>
     <string name="setting_status_battery">Akku anzeigen</string>
@@ -203,6 +204,8 @@
     <string name="action_ok">OK</string>
     <!-- Language -->
     <string name="setting_language">Sprache</string>
+    <string name="setting_device">Geräteeinstellungen</string>
+    <string name="summary_device">WLAN, Display, Ton</string>
     <string name="language_system">System</string>
     <string name="toc_unavailable">Inhalt nicht verfügbar</string>
     <string name="zone_previous">Vorherige Seite</string>

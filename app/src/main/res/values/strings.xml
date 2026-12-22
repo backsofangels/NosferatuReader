@@ -105,6 +105,7 @@
     <string name="brightness_high">High</string>
     <string name="brightness_max">Maximum</string>
     <string name="setting_keep_screen_on">Keep screen on</string>
+    <string name="setting_lock_cover">Cover on the lock screen</string>
     <string name="category_status_bar">Status bar</string>
     <string name="setting_status_clock">Show the time</string>
     <string name="setting_status_battery">Show the battery</string>
@@ -219,6 +220,8 @@
     <string name="action_ok">OK</string>
     <!-- Language -->
     <string name="setting_language">Language</string>
+    <string name="setting_device">Device settings</string>
+    <string name="summary_device">Wi-Fi, display, sound</string>
     <string name="language_system">System</string>
     <string name="toc_unavailable">Contents not available</string>
     <string name="language_italian" translatable="false">Italiano</string>

@@ -7,4 +7,7 @@
     <attr name="readerBackgroundColor" format="color" />
     <attr name="readerRootBackgroundColor" format="color" />
     <attr name="readerTextColor" format="color" />
+    <!-- Bars and sheets over the page, and secondary text. -->
+    <attr name="readerPanelColor" format="color" />
+    <attr name="readerMutedColor" format="color" />
 </resources>

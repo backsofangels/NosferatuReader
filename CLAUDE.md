@@ -4,7 +4,7 @@ Guide for AI agents and contributors working in this repository. Read this first
 
 ## 1. What this project is
 
-Fruscio (repo `fruscio`, package `com.fruscio.reader`) is an Android e-reader app for the "Fruscio OS" device family (any AOSP-based tablet, minSdk 25). Its job:
+Fruscio (repo `fruscio`, package `com.fruscio.reader`) is an Android e-reader app for any AOSP-based tablet (minSdk 25). Its job:
 
 1. Scan a local folder tree for ebooks.
 2. Extract metadata and covers, and store them in Room.
@@ -50,12 +50,12 @@ app/src/main/java/com/fruscio/reader/
                              ReaderConfig, LibraryFilterTab, FlowExtension
   parser/                    BookParser (strategy dispatch), ParserStrategy, EpubParser, TocParser, OpfMetadata
   repository/                LibraryRepository (filesystem <-> Room sync, TOC persistence, position updates)
-  reader/                    NativeReaderActivity (default reader, hosts the engine), ReaderHost (contract with the settings sheet), ReaderStatusBar,
+  reader/                    ReaderListSheet (index, bookmarks), NativeReaderActivity (default reader, hosts the engine), ReaderHost (contract with the settings sheet), ReaderStatusBar,
                              ComicReaderActivity (CBZ, same layout and bookmarks), BookmarkStore/Bookmark, ReaderSettingsBottomSheet
   ui/                        MainActivity (Compose shell, permissions, openBook), AppColors, Navigation,
                              screens/ (HomeScreen, settings/*), components/ (books, common, home, fontsettings),
                              states/LibraryUiState
-app/src/main/res/            layout/activity_reader.xml, bottom_sheet_toc.xml, item_toc*.xml, reader_settings_popup.xml,
+app/src/main/res/            layout/activity_reader.xml, reader_settings_popup.xml,
                              reader_status_bar.xml; values/ (colors, dimens, strings, themes, attrs); font/literata_regular.ttf
 app/src/main/assets/fonts/   bundled fonts (see FONTS.md)
 fruscio-comic-engine/       Comic reader library: ComicBook (zip pages, ComicInfo.xml), PageDecoder, ComicView (page, swipe, pinch zoom), see its README
@@ -99,12 +99,12 @@ LibraryViewModel.scanBooks()
 - `EpubBook` reads the spine from the OPF and chapter sizes from the zip directory (progress = size-weighted). Positions are saved as locators in the Readium JSON shape (href + progression + totalProgression) through `LibraryRepository.updateBookPosition` on an app-level scope (a viewModelScope write was cancelled by Back on the Nexus 7). If the engine throws on open it shows a toast and closes.
 - The engine reads a CSS subset (italic/bold/align/indent/hidden by class, tag, id, `body#x .cls`), `#id` anchors (TOC fragments) and internal links/footnotes (Back returns to the link). Opening mid-chapter and the next chapter are fast: the host keeps a `ChapterIndex` per book in `cacheDir/nre_index_*` (safe to delete) and prefetches the next chapter. `force_bold`, `font_choice` and `publisher_styles` apply. Plain paragraphs get a 1.2 em first-line indent (`ParagraphIndent`, applied in `ReaderView.build()` on a copy: the cached text is shared with the draw pass and is never changed; skipped for aligned, indented or headline paragraphs). Not in the engine yet: CSS margins/colors, tables, justification of images.
 - Page colors are the ones of the app shell (`ReadingTheme` in the engine: light `#F8F8F6`, cream `#F3EAD3`, dark `#161616`), so the page has no band against the bars.
-- Dialogs: the index has a Cancel button, the bookmark list sorts by position and shows chapter, percent ("<1%" under 1%) and date; long press removes a bookmark after a confirm. Every dialog calls `hideStatusBar()` so the system bar does not come back over the app's strip.
+- Sheets: index, bookmarks and the settings are one bottom sheet (`ReaderSettingsBottomSheet`, `SheetKind`), fed by the activity through `ReaderHost`. The index opens on the current chapter (bold, progress colour); long press on a bookmark asks before removing it (the only `AlertDialog` left; `ReaderListSheet` hides the status bar after `show()`). On the dark theme sheets and bars use the surface colour (`readerPanelColor`). A marked page shows a ribbon in the corner.
 - MuPDF and Readium were removed for weight and speed on low-spec devices; both are in git history.
 
 ### Comics (CBZ)
 - `ComicParser` (registered for `EbookFormat.CBZ` in `FruscioApp`) takes title, series and writer from `ComicInfo.xml`, else the file name; the cover is the first page. `MainActivity.openBook()` starts `ComicReaderActivity` when `book.format == "CBZ"`.
-- `ComicReaderActivity` reuses `activity_reader.xml` (the index button is hidden). Position: same locator JSON as EPUB, `href` = page name in the zip, `totalProgression` = page/(count-1), saved in `onStop` through `updateBookPosition`. Bookmarks are one per page (`BookmarkStore`, href = page name). The settings button opens a dialog with `comic_rtl` and `comic_fit_width` (`LibraryConfig`). Theme, brightness, keep-screen-on, tap and volume settings are the text reader's.
+- `ComicReaderActivity` reuses `activity_reader.xml` (the index button is hidden) and implements `ReaderHost`. Position: same locator JSON as EPUB, `href` = page name in the zip, `totalProgression` = page/(count-1), saved in `onStop` through `updateBookPosition`. Bookmarks are one per page (`BookmarkStore`, href = page name; all books share one preference value and are told apart by the entry's `bookKey`, the file name). The "Lettura" button opens the short comic sheet: `comic_rtl`, `comic_fit_width`, brightness and theme (the colour around the page). Theme and brightness are the same preferences as the text reader's; keep-screen-on, tap and volume settings are only in Settings.
 - To add CBR: a RAR reader (junrar, RAR up to v4 only) that extracts to `cacheDir`, then `EbookFormat.CBR` and a second `ParserStrategy` entry. Some `.cbr` files are zips: check the magic bytes.
 
 ### Persistence
@@ -116,7 +116,7 @@ LibraryViewModel.scanBooks()
 
 ### Settings
 - `LibraryConfig` persists to SharedPreferences `library_prefs`. It exposes observable Compose state (`mutableFloatStateOf`, `mutableStateOf`).
-- Keys (`LibraryConfig.kt`): `root_path`, `background_mode` (default 0), `font_size_scale` (default 0.85), `font_choice`, `force_bold`, `line_spacing` (default 1.5, range 1.0..2.0; presets in Settings, slider in the reader sheet), `side_margin` (default 0.1 = 10% of the width per side, range 0.02..0.18; top and bottom are fixed), `publisher_styles` (default true; false makes the reader ignore the book's CSS, which is faster), `volume_keys`, `invert_touches`, `justify` (Android 8+ only, hidden below), `hyphenation` (locale from the book's dc:language), `brightness` (-1 = system; slider with its value and a "Sistema" chip in the reader sheet; the slider is dimmed while on system), `keep_screen_on`, `status_clock`/`status_battery`/`status_title`/`status_percent` (reader status items), `tap_center` (size of the menu tap block, default 0.4), `volume_step` (0 page, 1 chapter), `vertical_margin` (top and bottom, fraction of the page height, default 0.02, range 0.01..0.08), `automatic_scan` (default true: scan on every app start once storage permission is granted). Settings > Gestione libreria > Esporta Database copies `fruscio_library.db` to the Downloads folder. The library folder is picked in Settings (`FolderPickerMenu`, sets `root_path` and rescans). Library sort (recent/title/author, saved as `library_sort`) and search (in memory only) live in `LibraryViewModel`. Settings > Informazioni has the About page and the third-party licence list (`AboutMenu.kt`, a static list: update it when a dependency or font is added). The Settings list rows show the values in force for Appearance (font, size) and Library (folder). Settings > Gestione libreria > Reset Libreria (test aid, debug builds only via `BuildConfig.DEBUG`, asks confirmation) deletes every book row, TOC and cover; the epubs stay and the next scan imports them again.
+- Keys (`LibraryConfig.kt`): `root_path`, `background_mode` (default 0), `font_size_scale` (default 0.85), `font_choice`, `force_bold`, `line_spacing` (default 1.5, range 1.0..2.0; presets in Settings, slider in the reader sheet), `side_margin` (default 0.1 = 10% of the width per side, range 0.02..0.18; top and bottom are fixed), `publisher_styles` (default true; false makes the reader ignore the book's CSS, which is faster), `volume_keys`, `invert_touches`, `justify` (Android 8+ only, hidden below), `hyphenation` (locale from the book's dc:language), `brightness` (-1 = system; slider with its value and a "Sistema" chip in the reader sheet; the slider is dimmed while on system), `keep_screen_on`, `lock_cover` (default off; `ui/LockWallpaper.kt` puts the cover of the book being read on the lock screen, `lock_cover_applied` remembers it so that turning it off clears only our wallpaper), `status_clock`/`status_battery`/`status_title`/`status_percent` (reader status items), `tap_center` (size of the menu tap block, default 0.4), `volume_step` (0 page, 1 chapter), `vertical_margin` (top and bottom, fraction of the page height, default 0.02, range 0.01..0.08), `automatic_scan` (default true: scan on every app start once storage permission is granted). Settings > Gestione libreria > Esporta Database copies `fruscio_library.db` to the Downloads folder. The library folder is picked in Settings (`FolderPickerMenu`, sets `root_path` and rescans). Library sort (recent/title/author, saved as `library_sort`) and search (in memory only) live in `LibraryViewModel`. Settings > Informazioni has the About page and the third-party licence list (`AboutMenu.kt`, a static list: update it when a dependency or font is added). The Settings list rows show the values in force for Appearance (font, size) and Library (folder). Settings > Gestione libreria > Reset Libreria (test aid, debug builds only via `BuildConfig.DEBUG`, asks confirmation) deletes every book row, TOC and cover; the epubs stay and the next scan imports them again.
 - `ReaderConfig.kt` exists in `library/`. Check it before adding reader-only settings so you do not duplicate keys.
 - Every new numeric setting uses `mutableFloatStateOf` so Compose observes it.
 
@@ -130,12 +130,12 @@ Three background modes, stored as a Float under `background_mode` in `library_pr
 | 1 | Cream | `#F3EAD3` |
 | 2 | Dark | `#161616` |
 
-The same page, text, divider and progress colors are written in three places: `ui/AppColors.kt`, `ReadingTheme` (engine) and `res/values/colors.xml` (reader views). Change them together. `accent` is the ochre used only for reading progress.
+The same page, text, divider and progress colors are written in three places: `ui/AppColors.kt`, `ReadingTheme` (engine) and `res/values/colors.xml` (reader views). Change them together. `accent` is the ochre used only for reading progress (bar, bookmark ribbon) and for the current chapter in the index.
 
 - `ui/AppColors.kt`: `AppColors` (semantic tokens, including `selectedRowBackground`), `LocalAppColors`, `bgColorFor()`, `contentColorFor()`, `appColorsFor()`.
 - `MainActivity` provides `LocalAppColors`, reads the saved mode at startup and sets the system status bar color and icon contrast from it.
 - `NativeReaderActivity` calls `setTheme()` with one of `Theme_Fruscio`, `_Cream`, `_Dark`, and this must happen before `setContentView()`.
-- Reader dialogs (index, bookmarks, `android.app.AlertDialog`) get their colors from `android:alertDialogTheme` in each reader theme (`ReaderDialog.Light`/`.Dark` in `themes.xml`, colors from the `reader*` attrs). Pass no custom colors and use app strings (no `android.R.string.cancel`) so they translate with the rest.
+- The reader's delete confirm (`android.app.AlertDialog`) gets its colors from `android:alertDialogTheme` in each reader theme (`ReaderDialog.Light`/`.Dark` in `themes.xml`, buttons not all-caps). Pass no custom colors and use app strings (no `android.R.string.cancel`) so they translate with the rest.
 - Do not hard-code per-theme overlay colors. Use `LocalAppColors.current.selectedRowBackground` and similar tokens.
 
 ## 6. Typography and fonts
@@ -156,7 +156,7 @@ The same page, text, divider and progress colors are written in three places: `u
 - Settings single-choice rows: use `ui/components/common/SingleChoiceOptionRow.kt`. Do not add trailing checkmarks or radio buttons without product sign-off.
 - `ChoiceRow` in `SettingsScreen.kt` shows exclusive choices as chips and preselects the preset nearest to the saved value. Keep this behavior: custom slider values must map to the closest preset.
 - Use dimension tokens from `res/values/dimens.xml` (for example `row_min_height = 56dp`) through `dimensionResource()`, not hard-coded dp, where practical.
-- Localization: English in `res/values/strings.xml` (fallback), plus `values-it`, `-es`, `-fr`, `-de`, `-pt` (Brazilian, also the pt-PT fallback). Every new string goes in all of them; names that must not be translated get `translatable="false"`. No literals in Kotlin or layouts. The language setting (Settings > Aspetto, System plus one chip per language) uses `AppCompatDelegate.setApplicationLocales`; AppCompat stores it (not `LibraryConfig`), and it applies to Activity contexts only, so do not take UI strings from the application context. A new language also goes in `res/xml/locales_config.xml` and `LanguageOption`.
+- Localization: English in `res/values/strings.xml` (fallback), plus `values-it`, `-es`, `-fr`, `-de`, `-pt` (Brazilian, also the pt-PT fallback). Every new string goes in all of them; names that must not be translated get `translatable="false"`. No literals in Kotlin or layouts. The language setting (Settings > Lingua, its own row in the main list; System plus one `SingleChoiceOptionRow` per language) uses `AppCompatDelegate.setApplicationLocales`; AppCompat stores it (not `LibraryConfig`), and it applies to Activity contexts only, so do not take UI strings from the application context. A new language also goes in `res/xml/locales_config.xml` and `LanguageOption`.
 - A book without an author has `author = null`; the UI shows `unknown_author`. `LibraryRepository.allBooks` also maps the old stored placeholder `Autore Sconosciuto` to null.
 - Buttons in the in-reader overlay intentionally have no border decoration.
 
@@ -185,7 +185,7 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 
 - Unit tests live in `app/src/test/java/com/fruscio/reader/`:
   - `data/`: `BookDaoTest`, `MigrationTest`, `EbookFormatTest`, `EbookTest`, `TocDaoTest`
-  - `ui/`: `CoverColorTest` (cover field colour)
+  - `ui/`: `CoverColorTest` (cover field colour), `LockWallpaperTest`
   - `library/`: `CoverManagerTest`, `LibraryScannerTest`, `LibraryViewModelTest`
   - `parser/`: `BookParserTest`, `RawMetadataTest`, `TocParserTest`
   - `repository/`: `LibraryRepositoryTest`, `LibraryRepositorySyncTest`
@@ -211,7 +211,7 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 ## 11. Known issues and technical debt
 
 1. **Migrations.** Schema 7 is the baseline and nothing is wiped any more: every version bump needs a migration (section 4).
-2. **Duplicate `LibraryConfig` fallback.** `ReaderSettingsBottomSheet` falls back to `LibraryConfig(ctx)` (lines 45 and 102) when the host is not a `ReaderHost`; with `NativeReaderActivity` it uses the app-wide instance.
+2. **Duplicate `LibraryConfig` fallback.** `ReaderSettingsBottomSheet` falls back to `LibraryConfig(ctx)` when the host is not a `ReaderHost`; with `NativeReaderActivity` it uses the app-wide instance.
 3. **Format support is EPUB and CBZ.** PDF is in `EbookFormat` but has no `ParserStrategy`; CBR does not exist yet. The scanner filters on `supportedFormats`, so they are skipped. No Maestro flow covers CBZ yet.
 4. **Storage permissions.** `MANAGE_EXTERNAL_STORAGE` plus legacy `READ/WRITE_EXTERNAL_STORAGE` with `maxSdkVersion`. This needs a clear permission UX.
 5. **Tests and language.** Maestro and `androidTest` assert Italian text; `maestro/run.ps1` sets the app language to `it` on Android < 13.
@@ -227,7 +227,7 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 - Preserve log tags and diagnostic messages in sync, parser, and reader code (`LibraryRepository`, `BookParser`, `NativeReaderActivity`). They are intentional.
 - In `NativeReaderActivity.onCreate`, call `setTheme()` before `setContentView()`.
 - When you add a reading preference, add it to `LibraryConfig`, to the settings (`SettingKey`, `SettingsItem`) and to the engine settings that `NativeReaderActivity` builds.
-- Reader dialogs: no custom colors (they come from `android:alertDialogTheme`), app strings only, and call `hideStatusBar()` after `show()`.
+- Reader sheets take their colors from the reading theme; a new list goes in `ReaderListSheet`, not in an `AlertDialog`. A dialog that must stay a dialog hides the status bar after `show()`.
 - The scanner is root-only (Kobo-style, no subfolders). Changed on the user's request. Do not add recursion unless the user asks.
 - When you change entities, bump the version and add the migration in the same change (section 4). Never add a destructive fallback.
 - When you add a format, wire the `ParserStrategy` in `FruscioApp` first. Do not assume PDF or CBZ works.

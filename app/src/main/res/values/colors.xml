@@ -6,6 +6,10 @@
     <color name="reader_text_light">#30302E</color>
     <color name="reader_line_light">#E2E2DE</color>
     <color name="reader_progress_light">#8A6100</color>
+    <color name="reader_muted_light">#5F5F5C</color>
+    <color name="reader_muted_cream">#6B5B41</color>
+    <color name="reader_muted_dark">#928F89</color>
+    <color name="reader_panel_dark">#202020</color>
     <color name="reader_bg_cream">#F3EAD3</color>
     <color name="reader_text_cream">#382E20</color>
     <color name="reader_line_cream">#DDCFAE</color>
