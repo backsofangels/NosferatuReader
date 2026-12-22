@@ -30,7 +30,7 @@
             android:exported="true"
             android:theme="@style/Theme.Fruscio"
             android:screenOrientation="portrait"
-            android:launchMode="singleInstance"
+            android:launchMode="singleTop"
             android:stateNotNeeded="true" >
             <!-- android:excludeFromRecents="true" -->
             <intent-filter android:priority="1000">
