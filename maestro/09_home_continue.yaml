@@ -9,7 +9,6 @@ appId: com.fruscio.reader
 - back
 - tapOn:
     point: "17%,94%"
-- assertVisible: "Continua a leggere"
 - assertVisible: "Frankenstein.*"
 - assertVisible: "Continua"
 - tapOn: "Continua"

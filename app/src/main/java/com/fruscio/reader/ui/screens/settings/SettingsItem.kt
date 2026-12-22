@@ -9,7 +9,6 @@ data class SettingItem(
 )
 
 val settingsList = listOfNotNull(
-    SettingItem(SettingKey.LANGUAGE, com.fruscio.reader.R.string.setting_language, com.fruscio.reader.R.string.category_appearance),
     SettingItem(SettingKey.FONT_CHOICE, com.fruscio.reader.R.string.setting_font_choice, com.fruscio.reader.R.string.category_appearance),
     SettingItem(SettingKey.FONT_SIZE, com.fruscio.reader.R.string.setting_font_size, com.fruscio.reader.R.string.category_appearance),
     SettingItem(SettingKey.FORCE_BOLD, com.fruscio.reader.R.string.setting_force_bold, com.fruscio.reader.R.string.category_appearance),
@@ -23,6 +22,7 @@ val settingsList = listOfNotNull(
     SettingItem(SettingKey.VERTICAL_MARGINS, com.fruscio.reader.R.string.setting_vertical_margins, com.fruscio.reader.R.string.category_appearance),
     SettingItem(SettingKey.BRIGHTNESS, com.fruscio.reader.R.string.setting_brightness, com.fruscio.reader.R.string.category_appearance),
     SettingItem(SettingKey.KEEP_SCREEN_ON, com.fruscio.reader.R.string.setting_keep_screen_on, com.fruscio.reader.R.string.category_appearance),
+    SettingItem(SettingKey.LOCK_COVER, com.fruscio.reader.R.string.setting_lock_cover, com.fruscio.reader.R.string.category_appearance),
     SettingItem(SettingKey.STATUS_CLOCK, com.fruscio.reader.R.string.setting_status_clock, com.fruscio.reader.R.string.category_status_bar),
     SettingItem(SettingKey.STATUS_BATTERY, com.fruscio.reader.R.string.setting_status_battery, com.fruscio.reader.R.string.category_status_bar),
     SettingItem(SettingKey.STATUS_TITLE, com.fruscio.reader.R.string.setting_status_title, com.fruscio.reader.R.string.category_status_bar),
@@ -34,6 +34,7 @@ val settingsList = listOfNotNull(
     SettingItem(SettingKey.VOLUME_KEYS, com.fruscio.reader.R.string.setting_volume_keys, com.fruscio.reader.R.string.category_navigation),
     SettingItem(SettingKey.AUTOMATIC_SCAN, com.fruscio.reader.R.string.setting_automatic_scan, com.fruscio.reader.R.string.category_library),
     SettingItem(SettingKey.EXPORT_DATABASE, com.fruscio.reader.R.string.setting_export_database, com.fruscio.reader.R.string.category_library),
+    SettingItem(SettingKey.LANGUAGE, com.fruscio.reader.R.string.setting_language, com.fruscio.reader.R.string.setting_language),
     SettingItem(SettingKey.HELP, com.fruscio.reader.R.string.setting_help, com.fruscio.reader.R.string.category_about),
     SettingItem(SettingKey.ABOUT, com.fruscio.reader.R.string.setting_about, com.fruscio.reader.R.string.category_about),
     SettingItem(SettingKey.LICENSES, com.fruscio.reader.R.string.setting_licenses, com.fruscio.reader.R.string.category_about),

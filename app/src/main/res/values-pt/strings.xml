@@ -13,7 +13,7 @@
     <string name="unknown_author">Autor desconhecido</string>
     <string name="status_unread">NÃO LIDO</string>
     <string name="status_reading">LENDO</string>
-    <string name="read_percent_format">%1$s%% LIDO</string>
+    <string name="read_percent_format">%1$s%% lido</string>
     <string name="dimension_label">Tamanho da fonte</string>
     <string name="in_reading">Lendo</string>
     <string name="font_size_title">Tamanho do texto</string>
@@ -93,6 +93,7 @@
     <string name="brightness_high">Alto</string>
     <string name="brightness_max">Máximo</string>
     <string name="setting_keep_screen_on">Manter a tela ligada</string>
+    <string name="setting_lock_cover">Capa na tela de bloqueio</string>
     <string name="category_status_bar">Barra de status</string>
     <string name="setting_status_clock">Mostrar a hora</string>
     <string name="setting_status_battery">Mostrar a bateria</string>
@@ -139,9 +140,7 @@
     <string name="sheet_brightness_system">Sistema</string>
     <string name="sheet_increase">Aumentar %1$s</string>
     <string name="sheet_decrease">Diminuir %1$s</string>
-    <string name="continue_reading">Continuar lendo</string>
     <string name="button_continue">Continuar</string>
-    <string name="home_nothing_reading">Nenhum livro em andamento. Escolha um na Biblioteca.</string>
     <string name="other_reading">Também lendo</string>
     <string name="reader_first_hint">Toque no centro da página para o menu e nas laterais para virar a página.</string>
     <string name="book_mark_finished">Marcar como lido</string>
@@ -206,6 +205,12 @@
     <string name="action_ok">OK</string>
     <!-- Language -->
     <string name="setting_language">Idioma</string>
+    <string name="setting_device">Configurações do dispositivo</string>
+    <string name="summary_device">Wi-Fi, tela, som</string>
     <string name="language_system">Sistema</string>
     <string name="toc_unavailable">Sumário indisponível</string>
+    <string name="zone_previous">Página anterior</string>
+    <string name="zone_next">Próxima página</string>
+    <string name="zone_menu">Menu</string>
+    <string name="preview_book_title">Título do livro</string>
 </resources>

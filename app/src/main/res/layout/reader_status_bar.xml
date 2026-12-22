@@ -23,8 +23,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:textSize="12sp"
-            android:textColor="?attr/readerTextColor"
-            android:textStyle="bold"
+            android:textColor="?attr/readerMutedColor"
             android:gravity="start"
             android:text="00:00" />
 
@@ -41,9 +40,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="12sp"
-                android:textColor="?attr/readerTextColor"
-                android:textStyle="bold"
-                android:layout_marginEnd="4dp"
+                android:textColor="?attr/readerMutedColor"
+                    android:layout_marginEnd="4dp"
                 android:text="--%" />
 
             <FrameLayout
@@ -59,16 +57,9 @@
                     android:id="@+id/reader_battery_fill"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:background="?attr/readerTextColor" />
+                    android:background="?attr/readerMutedColor" />
             </FrameLayout>
         </LinearLayout>
     </LinearLayout>
-
-    <!-- Thin divider line -->
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="?attr/readerTextColor"
-        android:alpha="0.2" />
 
 </LinearLayout>

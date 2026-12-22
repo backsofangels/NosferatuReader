@@ -3,12 +3,12 @@ package com.fruscio.reader.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
@@ -30,6 +30,12 @@ import com.fruscio.reader.ui.components.home.TopActionBar
 import com.fruscio.reader.ui.states.LibraryUiState
 import com.fruscio.reader.ui.states.SyncResult
 import com.fruscio.reader.ui.LocalAppColors
+import com.fruscio.reader.ui.components.books.StatusFilter
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalConfiguration
+import com.fruscio.reader.R
 
 @Composable
 fun HomeScreen(
@@ -47,93 +53,65 @@ fun HomeScreen(
 
     val toStart = remember(uiState.books) { uiState.books.filter { it.progression <= 0.0 }.sortedByDescending { it.id } }
     val finished = remember(uiState.books) { uiState.books.filter { it.progression >= 0.99 }.sortedByDescending { it.lastReadAt } }
-    val bg = LocalAppColors.current.bg
-
+    val colors = LocalAppColors.current
+    val hero = reading.firstOrNull()?.takeIf { uiState.hasPermission }
+    // Without a failure to report, sync is only an icon and a word in a corner.
     val bare = uiState.hasPermission && uiState.books.isNotEmpty() && uiState.syncResult != SyncResult.Failed
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(bg)) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(bg)
-    ) {
-        if (!bare) item {
-            TopActionBar(
-                isScanning = uiState.isScanning,
-                syncResult = uiState.syncResult,
-                onSyncClick = onSyncClick
-            )
-        }
-        // Own row above the sections: an overlay here covered the arrow of the first section.
-        if (bare) item {
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.CenterEnd) {
-                TopActionBar(isScanning = uiState.isScanning, syncResult = null, onSyncClick = onSyncClick, compact = true)
+    val configuration = LocalConfiguration.current
+    val coverWidth = (configuration.screenWidthDp * 0.4f).dp.coerceAtMost(260.dp)
+
+    val heroItem: @Composable (Modifier) -> Unit = { modifier ->
+        hero?.let { book ->
+            HomeContinueItem(book, { onOpenBook(book) }, modifier, coverWidth) { tint ->
+                if (bare) TopActionBar(isScanning = uiState.isScanning, syncResult = null, onSyncClick = onSyncClick, compact = true, tint = tint)
             }
         }
+    }
 
+    val shelves: LazyListScope.() -> Unit = {
         if (!uiState.hasPermission || uiState.books.isEmpty()) {
             item { LibraryEmptyState(uiState.hasPermission, rootPath, onGrantPermission) }
-        } else if (reading.isEmpty() && toStart.isEmpty() && finished.isEmpty()) {
-            item {
-                Text(
-                    text = stringResource(id = com.fruscio.reader.R.string.home_nothing_reading),
-                    modifier = Modifier.padding(dimensionResource(id = com.fruscio.reader.R.dimen.spacing_16)),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = LocalAppColors.current.onBgMuted
-                )
-            }
-        } else if (reading.isNotEmpty()) {
-            item {
-                HomeSection(title = stringResource(id = com.fruscio.reader.R.string.continue_reading)) {
-                    HomeContinueItem(book = reading.first(), onClick = { onOpenBook(reading.first()) })
-                }
-            }
-            val others = reading.drop(1)
-            if (others.isNotEmpty()) {
-                item {
-                    HomeSection(title = stringResource(id = com.fruscio.reader.R.string.other_reading), onClick = { onOpenLibrary(com.fruscio.reader.ui.components.books.StatusFilter.READING) }) {
-                        androidx.compose.foundation.lazy.LazyRow(
-                            contentPadding = PaddingValues(horizontal = dimensionResource(id = com.fruscio.reader.R.dimen.spacing_16)),
-                            horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = com.fruscio.reader.R.dimen.spacing_16))
-                        ) {
-                            items(others, key = { it.id }) { book -> HomeReadingNowItem(book = book, onClick = { onOpenBook(book) }) }
-                        }
-                    }
-                }
-            }
         }
-        if (uiState.hasPermission && toStart.isNotEmpty()) {
-            item {
-                HomeSection(title = stringResource(id = com.fruscio.reader.R.string.home_to_start), onClick = { onOpenLibrary(com.fruscio.reader.ui.components.books.StatusFilter.UNREAD) }) {
-                    androidx.compose.foundation.lazy.LazyRow(
-                        contentPadding = PaddingValues(horizontal = dimensionResource(id = com.fruscio.reader.R.dimen.spacing_16)),
-                        horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = com.fruscio.reader.R.dimen.spacing_16))
-                    ) {
-                        items(toStart, key = { it.id }) { book -> HomeReadingNowItem(book = book, showPercent = false, onClick = { onOpenBook(book) }) }
-                    }
-                }
-            }
-        }
-        if (uiState.hasPermission && finished.isNotEmpty()) {
-            item {
-                HomeSection(title = stringResource(id = com.fruscio.reader.R.string.home_finished), onClick = { onOpenLibrary(com.fruscio.reader.ui.components.books.StatusFilter.FINISHED) }) {
-                    androidx.compose.foundation.lazy.LazyRow(
-                        contentPadding = PaddingValues(horizontal = dimensionResource(id = com.fruscio.reader.R.dimen.spacing_16)),
-                        horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = com.fruscio.reader.R.dimen.spacing_16))
-                    ) {
-                        items(finished, key = { it.id }) { book -> HomeReadingNowItem(book = book, showPercent = false, onClick = { onOpenBook(book) }) }
-                    }
-                }
-            }
+        if (uiState.hasPermission) {
+            shelf(R.string.other_reading, reading.drop(1), true, onOpenBook) { onOpenLibrary(StatusFilter.READING) }
+            shelf(R.string.home_to_start, toStart, false, onOpenBook) { onOpenLibrary(StatusFilter.UNREAD) }
+            shelf(R.string.home_finished, finished, false, onOpenBook) { onOpenLibrary(StatusFilter.FINISHED) }
         }
         if (bare) item {
             Text(
-                text = pluralStringResource(com.fruscio.reader.R.plurals.sync_result_books, uiState.books.size, uiState.books.size) + " · " +
-                    stringResource(com.fruscio.reader.R.string.home_stats, reading.size, uiState.books.count { it.progression >= 0.99 }),
+                text = pluralStringResource(R.plurals.sync_result_books, uiState.books.size, uiState.books.size) + " · " +
+                    stringResource(R.string.home_stats, reading.size, finished.size),
                 style = MaterialTheme.typography.bodyMedium,
-                color = LocalAppColors.current.onBgMuted,
-                modifier = Modifier.padding(dimensionResource(id = com.fruscio.reader.R.dimen.spacing_16)).padding(top = dimensionResource(id = com.fruscio.reader.R.dimen.spacing_lg))
+                color = colors.onBgMuted,
+                modifier = Modifier.padding(dimensionResource(R.dimen.spacing_lg))
             )
         }
     }
+
+    Column(Modifier.fillMaxSize().background(colors.bg)) {
+        if (!bare) TopActionBar(isScanning = uiState.isScanning, syncResult = uiState.syncResult, onSyncClick = onSyncClick)
+        LazyColumn(Modifier.fillMaxSize()) {
+            if (bare && hero == null) item {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                    TopActionBar(isScanning = uiState.isScanning, syncResult = null, onSyncClick = onSyncClick, compact = true)
+                }
+            }
+            if (hero != null) item { heroItem(Modifier.fillMaxWidth()) }
+            shelves()
+        }
+    }
+}
+
+private fun LazyListScope.shelf(title: Int, books: List<EbookEntity>, showPercent: Boolean, onOpenBook: (EbookEntity) -> Unit, onHeader: () -> Unit) {
+    if (books.isEmpty()) return
+    item {
+        HomeSection(title = stringResource(title), onClick = onHeader) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = dimensionResource(R.dimen.spacing_lg)),
+                horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_16))
+            ) {
+                items(books, key = { it.id }) { book -> HomeReadingNowItem(book = book, showPercent = showPercent, onClick = { onOpenBook(book) }) }
+            }
+        }
     }
 }

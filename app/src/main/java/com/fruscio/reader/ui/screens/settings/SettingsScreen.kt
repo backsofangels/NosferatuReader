@@ -31,6 +31,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import com.fruscio.reader.ui.components.common.SingleChoiceOptionRow
 import com.fruscio.reader.ui.components.common.SectionHeader
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.platform.LocalContext
@@ -125,6 +126,7 @@ private fun booleanSetting(key: SettingKey, c: LibraryConfig): Pair<Boolean, (Bo
     SettingKey.JUSTIFY -> c.justify to c::updateJustify
     SettingKey.HYPHENATION -> c.hyphenation to c::updateHyphenation
     SettingKey.KEEP_SCREEN_ON -> c.keepScreenOn to c::updateKeepScreenOn
+    SettingKey.LOCK_COVER -> c.lockCover to c::updateLockCover
     SettingKey.STATUS_CLOCK -> c.statusClock to c::updateStatusClock
     SettingKey.STATUS_BATTERY -> c.statusBattery to c::updateStatusBattery
     SettingKey.STATUS_TITLE -> c.statusTitle to c::updateStatusTitle
@@ -145,7 +147,7 @@ private fun currentValueText(key: SettingKey, c: LibraryConfig): String? {
 /** A few exclusive choices shown as chips in the row itself; the one nearest to the saved value is selected. */
 @Composable
 private fun <T> ChoiceRow(
-    label: String,
+    label: String?, // null when the page header already says it
     options: List<T>,
     labelRes: (T) -> Int,
     value: (T) -> Float,
@@ -155,7 +157,7 @@ private fun <T> ChoiceRow(
 ) {
     val selected = options.minByOrNull { abs(value(it) - current) }
     Column(Modifier.fillMaxWidth().padding(vertical = dimensionResource(id = R.dimen.spacing_sm))) {
-        Text(label.uppercase(), color = LocalAppColors.current.onBgMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        label?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = LocalAppColors.current.onBg) }
         Row(
             Modifier.horizontalScroll(rememberScrollState()).padding(top = dimensionResource(id = R.dimen.spacing_sm)),
             horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.spacing_sm))
@@ -177,7 +179,7 @@ fun CategorySubMenu(
 ) {
     val bg = LocalAppColors.current.bg
     val contentColor = LocalAppColors.current.onBg
-    val pad = dimensionResource(id = R.dimen.spacing_16)
+    val pad = dimensionResource(id = R.dimen.spacing_lg)
 
     Column(modifier = Modifier.fillMaxSize().background(bg).verticalScroll(rememberScrollState())) {
         Row(
@@ -187,14 +189,22 @@ fun CategorySubMenu(
             IconButton(onClick = onBack) {
                 Icon(painter = painterResource(id = R.drawable.ic_arrow_back), contentDescription = stringResource(id = R.string.cd_back), tint = contentColor)
             }
-            Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = contentColor)
+            Text(text = title, style = MaterialTheme.typography.headlineSmall, color = contentColor)
         }
-        HorizontalDivider(thickness = dimensionResource(id = R.dimen.divider_1), color = contentColor.copy(alpha = 0.2f))
+        HorizontalDivider(thickness = dimensionResource(id = R.dimen.divider_1), color = LocalAppColors.current.divider)
+
+        Box(Modifier.padding(horizontal = pad)) {
+            when (items.firstOrNull()?.categoryRes) {
+                R.string.category_appearance -> PagePreview(config)
+                R.string.category_status_bar -> StatusBarPreview(config)
+                R.string.category_navigation -> TapZonePreview(config)
+            }
+        }
 
         items.forEachIndexed { index, item ->
             val toggle = booleanSetting(item.key, config)
             groupTitle(item.key)?.let {
-                Text(stringResource(id = it), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = contentColor,
+                Text(stringResource(id = it), style = MaterialTheme.typography.titleLarge, color = contentColor,
                     modifier = Modifier.padding(start = pad, top = if (index == 0) pad else dimensionResource(id = R.dimen.spacing_lg), bottom = dimensionResource(id = R.dimen.spacing_xs)))
             }
             Box(Modifier.fillMaxWidth().padding(horizontal = pad)) {
@@ -205,17 +215,15 @@ fun CategorySubMenu(
                         Column {
                             ChoiceRow(stringResource(id = item.titleRes), FontChoiceOption.entries, { it.labelRes }, { it.value }, config.fontChoice, { config.updateFontChoice(it.value) },
                                 family = { FontCatalog.typeface(context, it.value.toInt())?.let { t -> FontFamily(t) } ?: FontFamily.Serif })
-                            // Sample of the chosen font at the reading size, so the choice is not made from a name alone.
-                            Text(
-                                stringResource(id = R.string.font_preview_sample),
-                                fontFamily = FontCatalog.typeface(context, config.fontChoice.toInt())?.let { t -> FontFamily(t) } ?: FontFamily.Serif,
-                                fontSize = (16 * config.fontSizeScale).sp, color = contentColor,
-                                modifier = Modifier.padding(bottom = dimensionResource(id = R.dimen.spacing_sm))
-                            )
                         }
                     }
                     // Setting the locales recreates the activity with the new strings.
-                    item.key == SettingKey.LANGUAGE -> ChoiceRow(stringResource(id = item.titleRes), LanguageOption.entries, { it.labelRes }, { it.ordinal.toFloat() }, LanguageOption.current().ordinal.toFloat(), { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(it.tag)) })
+                    item.key == SettingKey.LANGUAGE -> Column {
+                        val current = LanguageOption.current()
+                        LanguageOption.entries.forEach { option ->
+                            SingleChoiceOptionRow(stringResource(option.labelRes), option == current, { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(option.tag)) })
+                        }
+                    }
                     item.key == SettingKey.BACKGROUND_COLOR -> ChoiceRow(stringResource(id = item.titleRes), BackgroundColorOption.entries, { it.labelRes }, { it.value }, config.backgroundMode, { config.updateBackgroundMode(it.value) })
                     item.key == SettingKey.BRIGHTNESS -> ChoiceRow(stringResource(id = item.titleRes), BrightnessOption.entries, { it.labelRes }, { it.value }, config.brightness, { config.updateBrightness(it.value) })
                     item.key == SettingKey.TAP_ZONE -> ChoiceRow(stringResource(id = item.titleRes), TapZoneOption.entries, { it.labelRes }, { it.value }, config.tapCenter, { config.updateTapCenter(it.value) })
@@ -242,7 +250,7 @@ fun CategorySubMenu(
             }
 
             if (index < items.size - 1) {
-                HorizontalDivider(modifier = Modifier.padding(horizontal = pad), thickness = dimensionResource(id = R.dimen.divider_thin), color = contentColor.copy(alpha = 0.12f))
+                HorizontalDivider(modifier = Modifier.padding(horizontal = pad), thickness = dimensionResource(id = R.dimen.divider_1), color = LocalAppColors.current.divider)
             }
         }
     }
@@ -266,6 +274,7 @@ private fun categorySummary(category: Int, config: LibraryConfig): String? = whe
     R.string.category_status_bar -> stringResource(R.string.summary_status_bar)
     R.string.category_navigation -> stringResource(R.string.summary_navigation)
     R.string.category_library -> java.io.File(config.rootPath).name.takeIf { it.isNotBlank() }?.let { stringResource(R.string.summary_library_value, it) } ?: stringResource(R.string.summary_library)
+    R.string.setting_language -> stringResource(LanguageOption.current().labelRes)
     R.string.category_about -> stringResource(R.string.summary_about)
     else -> null
 }
@@ -273,6 +282,7 @@ private fun categorySummary(category: Int, config: LibraryConfig): String? = whe
 @Composable
 private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color, config: LibraryConfig) {
     val groupedSettings = settingsList.groupBy { it.categoryRes }.entries.toList()
+    val context = LocalContext.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = 8.dp)
@@ -281,10 +291,10 @@ private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color,
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(dimensionResource(id = R.dimen.spacing_16)),
+                    .padding(horizontal = dimensionResource(id = R.dimen.spacing_lg), vertical = dimensionResource(id = R.dimen.spacing_16)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = stringResource(id = R.string.settings_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = contentColor)
+                Text(text = stringResource(id = R.string.settings_title), style = MaterialTheme.typography.headlineSmall, color = contentColor)
             }
         }
 
@@ -297,15 +307,11 @@ private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color,
                         .fillMaxWidth()
                         .clickable { onOpenCategory(category) }
                         .heightIn(min = dimensionResource(id = R.dimen.row_min_height))
-                        .padding(dimensionResource(id = R.dimen.spacing_16)),
+                        .padding(horizontal = dimensionResource(id = R.dimen.spacing_lg), vertical = dimensionResource(id = R.dimen.spacing_md)),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text(
-                            text = stringResource(id = category),
-                            color = contentColor.copy(alpha = 0.87f),
-                            style = MaterialTheme.typography.bodyLarge
-                        )
+                        Text(text = stringResource(id = category), color = contentColor, style = MaterialTheme.typography.titleLarge)
                         categorySummary(category, config)?.let {
                             Text(text = it, color = LocalAppColors.current.onBgMuted, style = MaterialTheme.typography.bodyMedium)
                         }
@@ -315,18 +321,18 @@ private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color,
                 }
             }
 
-            if (index < groupedSettings.size - 1) {
-                item {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = dimensionResource(id = R.dimen.spacing_16)),
-                        thickness = dimensionResource(id = R.dimen.divider_thin),
-                        color = contentColor.copy(alpha = 0.12f)
-                    )
-                }
-            }
+        }
 
-            item {
-                Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_16)))
+        // Leaves the app: the launcher has no other way into the device's own settings.
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)) }
+                    .padding(horizontal = dimensionResource(id = R.dimen.spacing_lg), vertical = dimensionResource(id = R.dimen.spacing_md))
+            ) {
+                Text(text = stringResource(R.string.setting_device), color = contentColor, style = MaterialTheme.typography.titleLarge)
+                Text(text = stringResource(R.string.summary_device), color = LocalAppColors.current.onBgMuted, style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

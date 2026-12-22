@@ -14,7 +14,7 @@
     <string name="unknown_author">Unknown author</string>
     <string name="status_unread">UNREAD</string>
     <string name="status_reading">READING</string>
-    <string name="read_percent_format">%1$s%% READ</string>
+    <string name="read_percent_format">%1$s%% read</string>
     <string name="aa_sample" translatable="false">Aa</string>
     <string name="dimension_label">Font size</string>
     <string name="symbol_minus" translatable="false">−</string>
@@ -105,6 +105,7 @@
     <string name="brightness_high">High</string>
     <string name="brightness_max">Maximum</string>
     <string name="setting_keep_screen_on">Keep screen on</string>
+    <string name="setting_lock_cover">Cover on the lock screen</string>
     <string name="category_status_bar">Status bar</string>
     <string name="setting_status_clock">Show the time</string>
     <string name="setting_status_battery">Show the battery</string>
@@ -151,9 +152,7 @@
     <string name="sheet_brightness_system">System</string>
     <string name="sheet_increase">Increase %1$s</string>
     <string name="sheet_decrease">Decrease %1$s</string>
-    <string name="continue_reading">Continue reading</string>
     <string name="button_continue">Continue</string>
-    <string name="home_nothing_reading">No book in progress. Pick one from the Library.</string>
     <string name="other_reading">Also reading</string>
     <string name="read_percent_short" translatable="false">%1$d%%</string>
     <string name="reader_first_hint">Tap the centre of the page for the menu, the sides to turn pages.</string>
@@ -221,6 +220,8 @@
     <string name="action_ok">OK</string>
     <!-- Language -->
     <string name="setting_language">Language</string>
+    <string name="setting_device">Device settings</string>
+    <string name="summary_device">Wi-Fi, display, sound</string>
     <string name="language_system">System</string>
     <string name="toc_unavailable">Contents not available</string>
     <string name="language_italian" translatable="false">Italiano</string>
@@ -229,4 +230,8 @@
     <string name="language_french" translatable="false">Français</string>
     <string name="language_german" translatable="false">Deutsch</string>
     <string name="language_portuguese" translatable="false">Português</string>
+    <string name="zone_previous">Previous page</string>
+    <string name="zone_next">Next page</string>
+    <string name="zone_menu">Menu</string>
+    <string name="preview_book_title">Book title</string>
 </resources>
