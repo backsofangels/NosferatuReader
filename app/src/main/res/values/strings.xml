@@ -225,4 +225,8 @@
     <string name="toc_unavailable">Contents not available</string>
     <string name="language_italian" translatable="false">Italiano</string>
     <string name="language_english" translatable="false">English</string>
+    <string name="language_spanish" translatable="false">Español</string>
+    <string name="language_french" translatable="false">Français</string>
+    <string name="language_german" translatable="false">Deutsch</string>
+    <string name="language_portuguese" translatable="false">Português</string>
 </resources>

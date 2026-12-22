@@ -37,7 +37,11 @@ enum class VerticalMarginOption(val labelRes: Int, val value: Float) {
 enum class LanguageOption(val labelRes: Int, val tag: String) {
     SYSTEM(com.fruscio.reader.R.string.language_system, ""),
     ITALIAN(com.fruscio.reader.R.string.language_italian, "it"),
-    ENGLISH(com.fruscio.reader.R.string.language_english, "en");
+    ENGLISH(com.fruscio.reader.R.string.language_english, "en"),
+    SPANISH(com.fruscio.reader.R.string.language_spanish, "es"),
+    FRENCH(com.fruscio.reader.R.string.language_french, "fr"),
+    GERMAN(com.fruscio.reader.R.string.language_german, "de"),
+    PORTUGUESE(com.fruscio.reader.R.string.language_portuguese, "pt");
 
     companion object {
         fun current(): LanguageOption {
