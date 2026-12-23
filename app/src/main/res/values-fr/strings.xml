@@ -146,6 +146,9 @@
     <string name="book_reset_progress">Remettre à zéro</string>
     <string name="cancel">Annuler</string>
     <string name="book_reset_confirm">Remettre la progression à zéro ? La position de lecture sera perdue.</string>
+    <string name="book_delete_file">Supprimer le fichier</string>
+    <string name="book_delete_confirm">Supprimer le fichier de l\'appareil ? Cette action est irréversible.</string>
+    <string name="book_delete_failed">Impossible de supprimer le fichier</string>
     <string name="comic_settings_title">Lecture</string>
     <string name="comic_rtl">De droite à gauche (manga)</string>
     <string name="comic_fit_width">Ajuster à la largeur</string>

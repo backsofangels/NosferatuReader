@@ -136,4 +136,15 @@ class LibraryRepositorySyncTest {
         assertEquals(1, after.size)
         assertEquals("{\"page\":1}", after.single().lastLocationJson)
     }
+
+    @Test
+    fun deleteBookFile_removesFileAndRow() = runBlocking {
+        val repo = repo()
+        repo.syncLibrary()
+
+        assertTrue(repo.deleteBookFile(rows().single()))
+
+        assertTrue(!book.exists())
+        assertTrue(rows().isEmpty())
+    }
 }

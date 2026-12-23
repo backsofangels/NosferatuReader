@@ -146,6 +146,9 @@
     <string name="book_reset_progress">Fortschritt zurücksetzen</string>
     <string name="cancel">Abbrechen</string>
     <string name="book_reset_confirm">Fortschritt zurücksetzen? Die Leseposition geht verloren.</string>
+    <string name="book_delete_file">Datei löschen</string>
+    <string name="book_delete_confirm">Datei vom Gerät löschen? Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="book_delete_failed">Datei konnte nicht gelöscht werden</string>
     <string name="comic_settings_title">Lesen</string>
     <string name="comic_rtl">Von rechts nach links (Manga)</string>
     <string name="comic_fit_width">An Breite anpassen</string>

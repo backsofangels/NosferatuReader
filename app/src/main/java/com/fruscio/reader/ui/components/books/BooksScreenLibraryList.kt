@@ -53,7 +53,8 @@ fun BooksScreenLibraryList(
     onToggleAuthor: (String) -> Unit,
     onMarkFinished: (EbookEntity) -> Unit = {},
     onResetProgress: (EbookEntity) -> Unit = {},
-    onFixAuthor: (EbookEntity) -> Unit = {}
+    onFixAuthor: (EbookEntity) -> Unit = {},
+    onDeleteFile: (EbookEntity) -> Unit = {}
 ) {
     var actionBook by remember { mutableStateOf<EbookEntity?>(null) }
     var resetBook by remember { mutableStateOf<EbookEntity?>(null) }
@@ -66,6 +67,18 @@ fun BooksScreenLibraryList(
             text = { Text(book.displayTitle(), color = colors.onBgMuted, maxLines = 2) },
             confirmButton = { TextButton(onClick = { onResetProgress(book); resetBook = null }) { Text(stringResource(id = com.fruscio.reader.R.string.book_reset_progress), color = colors.onBg) } },
             dismissButton = { TextButton(onClick = { resetBook = null }) { Text(stringResource(id = com.fruscio.reader.R.string.cancel), color = colors.onBg) } }
+        )
+    }
+    var deleteBook by remember { mutableStateOf<EbookEntity?>(null) }
+    deleteBook?.let { book ->
+        val colors = LocalAppColors.current
+        AlertDialog(
+            onDismissRequest = { deleteBook = null },
+            containerColor = colors.bg,
+            title = { Text(stringResource(id = com.fruscio.reader.R.string.book_delete_confirm), color = colors.onBg) },
+            text = { Text(book.displayTitle() + "\n" + book.filePath.substringAfterLast('/'), color = colors.onBgMuted) },
+            confirmButton = { TextButton(onClick = { onDeleteFile(book); deleteBook = null }) { Text(stringResource(id = com.fruscio.reader.R.string.book_delete_file), color = colors.onBg) } },
+            dismissButton = { TextButton(onClick = { deleteBook = null }) { Text(stringResource(id = com.fruscio.reader.R.string.cancel), color = colors.onBg) } }
         )
     }
     actionBook?.let { book ->
@@ -82,6 +95,7 @@ fun BooksScreenLibraryList(
                     com.fruscio.reader.R.string.book_mark_finished to onMarkFinished,
                     com.fruscio.reader.R.string.book_reset_progress to { b: EbookEntity -> resetBook = b },
                     (com.fruscio.reader.R.string.book_fix_author to onFixAuthor).takeIf { book.author?.trim()?.contains(' ') == true },
+                    com.fruscio.reader.R.string.book_delete_file to { b: EbookEntity -> deleteBook = b },
                     com.fruscio.reader.R.string.cancel to { _: EbookEntity -> }
                 ).forEach { (label, action) ->
                     Text(

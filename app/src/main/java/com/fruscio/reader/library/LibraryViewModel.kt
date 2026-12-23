@@ -114,6 +114,8 @@ class LibraryViewModel(
         onSortChanged(_sort.value)
     }
 
+    suspend fun deleteBookFile(book: EbookEntity) = repository.deleteBookFile(book)
+
     fun wipeLibrary() {
         _syncResult.value = null
         viewModelScope.launch { repository.wipeLibrary() }

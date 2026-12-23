@@ -80,6 +80,31 @@ class MainActivity: AppCompatActivity() {
         viewModel.onPermissionResult(isGranted)
     }
 
+    // Below Android 11 the app only holds read access until a file has to be deleted.
+    private var pendingDelete: EbookEntity? = null
+    private val writePermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        val book = pendingDelete ?: return@registerForActivityResult
+        pendingDelete = null
+        if (isGranted) deleteFile(book) else Toast.makeText(this, R.string.book_delete_failed, Toast.LENGTH_LONG).show()
+    }
+
+    private fun deleteFile(book: EbookEntity) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R &&
+            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingDelete = book
+            writePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            return
+        }
+        lifecycleScope.launch {
+            if (viewModel.deleteBookFile(book)) {
+                com.fruscio.reader.reader.BookmarkStore(this@MainActivity).removeAllForBookKey(java.io.File(book.filePath).name)
+            } else Toast.makeText(this@MainActivity, R.string.book_delete_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         hideSystemUI()
@@ -216,6 +241,7 @@ class MainActivity: AppCompatActivity() {
                                                 viewModel.toggleAuthorExpansion(author)
                                             },
                                             onMarkFinished = { b -> changeWithUndo(b, finishedMsg) { viewModel.markFinished(b.id) } },
+                                            onDeleteFile = { b -> deleteFile(b) },
                                             onResetProgress = { b -> changeWithUndo(b, resetMsg) { viewModel.resetProgress(b.id) } },
                                             onFixAuthor = { b -> b.author?.let { old -> withUndo(authorMsg, { viewModel.setAuthor(b.id, old.firstWordLast()) }) { viewModel.setAuthor(b.id, old) } } }
                                         )

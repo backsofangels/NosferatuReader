@@ -19,5 +19,10 @@ class BookmarkStoreTest {
         store.removeBookmarkForBookKey("b.cbz", mark.locatorJson)
         assertEquals(1, store.listBookmarksForBookKey("a.cbz").size)
         assertEquals(0, store.listBookmarksForBookKey("b.cbz").size)
+
+        store.addBookmarkForBookKey("b.cbz", mark)
+        store.removeAllForBookKey("a.cbz")
+        assertEquals(0, store.listBookmarksForBookKey("a.cbz").size)
+        assertEquals(1, store.listBookmarksForBookKey("b.cbz").size)
     }
 }

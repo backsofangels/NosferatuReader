@@ -10,6 +10,7 @@ import com.fruscio.reader.data.TocEntryEntity
 import com.fruscio.reader.library.CoverManager
 import com.fruscio.reader.library.LibraryConfig
 import com.fruscio.reader.library.LibraryScanner
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -138,6 +139,19 @@ class LibraryRepository(
             coverManager.deleteCover(row.coverPath)
             bookDao.deleteBook(row)
         }
+    }
+
+    /** Deletes the book's file, then its row, TOC and cover. False, and nothing changes, if the file cannot be deleted. */
+    suspend fun deleteBookFile(book: EbookEntity): Boolean = withContext(Dispatchers.IO) {
+        val file = File(book.filePath)
+        if (!file.delete() && file.exists()) {
+            Log.w(_tag, "Cannot delete ${book.filePath}")
+            return@withContext false
+        }
+        tocDao?.deleteForBook(book.id)
+        coverManager.deleteCover(book.coverPath)
+        bookDao.deleteBook(book)
+        true
     }
 
     /** Deletes every book row with its TOC and cover; the files on disk stay. */

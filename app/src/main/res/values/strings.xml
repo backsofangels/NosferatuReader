@@ -160,6 +160,9 @@
     <string name="book_reset_progress">Reset progress</string>
     <string name="cancel">Cancel</string>
     <string name="book_reset_confirm">Reset progress? The reading position will be lost.</string>
+    <string name="book_delete_file">Delete file</string>
+    <string name="book_delete_confirm">Delete the file from the device? This cannot be undone.</string>
+    <string name="book_delete_failed">Could not delete the file</string>
     <string name="comic_settings_title">Reading</string>
     <string name="comic_rtl">Right to left (manga)</string>
     <string name="comic_fit_width">Fit to width</string>

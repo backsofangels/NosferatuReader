@@ -94,6 +94,8 @@ LibraryViewModel.scanBooks()
 - Scanner depth and exclusions are intentional. Do not change them unless the user asks.
 - `LibraryScanner.extractMetadata` catches parser exceptions and returns null. `EbookFormat.fromExtension` throws on unknown extensions, so any new caller must guard against that.
 
+- "Elimina file" in the book long-press menu (`LibraryRepository.deleteBookFile`, after a confirm dialog) deletes the file, row, TOC, cover and bookmarks. Below Android 11 `MainActivity` asks for `WRITE_EXTERNAL_STORAGE` first.
+
 ### Reader
 - `MainActivity.openBook()` launches `reader.NativeReaderActivity`, which hosts `fruscio-reading-engine` (`ReaderView`: one chapter of HTML laid out with `StaticLayout` on a Canvas, no WebView) inside `activity_reader.xml` (menu, seek bar, footer, bookmarks, TOC list). It passes `BOOK_TITLE` and `BOOK_AUTHOR` from the library row, so the top bar matches the Library; the values read from the file only fill in what is empty. The bars follow the reading theme: a theme change from the settings sheet calls `recreate()`, the position survives through `STATE_LOCATOR`.
 - `EpubBook` reads the spine from the OPF and chapter sizes from the zip directory (progress = size-weighted). Positions are saved as locators in the Readium JSON shape (href + progression + totalProgression) through `LibraryRepository.updateBookPosition` on an app-level scope (a viewModelScope write was cancelled by Back on the Nexus 7). If the engine throws on open it shows a toast and closes.
@@ -200,7 +202,7 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 - Maestro E2E suite in `maestro/` (flows `00_*.yaml`..`20_*.yaml` plus `99_empty_and_permission` (it clears app data, keep it last), shared steps in `maestro/lib/`, test books in `maestro/fixtures/`, pushed by `run.ps1` only for the flows tagged `fixtures`). Run `.\maestro\run.ps1` (`-Build` to assemble first, `-Flow '03_*'` for one flow, `-Smoke` for the flows tagged `tags: [smoke]`: 00, 01, 02, 03, 06, 07, about 3 minutes) on an emulator only: it refuses non-emulator serials, installs the debug APK, wipes app data, sets `root_path=/sdcard/Books` and grants storage, then runs every flow (about 5 min; the smoke subset about 3). Needs the 5 test epubs in `/sdcard/Books` (or `-BooksDir`). Maestro lives in `C:\Users\backs\maestro` (on PATH). The reader text is a Canvas, so flows assert the footer (`immersive_footer_text`), the seek bar and other view ids, not the page text. The app does not scan on start: `00_sync` presses Sync. Run the smoke subset after each implementation and the full suite before a release; add a flow for each new feature (tag it `smoke` only if it is a main path).
 - Instrumented tests: `LibraryInstrumentedTest`, `LibraryScreenTest`, `SettingsScreenTest`. They are not run in CI.
 - `jacocoTestReport` task exists for debug unit-test coverage.
-- Current status (last run on this tree): `:app:testDebugUnitTest` 42 tests and `:fruscio-reading-engine:testDebugUnitTest` 65 tests pass. Maestro full suite: 22 of 22 flows passed before the restyling of 2026-12-22 (not re-run since).
+- Current status (last run on this tree): `:app:testDebugUnitTest` 46 tests and `:fruscio-reading-engine:testDebugUnitTest` 65 tests pass. Maestro full suite: 22 of 22 flows passed before the restyling of 2026-12-22 (not re-run since).
 - Known gap: no EPUB-fixture end-to-end test of `syncLibrary()` through the real parser. Check whether `LibraryRepositorySyncTest` covers it before adding one.
 
 ## 10. CI

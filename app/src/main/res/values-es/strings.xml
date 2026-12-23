@@ -146,6 +146,9 @@
     <string name="book_reset_progress">Reiniciar progreso</string>
     <string name="cancel">Cancelar</string>
     <string name="book_reset_confirm">¿Reiniciar el progreso? Se perderá la posición de lectura.</string>
+    <string name="book_delete_file">Eliminar archivo</string>
+    <string name="book_delete_confirm">¿Eliminar el archivo del dispositivo? No se puede deshacer.</string>
+    <string name="book_delete_failed">No se pudo eliminar el archivo</string>
     <string name="comic_settings_title">Lectura</string>
     <string name="comic_rtl">De derecha a izquierda (manga)</string>
     <string name="comic_fit_width">Ajustar al ancho</string>

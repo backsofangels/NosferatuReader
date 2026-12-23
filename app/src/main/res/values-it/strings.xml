@@ -146,6 +146,9 @@
     <string name="book_reset_progress">Azzera avanzamento</string>
     <string name="cancel">Annulla</string>
     <string name="book_reset_confirm">Azzerare l\'avanzamento? La posizione di lettura andrà persa.</string>
+    <string name="book_delete_file">Elimina file</string>
+    <string name="book_delete_confirm">Eliminare il file dal dispositivo? Non si può annullare.</string>
+    <string name="book_delete_failed">Impossibile eliminare il file</string>
     <string name="comic_settings_title">Lettura</string>
     <string name="comic_rtl">Da destra a sinistra (manga)</string>
     <string name="comic_fit_width">Adatta alla larghezza</string>

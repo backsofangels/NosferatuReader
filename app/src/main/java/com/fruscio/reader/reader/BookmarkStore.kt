@@ -61,6 +61,17 @@ class BookmarkStore(private val context: Context) {
         prefs.edit().putString(key, out.toString()).apply()
     }
 
+    fun removeAllForBookKey(bookKey: String) {
+        val key = keyFor(bookKey)
+        val arr = JSONArray(prefs.getString(key, "[]") ?: "[]")
+        val out = JSONArray()
+        for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: continue
+            if (obj.optString("bookKey") != bookKey) out.put(obj)
+        }
+        prefs.edit().putString(key, out.toString()).apply()
+    }
+
     fun isBookmarkedForBookKey(bookKey: String, locatorJson: String): Boolean {
         val key = keyFor(bookKey)
         val arr = JSONArray(prefs.getString(key, "[]") ?: "[]")
