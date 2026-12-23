@@ -217,7 +217,7 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 3. **Format support is EPUB and CBZ.** PDF is in `EbookFormat` but has no `ParserStrategy`; CBR does not exist yet. The scanner filters on `supportedFormats`, so they are skipped. No Maestro flow covers CBZ yet.
 4. **Storage permissions.** `MANAGE_EXTERNAL_STORAGE` plus legacy `READ/WRITE_EXTERNAL_STORAGE` with `maxSdkVersion`. This needs a clear permission UX.
 5. **Tests and language.** Maestro and `androidTest` assert Italian text; `maestro/run.ps1` sets the app language to `it` on Android < 13.
-6. **Version.** `versionCode` / `versionName` in `app/build.gradle` are set by hand: before each `v*.*.*` tag raise `versionCode` (updates over an older install are refused otherwise) and set `versionName` to the tag without the `v`.
+6. **Version.** `release.yml` sets them from the tag: `versionName` is the tag without the `v`, `versionCode` is the number of `v*` tags (so never delete a released tag). The values in `app/build.gradle` are only for local builds.
 7. **Licensing.** The project is Apache-2.0: `LICENSE`, `README.md` and the `FruscioApp.kt` header agree. The only source header is in `FruscioApp.kt`. epublib is LGPL-3.0 (listed in `AboutMenu.kt`). Do not change license text without asking.
 8. **Build artifacts in repo root.** `build.log` and `mupdf-font-debug.log` are untracked logs and are gitignored. Do not treat them as sources.
 9. **Still open from the inefficiency review**: Compose recomposition work in `MainActivity` (typography and color scheme rebuilt each recomposition), and reader saves that go through a full `LibraryViewModel` instead of the repository directly. Verify each against the code before changing it.

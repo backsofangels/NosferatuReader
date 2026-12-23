@@ -20,8 +20,9 @@ android {
         applicationId "com.fruscio.reader"
         minSdkVersion 25
         targetSdkVersion 36
-        versionCode 4
-        versionName "1.0.0"
+        // The release workflow passes both from the tag; these are for local builds.
+        versionCode((project.findProperty('releaseVersionCode') ?: 4) as int)
+        versionName(project.findProperty('releaseVersionName') ?: "1.0.0")
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
