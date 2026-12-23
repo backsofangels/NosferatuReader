@@ -7,12 +7,15 @@ package com.fruscio.readingengine
  *  - applies a CSS subset by rewriting elements into tags Html knows: italic, bold, underline, strike, larger or
  *    smaller text, superscript, subscript, alignment, `text-indent` (as em spaces), `display:none` (element removed);
  *  - puts a marker tag `<nraN/>` after each element with an id, so the reader can learn where it ended up in the text;
- *  - puts a marker `<nrmN/>` inside a paragraph start every [MARK_GAP] characters, with its offset in the output in
- *    [Prepared.marks]: where the reader can start parsing without the stretch before it (see [ChapterIndex]).
+ *  - puts a marker `<nrmN/>` inside a paragraph start every [MARK_GAP] characters, with the offset of that paragraph
+ *    in the source in [Prepared.marks]: where [prepareWindow] can start without the stretch before it.
  * Pure, so it is unit tested on the JVM.
  */
 internal object HtmlClean {
     class Prepared(val html: String, val ids: List<String>, val marks: IntArray = IntArray(0))
+
+    /** A prepared stretch of a chapter; [atEnd] if it reaches the chapter's end. */
+    class Window(val prepared: Prepared, val atEnd: Boolean)
 
     const val MARK_GAP = 3000
 
@@ -33,6 +36,48 @@ internal object HtmlClean {
      * (stylesheets, classes and `style` attributes) is ignored, which skips reading and parsing it; ids still get markers.
      */
     fun prepare(html: String, styles: Boolean = true, resources: ((String) -> ByteArray?)? = null): Prepared {
+        val stripped = strip(html)
+        val p = rewrite(stripped, rules(html, styles, resources), styles)
+        val head = headRange(html)?.let { it.last + 1 - it.first } ?: 0
+        // shortcut: a style, script or svg block in the body gets no marks (no fast open mid-chapter), since
+        // [prepareWindow] does not strip; map the offsets through [strip] if such books turn out to be slow.
+        val marks = if (stripped.length == html.length - head) IntArray(p.marks.size) { p.marks[it] + head } else IntArray(0)
+        return Prepared(p.html, p.ids, marks)
+    }
+
+    /**
+     * Like [prepare] for about [chars] characters from [from] (one of [Prepared.marks]) to the end of a paragraph, without
+     * going through the rest of the chapter. Null if [from] is not a tag of its body.
+     */
+    fun prepareWindow(html: String, from: Int, chars: Int, styles: Boolean = true, resources: ((String) -> ByteArray?)? = null): Window? {
+        val headEnd = headRange(html)?.let { it.last + 1 } ?: 0
+        if (from < headEnd || from >= html.length || html[from] != '<') return null
+        val to = html.indexOf("</p>", minOf(from + chars, html.length)).let { if (it < 0) html.length else it + 4 }
+        // The real <body> tag goes first: selectors like `body#x .cls` need it.
+        val b = html.indexOf("<body", headEnd, ignoreCase = true)
+        val body = if (b in 0 until from) html.substring(b, tagEnd(html, b)) else ""
+        val doc = body + html.substring(from, to) + if (to < html.length) "</body></html>" else ""
+        return Window(rewrite(doc, rules(html.substring(0, headEnd), styles, resources), styles), to >= html.length)
+    }
+
+    /**
+     * Where the last `<p>` at or before [fraction] of the body starts: a guess of where to cut a window when there is no
+     * [ChapterIndex] yet. -1 if there is none, or the body has a block [prepareWindow] would not strip.
+     */
+    fun paragraphNear(html: String, fraction: Float): Int {
+        val headEnd = headRange(html)?.let { it.last + 1 } ?: 0
+        if (listOf("<style", "<script", "<svg").any { html.indexOf(it, headEnd, ignoreCase = true) >= 0 }) return -1
+        var i = headEnd + (fraction * (html.length - headEnd)).toInt()
+        while (true) {
+            i = html.lastIndexOf("<p", i)
+            if (i < headEnd) return -1
+            val c = html.getOrElse(i + 2) { ' ' }
+            if (c == '>' || c.isWhitespace()) return i
+            i--
+        }
+    }
+
+    private fun rules(html: String, styles: Boolean, resources: ((String) -> ByteArray?)?): Css.Index {
         val css = StringBuilder()
         if (styles) {
             val headStart = html.indexOf("<head", ignoreCase = true)
@@ -46,17 +91,17 @@ internal object HtmlClean {
             }
             if (html.contains("<style", ignoreCase = true)) styleBlock.findAll(html).forEach { css.append(it.groupValues[1]).append('\n') }
         }
-        val rules = if (css.isEmpty()) Css.Index.EMPTY else Css.Index(Css.parse(css.toString()))
-        return rewrite(strip(html), rules, styles)
+        return if (css.isEmpty()) Css.Index.EMPTY else Css.Index(Css.parse(css.toString()))
+    }
+
+    private fun headRange(html: String): IntRange? {
+        val start = html.indexOf("<head", ignoreCase = true)
+        val end = if (start >= 0) html.indexOf("</head>", start, ignoreCase = true) else -1
+        return if (end >= 0) start until end + "</head>".length else null
     }
 
     private fun strip(html: String): String {
-        var s = html
-        val headStart = s.indexOf("<head", ignoreCase = true)
-        if (headStart >= 0) {
-            val headEnd = s.indexOf("</head>", headStart, ignoreCase = true)
-            if (headEnd >= 0) s = s.removeRange(headStart, headEnd + "</head>".length)
-        }
+        var s = headRange(html)?.let { html.removeRange(it) } ?: html
         if (s.contains("<style", ignoreCase = true) || s.contains("<script", ignoreCase = true)) s = styleScript.replace(s, "")
         if (s.contains("<svg", ignoreCase = true)) {
             s = svg.replace(s) { m -> imageHref.find(m.value)?.let { "<img src=\"${it.groupValues[1]}\"/>" } ?: "" }
@@ -132,7 +177,7 @@ internal object HtmlClean {
             // A paragraph start with no wrapper from this pass open, far enough from the last mark.
             val markable = !selfClose && name in BLOCKS && stack.isEmpty() && out.length - lastMark >= MARK_GAP
             val tagAt = out.length
-            fun mark() { if (markable) { out.append("<nrm").append(marks.size).append("/>"); marks.add(tagAt); lastMark = tagAt } }
+            fun mark() { if (markable) { out.append("<nrm").append(marks.size).append("/>"); marks.add(lt); lastMark = tagAt } }
             val classes = if (!styles) emptyList() else attr(tag, "class")?.trim()?.split(whitespace)?.filter { it.isNotEmpty() } ?: emptyList()
             val id = attr(tag, "id") ?: if (name == "a") attr(tag, "name") else null
             val inline = if (!styles) null else attr(tag, "style")?.let { Css.declarations(it) }
@@ -188,7 +233,7 @@ internal object HtmlClean {
             val end = tagEnd(s, i)
             val o = out ?: StringBuilder(s.length + 256).also { out = it }
             o.append(s, copied, end)
-            marks.add(o.length - (end - i))
+            marks.add(i)
             o.append("<nrm").append(marks.size - 1).append("/>")
             copied = end
             pos = end + MARK_GAP

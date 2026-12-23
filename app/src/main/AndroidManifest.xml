@@ -9,6 +9,11 @@
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="AllFilesAccessPolicy,ScopedStorage" />
 
+    <!-- Android 11+ hides other packages unless they are listed here. -->
+    <queries>
+        <package android:name="com.fruscio.launcher" />
+    </queries>
+
     <application android:name=".FruscioApp"
         android:allowBackup="false"
         android:label="Fruscio"

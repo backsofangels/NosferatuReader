@@ -206,6 +206,7 @@
     <string name="setting_language">Langue</string>
     <string name="setting_device">Paramètres de l’appareil</string>
     <string name="summary_device">Wi-Fi, écran, son</string>
+    <string name="setting_launcher">Ouvrir les paramètres du lanceur</string>
     <string name="language_system">Système</string>
     <string name="toc_unavailable">Sommaire non disponible</string>
     <string name="zone_previous">Page précédente</string>

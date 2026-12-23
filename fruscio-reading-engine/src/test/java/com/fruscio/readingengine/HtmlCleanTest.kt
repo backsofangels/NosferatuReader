@@ -96,7 +96,8 @@ class HtmlCleanTest {
         val p = prep(html)
         assertTrue(p.marks.size >= 2)
         for ((n, at) in p.marks.withIndex()) {
-            assertTrue(p.html.startsWith("<p><nrm$n/>", at))
+            assertTrue(html.startsWith("<p>", at))
+            assertTrue(p.html.contains("<p><nrm$n/>"))
             if (n > 0) assertTrue(at - p.marks[n - 1] >= HtmlClean.MARK_GAP)
         }
         assertEquals(html.length + p.marks.size * "<nrm0/>".length, p.html.length) // markers are the only change
@@ -107,10 +108,27 @@ class HtmlCleanTest {
         val body = para.repeat(10) + "<div class=\"it\">" + para.repeat(10) + "</div>" + para.repeat(10)
         val p = prep("<head>$css</head><body>$body</body>")
         assertTrue(p.marks.isNotEmpty())
-        val wrapperStart = p.html.indexOf("<div class=\"it\">")
-        val wrapperEnd = p.html.indexOf("</div>")
+        val source = "<head>$css</head><body>$body</body>"
+        val wrapperStart = source.indexOf("<div class=\"it\">")
+        val wrapperEnd = source.indexOf("</div>")
         for (at in p.marks) assertTrue(at < wrapperStart || at > wrapperEnd)
-        for ((n, at) in p.marks.withIndex()) assertTrue(p.html.substring(at).contains("<nrm$n/>"))
+        for ((n, at) in p.marks.withIndex()) { assertTrue(source.startsWith("<p>", at)); assertTrue(p.html.contains("<nrm$n/>")) }
+    }
+
+    @Test fun windowIsTheSameStretchAsInTheWholeChapter() {
+        val html = "<head><style>body#d .it{font-style:italic}</style></head><body id=\"d\">" +
+            "<p class=\"it\">${"y".repeat(400)}</p>".repeat(30) + "</body>"
+        val whole = prep(html)
+        val w = HtmlClean.prepareWindow(html, whole.marks[0], 1000)!!
+        assertFalse(w.atEnd)
+        val text = w.prepared.html.removePrefix("<body id=\"d\"><nra0/>").removeSuffix("</body></html>")
+        assertTrue(text.startsWith("<p class=\"it\"><i>"))
+        assertTrue(whole.html.replace(Regex("<nrm\\d+/>"), "").contains(text.replace(Regex("<nrm\\d+/>"), "")))
+        assertTrue(HtmlClean.prepareWindow(html, whole.marks.last(), 1_000_000)!!.atEnd)
+    }
+
+    @Test fun aBlockStrippedFromTheBodyMeansNoMarks() {
+        assertEquals(0, prep("<body>" + para.repeat(10) + "<script>a</script>" + para.repeat(10) + "</body>").marks.size)
     }
 
     @Test fun shortChapterHasNoMarks() {
@@ -120,5 +138,13 @@ class HtmlCleanTest {
     @Test fun plainChapterIsUntouched() {
         val html = "<body><p>a &amp; b</p><!-- c --><br/></body>"
         assertEquals(html, prep(html).html)
+    }
+
+    @Test
+    fun paragraphNearSkipsPreAndTheHeadAndRefusesStrippedBodies() {
+        val html = "<html><head><p></head><body><p>one</p><pre>code code code</pre></body></html>"
+        assertEquals(html.indexOf("<p>one"), HtmlClean.paragraphNear(html, 0.9f))
+        assertEquals(-1, HtmlClean.paragraphNear(html, 0f))
+        assertEquals(-1, HtmlClean.paragraphNear("<body><p>a</p><svg></svg></body>", 0.5f))
     }
 }

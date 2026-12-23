@@ -24,6 +24,30 @@ object PageLogic {
         return starts
     }
 
+    /** [paginate] from the first line, but with a page starting at [breakLine] too (the page before it may be short). */
+    fun paginateWithBreak(lineCount: Int, lineTop: (Int) -> Int, lineBottom: (Int) -> Int, pageHeight: Int, breakLine: Int): List<Int> {
+        val before = if (breakLine > 0) paginate(breakLine, lineTop, lineBottom, pageHeight) else emptyList()
+        return before + paginate(lineCount, lineTop, lineBottom, pageHeight, breakLine)
+    }
+
+    /** Whole paragraphs of [text] from the one holding [at] to the one ending [chars] or more characters later. */
+    fun paragraphsAround(text: CharSequence, at: Int, chars: Int): IntRange {
+        val from = text.lastIndexOf('\n', at - 1) + 1
+        val end = text.indexOf('\n', minOf(at + chars, text.length))
+        return from until if (end < 0) text.length else end + 1
+    }
+
+    /** Where [part] occurs in [text] closest to [near], or -1. */
+    fun nearestIndexOf(text: String, part: String, near: Int): Int {
+        val after = text.indexOf(part, near.coerceAtLeast(0))
+        val before = text.lastIndexOf(part, near)
+        return when {
+            after < 0 -> before
+            before < 0 -> after
+            else -> if (after - near < near - before) after else before
+        }
+    }
+
     /** Index of the page that holds [offset], given the text offset where each page starts. */
     fun pageForOffset(pageStartOffsets: List<Int>, offset: Int): Int {
         var lo = 0

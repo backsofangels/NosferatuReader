@@ -206,6 +206,7 @@
     <string name="setting_language">Idioma</string>
     <string name="setting_device">Ajustes del dispositivo</string>
     <string name="summary_device">Wi-Fi, pantalla, sonido</string>
+    <string name="setting_launcher">Ir a los ajustes del launcher</string>
     <string name="language_system">Sistema</string>
     <string name="toc_unavailable">Índice no disponible</string>
     <string name="zone_previous">Página anterior</string>

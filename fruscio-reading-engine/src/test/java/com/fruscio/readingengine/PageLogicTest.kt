@@ -71,4 +71,30 @@ class PageLogicTest {
         val tops = List(11) { it * 10 }
         assertEquals(listOf(2, 5, 8), PageLogic.paginate(10, { tops[it] }, { tops[it + 1] }, 30, firstLine = 2))
     }
+
+    @Test
+    fun aForcedBreakStartsAPageThere() {
+        val top = { l: Int -> l * 10 }
+        val bottom = { l: Int -> l * 10 + 10 }
+        assertEquals(listOf(0, 3, 5, 8), PageLogic.paginateWithBreak(10, top, bottom, 30, 5))
+        assertEquals(PageLogic.paginate(10, top, bottom, 30), PageLogic.paginateWithBreak(10, top, bottom, 30, 6))
+        assertEquals(PageLogic.paginate(10, top, bottom, 30), PageLogic.paginateWithBreak(10, top, bottom, 30, 0))
+    }
+
+    @Test
+    fun nearestIndexOfPicksTheClosestRepeat() {
+        assertEquals(0, PageLogic.nearestIndexOf("ab..ab..ab", "ab", 1))
+        assertEquals(4, PageLogic.nearestIndexOf("ab..ab..ab", "ab", 5))
+        assertEquals(8, PageLogic.nearestIndexOf("ab..ab..ab", "ab", 99))
+        assertEquals(8, PageLogic.nearestIndexOf("........ab", "ab", 0))
+        assertEquals(-1, PageLogic.nearestIndexOf("ab", "cd", 1))
+    }
+
+    @Test
+    fun paragraphsAroundKeepsThemWhole() {
+        val text = "aaaa\nbbbb\ncccc\ndddd"
+        assertEquals(5 until 15, PageLogic.paragraphsAround(text, 7, 3))
+        assertEquals(0 until 5, PageLogic.paragraphsAround(text, 0, 0))
+        assertEquals(15 until 19, PageLogic.paragraphsAround(text, 17, 100))
+    }
 }

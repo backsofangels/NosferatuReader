@@ -74,8 +74,13 @@ class ComicReaderActivity : AppCompatActivity(), ReaderHost {
             hide(WindowInsetsCompat.Type.statusBars())
         }
         setContentView(R.layout.activity_reader)
+        // No room for the status bar: it is hidden here, and a sheet that shows it for a moment would otherwise
+        // shrink the page and lay the whole chapter out again, twice.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        @Suppress("DEPRECATION") // without this the bar's background shows as a dark strip while a sheet is open
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content)) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val bars = insets.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout())
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }

@@ -1,10 +1,10 @@
 package com.fruscio.readingengine
 
 /**
- * Pairs of (text offset, offset in the cleaned HTML) at paragraph starts spread through a chapter, plus the text length.
- * Once a chapter has been parsed whole, this lets a later open at a position in the middle parse just the stretch of HTML
+ * Pairs of (text offset, offset in the source HTML) at paragraph starts spread through a chapter, plus the text length.
+ * Once a chapter has been parsed whole, this lets a later open at a position in the middle clean and parse just the stretch of HTML
  * around it instead of the whole chapter. Valid only for the same book file, the same [VERSION] of the cleaner and the same
- * [styles] (whether the book's CSS was applied: the cleaned HTML differs, so do its offsets).
+ * [styles] (whether the book's CSS was applied: the text differs, so do its offsets).
  */
 class ChapterIndex(val textLength: Int, val textOffsets: IntArray, val htmlOffsets: IntArray, val styles: Boolean = true) {
 
@@ -28,7 +28,7 @@ class ChapterIndex(val textLength: Int, val textOffsets: IntArray, val htmlOffse
 
     companion object {
         /** Bump when [HtmlClean] or [Css] change what they produce, so saved indexes are dropped. */
-        const val VERSION = 2
+        const val VERSION = 3
 
         fun decode(line: String): ChapterIndex? = try {
             val parts = line.trim().split(' ')

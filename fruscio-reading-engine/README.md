@@ -56,10 +56,21 @@ spine item from a TOC or locator href, tolerant of relative paths and fragments.
   parsed in the background and kept (the last 3 chapters stay cached, keyed on the `String` instance the host passes).
   Chapters with images are skipped. Turning to the next chapter then costs only the layout.
 - Open in the middle: `onChapterIndexed(key, ChapterIndex)` reports, after a whole-chapter parse, the text offset and
-  HTML offset of a paragraph every ~3000 characters. Pass it back as `showHtml(..., index = ...)` (the app keeps it per book
-  in the cache dir) and a restore at a fraction parses only ~12000 characters of HTML from the paragraph before the position;
+  source HTML offset of a paragraph every ~3000 characters. Pass it back as `showHtml(..., index = ...)` (the app keeps it per book
+  in the cache dir) and a restore at a fraction cleans and parses only ~12000 characters of HTML from the paragraph before the position;
   the first page starts exactly at the saved point and later pages break like the full layout, so the swap to the whole
-  chapter is not visible. The first open of a chapter, or after a `ChapterIndex.VERSION` bump, takes the whole-chapter path.
+  chapter is not visible.
+- Seek without an index (first visit, or after a `ChapterIndex.VERSION` bump): the window starts at the last `<p>` at or
+  before the same fraction of the source HTML, and offsets and page count are estimates. When the whole chapter is ready,
+  the text of the page on screen is looked up in it and a page is forced to start there, so the swap is not visible
+  (the page before it may be short).
+- Settings change (font, size, spacing) on a long chapter already parsed: the paragraphs from the reading point on are
+  cut from the parsed text and laid out first, with that line at the top of the page; the whole chapter follows 600 ms
+  later and keeps the same page. A change within
+  600 ms of the last one cancels it. Until it is ready the page count is the part's and turning back from the first page does nothing.
+- Two threads: what goes on screen first (window, start of a chapter, part from the cache, short chapters) runs apart
+  from the whole-chapter parse and layout, which cannot be interrupted and takes seconds. A chapter already parsed is
+  opened or seeked through a part too.
 - Anchors: every element with an `id` (or `<a name>`) gets its text offset. `showHtml(..., startAnchor)` and
   `goToAnchor(id)` open or move to it; TOC entries with `#fragment` land on it.
 - Links: a tap on a link goes to `Listener.onLinkClicked(href)`, with 10dp of slop for footnote marks. The app
@@ -75,6 +86,8 @@ Dropped on purpose: selection and highlights, vertical text, fixed-layout EPUB.
 
 ## Known limits
 
+- A chapter with a `<style>`, `<script>` or `<svg>` block in its body gets no index marks, so opening it mid-way takes
+  the whole-chapter path.
 - `Html.fromHtml` is an approximation: no tables, no float, no embedded fonts; the CSS is the subset above.
 - The CSS pass costs about 0.5 s on a 63 KB chapter (prepare +140 ms, parse +420 ms) on the background thread. The parsed text
   is reused across relayouts unless the chapter has images (those are scaled to the page).
@@ -82,8 +95,8 @@ Dropped on purpose: selection and highlights, vertical text, fixed-layout EPUB.
   of the width, 18dp top and bottom, default line spacing 1.5) were tuned on one 800x1280 screen only.
 - Parse and layout cost grows with the chapter: ~140 ms parse and ~230 ms layout for 32 KB, ~370 ms and ~1.1 s for 204 KB,
   on the background thread. Opening a chapter at fraction 0 shows the first page before that finishes; opening in the
-  middle does the same through a [ChapterIndex] (see Prefetch and Open in the middle above), but not for the first visit
-  to a chapter, nor for a TOC `#id` jump, nor for fraction 1 (last page). While only part of the chapter is laid out,
+  middle does the same with or without a [ChapterIndex] (see above; without one only for chapters of 48,000 characters
+  or more with `<p>` paragraphs), but not for a TOC `#id` jump, nor for fraction 1 (last page). While only part of the chapter is laid out,
   turning past its edge waits.
 - Page boundaries depend on the view height: a relayout (the system bar showing) can move them. The reading point is
   kept as a text offset, so the same text stays on screen.

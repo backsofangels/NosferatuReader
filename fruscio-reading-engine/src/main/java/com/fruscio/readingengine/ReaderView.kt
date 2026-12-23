@@ -97,7 +97,8 @@ class ReaderView @JvmOverloads constructor(
      */
     private class Built(
         val layout: Layout, val pageStarts: List<Int>, val pageOffsets: List<Int>, val anchors: Map<String, Int>,
-        val base: Int, val textLen: Int, val cutStart: Boolean, val cutEnd: Boolean,
+        val base: Int, val textLen: Int, val cutStart: Boolean, val cutEnd: Boolean, val pageHeight: Int,
+        val exact: Boolean, // offsets and length are those of the whole chapter text, not estimates
     )
 
     // Main thread only.
@@ -114,10 +115,9 @@ class ReaderView @JvmOverloads constructor(
     private var textLen = 0 // length of the whole chapter text, as far as known
     private var cutStart = false
     private var cutEnd = false
+    private var exact = false
     private var key = -1
     private var chapterIndex: ChapterIndex? = null
-    private var windowFraction = -1f // fraction the window was opened at, until the whole chapter replaces it
-    private var windowIndexLen = -1
     private var firstDrawReported = false
     private var pendingFraction = -1f // start fraction not yet turned into a text offset, which needs the parsed text
 
@@ -134,14 +134,18 @@ class ReaderView @JvmOverloads constructor(
         fun fits(src: String, w: Int, h: Int, spacing: Float, styles: Boolean) =
             this.src === src && this.styles == styles && (!sized || (textWidth == w && h >= pageHeight && this.spacing == spacing))
     }
-    // Background thread only: the last few chapters parsed whole (most recent last) and the last one cleaned.
+    // Background threads: the last few chapters parsed whole (most recent last, guarded by itself) and the last one cleaned.
     private val cache = ArrayList<Parsed>()
     private class Prep(val src: String, val styles: Boolean, val prepared: HtmlClean.Prepared)
-    private var lastPrep: Prep? = null
+    @Volatile private var lastPrep: Prep? = null
 
-    private val executor = ThreadPoolExecutor(
+    // A whole chapter takes seconds and cannot be interrupted, so what goes on screen first has a thread of its own.
+    private val quick = worker("reading-engine-first")
+    private val executor = worker("reading-engine")
+
+    private fun worker(name: String) = ThreadPoolExecutor(
         1, 1, 1, TimeUnit.SECONDS, LinkedBlockingQueue(),
-    ) { r -> Thread(r, "reading-engine").apply { isDaemon = true } }
+    ) { r -> Thread(r, name).apply { isDaemon = true } }
         .apply { allowCoreThreadTimeOut(true) }
 
     /**
@@ -173,7 +177,6 @@ class ReaderView @JvmOverloads constructor(
         this.html = html
         this.key = key
         this.chapterIndex = index
-        this.windowFraction = -1f
         this.images = resources
         this.pendingAnchor = startAnchor
         this.anchor = 0
@@ -183,6 +186,7 @@ class ReaderView @JvmOverloads constructor(
         textLen = 0
         cutStart = false
         cutEnd = false
+        exact = false
         pageStarts = emptyList()
         pageOffsets = emptyList()
         page = 0
@@ -231,7 +235,8 @@ class ReaderView @JvmOverloads constructor(
     /** Moves to the element with this id in the chapter on screen. False if the chapter has no such element. */
     fun goToAnchor(id: String): Boolean {
         val offset = anchors[id] ?: return false
-        if (layout == null) return false
+        val l = layout ?: return false
+        if (offset < 0 || offset > l.text.length) return false // outside the part on screen
         moveTo(offset)
         return true
     }
@@ -349,8 +354,11 @@ class ReaderView @JvmOverloads constructor(
         val sizePx = TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_DIP, 16f * s.fontSizeScale, resources.displayMetrics,
         )
-        val p = Pass(gen, src, images, s, sizePx, textWidth, pageHeight, key, layout == null, pendingFraction, pendingAnchor, chapterIndex)
-        executor.execute { runPass(p) }
+        val p = Pass(
+            gen, src, images, s, sizePx, textWidth, pageHeight, key, layout == null, pendingFraction, pendingAnchor, chapterIndex,
+            if (exact && pendingFraction < 0f) anchor else -1,
+        )
+        quick.execute { runPass(p) }
     }
 
     /** Everything a background pass needs, read on the main thread. [first]: nothing of the chapter is on screen yet. */
@@ -358,19 +366,53 @@ class ReaderView @JvmOverloads constructor(
         val gen: Int, val src: String, val imgs: ResourceSource?, val s: ReaderSettings, val sizePx: Float,
         val textWidth: Int, val pageHeight: Int, val key: Int, val first: Boolean,
         val fraction: Float, val anchorId: String?, val index: ChapterIndex?,
+        val anchor: Int, // the reading point of a chapter already on screen, when known exactly; else -1
     )
 
+    /** Puts a first screen up if the chapter is long, then leaves the whole chapter to [executor]. Runs on [quick]. */
     private fun runPass(p: Pass) {
         if (p.gen != generation) return // superseded, e.g. a font size slider dragged faster than we lay out
-        var whole = cacheGet(p.src, p.textWidth, p.pageHeight, p.s.lineSpacing, p.s.publisherStyles)
-        if (whole == null && p.first && fastFirstPage && p.anchorId == null) {
+        val whole = cacheGet(p.src, p.textWidth, p.pageHeight, p.s.lineSpacing, p.s.publisherStyles)
+        var delay = 0L
+        if (whole != null && whole.text.length >= MIN_ESTIMATE_CHARS) {
+            if (p.anchor >= 0) {
+                // A settings change. The whole chapter waits a moment, so that a second tap on the same button does not
+                // leave behind a layout of it that would be thrown away.
+                showPart(p, whole, p.anchor)
+                delay = RELAYOUT_DELAY_MS
+            } else if (p.first && p.fraction < 1f) {
+                showPart(p, whole, p.anchorId?.let { whole.anchors[it] } ?: Math.round(p.fraction * whole.text.length))
+            }
+        } else if (whole == null && p.first && fastFirstPage && p.anchorId == null) {
             if (p.fraction == 0f) showHead(p)
-            else if (p.fraction < 1f && p.index != null && p.index.styles == p.s.publisherStyles) showWindow(p, p.index)
+            else if (p.fraction < 1f) showWindow(p)
         }
         if (p.gen != generation) return
-        if (whole == null) whole = parseWhole(p.src, p.imgs, p.key, p.textWidth, p.pageHeight, p.s.lineSpacing, p.s.publisherStyles)
+        // A short chapter is quick to do whole, and must not queue behind a long one either.
+        if (p.first && (whole?.text?.length ?: p.src.length) < MIN_ESTIMATE_CHARS) return showWhole(p, whole)
+        val rest = Runnable { executor.execute { showWhole(p, whole) } }
+        if (delay > 0) postDelayed({ if (p.gen == generation) rest.run() }, delay) else rest.run()
+    }
+
+    private fun showWhole(p: Pass, parsed: Parsed?) {
+        if (p.gen != generation) return
+        // Parsed by a prefetch in the meantime, perhaps.
+        val whole = parsed ?: cacheGet(p.src, p.textWidth, p.pageHeight, p.s.lineSpacing, p.s.publisherStyles)
+            ?: parseWhole(p.src, p.imgs, p.key, p.textWidth, p.pageHeight, p.s.lineSpacing, p.s.publisherStyles)
         if (p.gen != generation) return
         val built = build(whole.text, whole.anchors, p.s, p.sizePx, p.textWidth, p.pageHeight, "full", 0, whole.text.length, false, false, -1)
+        post { if (p.gen == generation) show(built) }
+    }
+
+    /** The paragraphs from the reading point on, cut from the parsed chapter, with a page starting at its line. */
+    private fun showPart(p: Pass, whole: Parsed, anchor: Int) {
+        val at = anchor.coerceIn(0, whole.text.length - 1)
+        val r = PageLogic.paragraphsAround(whole.text, at, WINDOW_CHARS)
+        val built = build(
+            whole.text.subSequence(r.first, r.last + 1) as Spanned, whole.anchors.mapValues { it.value - r.first }, p.s,
+            p.sizePx, p.textWidth, p.pageHeight, "part", r.first, whole.text.length, true, r.last + 1 < whole.text.length,
+            at - r.first, exact = true,
+        )
         post { if (p.gen == generation) show(built) }
     }
 
@@ -379,30 +421,39 @@ class ReaderView @JvmOverloads constructor(
         val cut = p.src.indexOf("</p>", HEAD_CHARS).let { if (it < 0) p.src.length else it + 4 }
         if (cut >= p.src.length) return
         val prepared = HtmlClean.prepare(p.src.substring(0, cut) + "</body></html>", p.s.publisherStyles) { href -> p.imgs?.load(href) }
-        val parsed = parse(prepared, 0, prepared.html.length, "head", p.imgs, p.textWidth, p.pageHeight, p.s.lineSpacing)
+        val parsed = parse(prepared, "head", p.imgs, p.textWidth, p.pageHeight, p.s.lineSpacing)
         val built = build(parsed.text, parsed.anchors, p.s, p.sizePx, p.textWidth, p.pageHeight, "head", 0, parsed.text.length, false, true, -1)
         post { if (p.gen == generation) show(built) }
     }
 
     /**
-     * A stretch of the chapter that starts a little before the saved position, with the first page starting exactly at it.
-     * Needs an [ChapterIndex] from an earlier full parse. Later pages break like the full layout will, so the swap is unseen.
+     * A stretch of the chapter around the position asked for, shown ahead of the whole chapter. With a [ChapterIndex] from
+     * an earlier full parse its first page starts exactly there. Without one it starts at the paragraph found at the same
+     * fraction of the source, and offsets and length are estimates. Either way [show] finds the page shown in the full
+     * text and keeps it as a page start, so the swap is unseen.
      */
-    private fun showWindow(p: Pass, idx: ChapterIndex) {
-        val target = Math.round(p.fraction * idx.textLength)
-        val k = idx.markFor(target)
-        if (k < 0) return
-        val prepared = prepare(p.src, p.imgs, p.s.publisherStyles)
-        val html = prepared.html
-        val from = idx.htmlOffsets[k]
-        if (from !in 0 until html.length || html[from] != '<') return
-        val to = html.indexOf("</p>", minOf(from + WINDOW_CHARS, html.length)).let { if (it < 0) html.length else it + 4 }
-        val parsed = parse(prepared, from, to, "window", p.imgs, p.textWidth, p.pageHeight, p.s.lineSpacing)
-        val inWindow = target - idx.textOffsets[k]
+    private fun showWindow(p: Pass) {
+        val idx = p.index?.takeIf { it.styles == p.s.publisherStyles }
+        val target = if (idx != null) Math.round(p.fraction * idx.textLength) else 0
+        val k = idx?.markFor(target) ?: -1
+        val from = if (idx != null) {
+            if (k < 0) return
+            idx.htmlOffsets[k]
+        } else {
+            if (p.src.length < MIN_ESTIMATE_CHARS) return // small chapters are quick to lay out whole
+            HtmlClean.paragraphNear(p.src, p.fraction)
+        }
+        val t = SystemClock.uptimeMillis()
+        val w = HtmlClean.prepareWindow(p.src, from, WINDOW_CHARS, p.s.publisherStyles) { href -> p.imgs?.load(href) } ?: return
+        Log.d(TAG, "prepare[window] ${w.prepared.html.length} chars: ${SystemClock.uptimeMillis() - t}ms")
+        val parsed = parse(w.prepared, "window", p.imgs, p.textWidth, p.pageHeight, p.s.lineSpacing)
+        val inWindow = if (idx != null) target - idx.textOffsets[k] else 0
         if (inWindow >= parsed.text.length) return
+        val length = idx?.textLength ?: (p.src.length.toLong() * parsed.text.length / w.prepared.html.length).toInt()
+        val base = if (idx != null) idx.textOffsets[k] else (from.toLong() * length / p.src.length).toInt()
         val built = build(
             parsed.text, parsed.anchors, p.s, p.sizePx, p.textWidth, p.pageHeight, "window",
-            idx.textOffsets[k], idx.textLength, true, to < html.length, inWindow,
+            base, length, true, !w.atEnd, inWindow,
         )
         post { if (p.gen == generation) show(built) }
     }
@@ -417,27 +468,29 @@ class ReaderView @JvmOverloads constructor(
     }
 
     private fun cacheGet(src: String, w: Int, h: Int, spacing: Float, styles: Boolean): Parsed? =
-        cache.firstOrNull { it.fits(src, w, h, spacing, styles) }?.also { cache.remove(it); cache.add(it) }
+        synchronized(cache) { cache.firstOrNull { it.fits(src, w, h, spacing, styles) }?.also { cache.remove(it); cache.add(it) } }
 
     /** Parses a whole chapter, keeps it, and reports its [ChapterIndex]. */
     private fun parseWhole(src: String, imgs: ResourceSource?, key: Int, textWidth: Int, pageHeight: Int, spacing: Float, styles: Boolean): Parsed {
         val prepared = prepare(src, imgs, styles)
-        val r = parse(prepared, 0, prepared.html.length, "full", imgs, textWidth, pageHeight, spacing)
+        val r = parse(prepared, "full", imgs, textWidth, pageHeight, spacing)
         val seen = r.markText.indices.filter { r.markText[it] >= 0 }
         val index = ChapterIndex(r.text.length, IntArray(seen.size) { r.markText[seen[it]] }, IntArray(seen.size) { prepared.marks[seen[it]] }, styles)
         val whole = Parsed(src, textWidth, pageHeight, spacing, styles, r.text, r.anchors)
-        cache.removeAll { it.src === src && it.styles == styles }
-        cache.add(whole)
-        while (cache.size > CACHE_SIZE) cache.removeAt(0)
+        synchronized(cache) {
+            cache.removeAll { it.src === src && it.styles == styles }
+            cache.add(whole)
+            while (cache.size > CACHE_SIZE) cache.removeAt(0)
+        }
         post { listener?.onChapterIndexed(key, index) }
         return whole
     }
 
     private class Parse(val text: Spanned, val anchors: Map<String, Int>, val markText: IntArray)
 
-    /** Parses `prepared.html[from, to)`; a cut that is not the whole chapter gets its tags closed. */
+    /** Turns `prepared.html` into text, noting where its ids and paragraph marks ended up. */
     private fun parse(
-        prepared: HtmlClean.Prepared, from: Int, to: Int, tag: String, imgs: ResourceSource?, textWidth: Int, pageHeight: Int, spacing: Float,
+        prepared: HtmlClean.Prepared, tag: String, imgs: ResourceSource?, textWidth: Int, pageHeight: Int, spacing: Float,
     ): Parse {
         val t = SystemClock.uptimeMillis()
         // The line spacing multiplier also stretches a line that holds an image, so leave room for it.
@@ -453,7 +506,7 @@ class ReaderView @JvmOverloads constructor(
             if (name[2] == 'a') prepared.ids.getOrNull(n)?.let { anchors[it] = output.length }
             else if (name[2] == 'm' && n < markText.size) markText[n] = output.length
         }
-        val html = if (from == 0 && to == prepared.html.length) prepared.html else prepared.html.substring(from, to) + "</body></html>"
+        val html = prepared.html
         val text = Html.fromHtml(html, Html.FROM_HTML_MODE_COMPACT, getter, markers)
         Log.d(TAG, "parse[$tag] ${textWidth}x$pageHeight ${html.length} html -> ${text.length} chars: ${SystemClock.uptimeMillis() - t}ms, ${anchors.size} anchors")
         return Parse(text, anchors, markText)
@@ -496,6 +549,7 @@ class ReaderView @JvmOverloads constructor(
     private fun build(
         text: Spanned, anchors: Map<String, Int>, s: ReaderSettings, sizePx: Float, textWidth: Int, pageHeight: Int, tag: String,
         base: Int, textLen: Int, cutStart: Boolean, cutEnd: Boolean, firstOffset: Int,
+        exact: Boolean = !cutStart && !cutEnd,
     ): Built {
         val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
             textSize = sizePx
@@ -521,24 +575,36 @@ class ReaderView @JvmOverloads constructor(
         val starts = PageLogic.paginate(layout.lineCount, layout::getLineTop, layout::getLineBottom, pageHeight, firstLine)
         val offsets = starts.map { layout.getLineStart(it) }
         Log.d(TAG, "paginate[$tag] ${starts.size} pages: ${SystemClock.uptimeMillis() - t}ms")
-        return Built(layout, starts, offsets, anchors, base, textLen, cutStart, cutEnd)
+        return Built(layout, starts, offsets, anchors, base, textLen, cutStart, cutEnd, pageHeight, exact)
     }
 
     private fun show(built: Built) {
         // The reading point is the anchor, not the old page start, so repeated relayouts do not drift.
         val resolved = pendingFraction >= 0f
         val whole = !built.cutStart && !built.cutEnd
-        val fromWindow = !resolved && whole && windowFraction >= 0f
+        val fromWindow = !resolved && whole && cutStart // the whole chapter is replacing a window
+        var starts = built.pageStarts
+        var offsets = built.pageOffsets
         if (resolved) {
             anchor = if (built.cutStart) built.base + built.pageOffsets[0] // a window's first page starts at the reading point
             else pendingAnchor?.let { built.anchors[it] } ?: Math.round(pendingFraction * built.layout.text.length)
-            if (built.cutStart) { windowFraction = pendingFraction; windowIndexLen = built.textLen }
             pendingFraction = -1f
             pendingAnchor = null
         } else if (fromWindow) {
-            // The index the window came from was for another version of this chapter: trust the fraction instead.
-            if (built.layout.text.length != windowIndexLen) anchor = Math.round(windowFraction * built.layout.text.length)
-            windowFraction = -1f
+            // Find the page on screen in the whole text (the window's offsets may be estimates) and start a page there.
+            val shown = layout!!.text
+            val at = pageOffsets[page]
+            val part = shown.subSequence(at, minOf(at + FIND_CHARS, shown.length)).toString()
+            val into = anchor - base - at // 0 unless the reading point is inside the page's first line
+            val found = PageLogic.nearestIndexOf(built.layout.text.toString(), part, anchor - into)
+            if (found >= 0) {
+                anchor = found + into
+                val l = built.layout
+                starts = PageLogic.paginateWithBreak(l.lineCount, l::getLineTop, l::getLineBottom, built.pageHeight, l.getLineForOffset(found))
+                offsets = starts.map { l.getLineStart(it) }
+            } else {
+                anchor = Math.round(anchor.toFloat() / textLen * built.textLen)
+            }
         }
         anchors = built.anchors
         layout = built.layout
@@ -546,12 +612,13 @@ class ReaderView @JvmOverloads constructor(
         textLen = built.textLen
         cutStart = built.cutStart
         cutEnd = built.cutEnd
-        pageStarts = built.pageStarts
-        pageOffsets = built.pageOffsets
+        exact = built.exact
+        pageStarts = starts
+        pageOffsets = offsets
         built.layout.paint.apply { color = settings.theme.text; linkColor = settings.theme.text }
-        page = PageLogic.pageForOffset(built.pageOffsets, anchor - base)
-        // e.g. fraction 1 (last page) must report where that page starts; after a window, the saved point is the page start
-        if (resolved || fromWindow) anchor = built.pageOffsets[page] + base
+        page = PageLogic.pageForOffset(offsets, anchor - base)
+        // e.g. fraction 1 (last page) must report where that page starts
+        if (resolved) anchor = offsets[page] + base
         pageChanged()
         if (whole) listener?.onChapterLaidOut()
     }
@@ -560,6 +627,9 @@ class ReaderView @JvmOverloads constructor(
         const val TAG = "NATIVE"
         private const val HEAD_CHARS = 8000
         private const val WINDOW_CHARS = 12000
+        private const val MIN_ESTIMATE_CHARS = 4 * WINDOW_CHARS
+        private const val FIND_CHARS = 300
+        private const val RELAYOUT_DELAY_MS = 600L
         private const val CACHE_SIZE = 3
         private const val PREFETCH_MAX_CHARS = 400_000
         private const val BIG_IMAGE_PX = 150

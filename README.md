@@ -7,7 +7,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7F52FF?logo=kotlin&logoColor=white)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
-[What it does](#what-it-does) · [Requirements](#requirements) · [Build](#build) · [Tests](#tests) · [CI](#continuous-integration)
+[What it does](#what-it-does) · [Performance](#performance) · [Requirements](#requirements) · [Build](#build) · [Tests](#tests) · [CI](#continuous-integration)
 
 </div>
 
@@ -25,6 +25,21 @@ Fruscio is an e-reader for any AOSP-based tablet. It has a high-contrast interfa
 * **Six languages.** English, Italian, Spanish, French, German and Portuguese, following the device or picked in Settings.
 
 PDF is in the data model but the scanner does not pick it up yet. CBR is not implemented.
+
+## Performance
+
+Measured on a Nexus 7 (2012, Android 7.1.2) with a shrunk, AOT-compiled build and a library of 8 books.
+
+| Action | Time |
+|---|---|
+| Cold start to first frame | about 1 s |
+| Reopen a book in the middle of a chapter | 0.3-0.5 s |
+| Seek into a large chapter never opened before | 0.3-0.5 s |
+| Change font size or line spacing, visible page laid out | 0.1-0.2 s |
+| Turn a page, median frame (text / comic) | 12-22 ms / 14-16 ms |
+| Memory (PSS) | 25-52 MB |
+
+Long chapters show the visible part first; the rest of the chapter follows in the background, and page counts settle once it is ready. Seek and text changes were measured on one long novel. Frame times are drawing times, not touch-to-screen latency.
 
 ## Requirements
 

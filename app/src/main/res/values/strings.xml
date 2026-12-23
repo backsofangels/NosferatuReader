@@ -222,6 +222,7 @@
     <string name="setting_language">Language</string>
     <string name="setting_device">Device settings</string>
     <string name="summary_device">Wi-Fi, display, sound</string>
+    <string name="setting_launcher">Go to launcher settings</string>
     <string name="language_system">System</string>
     <string name="toc_unavailable">Contents not available</string>
     <string name="language_italian" translatable="false">Italiano</string>

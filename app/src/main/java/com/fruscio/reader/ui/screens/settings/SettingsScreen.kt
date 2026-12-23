@@ -2,6 +2,7 @@
 package com.fruscio.reader.ui.screens.settings
 
 import kotlin.math.roundToInt
+import android.content.Intent
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -47,6 +48,10 @@ import com.fruscio.reader.ui.components.fontsettings.SwitchRow
 import com.fruscio.reader.ui.components.fontsettings.VerticalMarginStepper
 import com.fruscio.reader.R
 import kotlin.math.abs
+
+private const val LAUNCHER_PACKAGE = "com.fruscio.launcher"
+// Placeholder: replace with the action the launcher exports.
+private const val LAUNCHER_SETTINGS_ACTION = "com.fruscio.launcher.action.SETTINGS"
 
 sealed class SettingsNavigation {
     object Main : SettingsNavigation()
@@ -283,6 +288,7 @@ private fun categorySummary(category: Int, config: LibraryConfig): String? = whe
 private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color, config: LibraryConfig) {
     val groupedSettings = settingsList.groupBy { it.categoryRes }.entries.toList()
     val context = LocalContext.current
+    val hasLauncher = remember { runCatching { context.packageManager.getPackageInfo(LAUNCHER_PACKAGE, 0) }.isSuccess }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = 8.dp)
@@ -324,15 +330,31 @@ private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color,
         }
 
         // Leaves the app: the launcher has no other way into the device's own settings.
-        item {
+        if (hasLauncher) item {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)) }
+                    .clickable { context.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) }
                     .padding(horizontal = dimensionResource(id = R.dimen.spacing_lg), vertical = dimensionResource(id = R.dimen.spacing_md))
             ) {
                 Text(text = stringResource(R.string.setting_device), color = contentColor, style = MaterialTheme.typography.titleLarge)
                 Text(text = stringResource(R.string.summary_device), color = LocalAppColors.current.onBgMuted, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+
+        if (hasLauncher) item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        runCatching { context.startActivity(Intent(LAUNCHER_SETTINGS_ACTION).setPackage(LAUNCHER_PACKAGE)) }
+                            .onFailure { Log.w("SettingsScreen", "Launcher settings not opened", it) }
+                    }
+                    .heightIn(min = dimensionResource(id = R.dimen.row_min_height))
+                    .padding(horizontal = dimensionResource(id = R.dimen.spacing_lg), vertical = dimensionResource(id = R.dimen.spacing_md)),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = stringResource(R.string.setting_launcher), color = contentColor, style = MaterialTheme.typography.titleLarge)
             }
         }
     }

@@ -206,6 +206,7 @@
     <string name="setting_language">Sprache</string>
     <string name="setting_device">Geräteeinstellungen</string>
     <string name="summary_device">WLAN, Display, Ton</string>
+    <string name="setting_launcher">Zu den Launcher-Einstellungen</string>
     <string name="language_system">System</string>
     <string name="toc_unavailable">Inhalt nicht verfügbar</string>
     <string name="zone_previous">Vorherige Seite</string>
