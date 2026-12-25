@@ -36,7 +36,7 @@ import java.io.File
 import kotlin.math.roundToInt
 
 /**
- * Reader for comics (CBZ): fruscio-comic-engine inside the layout of the text reader (menu, seek bar, footer, bookmarks).
+ * Reader for comics (CBZ, CBR): fruscio-comic-engine inside the layout of the text reader (menu, seek bar, footer, bookmarks).
  * Positions are saved as locators in the same JSON shape as the text reader (href = the page's name in the archive),
  * so the library's progress bars and "continue reading" work unchanged.
  */
@@ -193,6 +193,9 @@ class ComicReaderActivity : AppCompatActivity(), ReaderHost {
         else (json.getJSONObject("locations").getDouble("totalProgression") * (b.pages.size - 1)).roundToInt()
     } catch (_: Exception) { 0 }
 
+    // Fills the menu; while it is hidden this waits (see NativeReaderActivity).
+    private var updateMenu: (() -> Unit)? = null
+
     private fun updateUi(total: Double, index: Int, count: Int) {
         val percent = (total * 100).roundToInt().coerceIn(0, 100)
         val pageText = getString(R.string.page_of_chapter, index + 1, count)
@@ -203,11 +206,14 @@ class ComicReaderActivity : AppCompatActivity(), ReaderHost {
             getString(R.string.percent_format, percent).takeIf { libraryConfig.statusPercent },
         ).joinToString(" · ")
         findViewById<ProgressBar>(R.id.immersive_progress_bar).progress = percent
-        findViewById<TextView>(R.id.menu_page_text).text = "$pageText · ${getString(R.string.percent_format, percent)}"
-        findViewById<SeekBar>(R.id.menu_seek_bar).apply {
-            max = (count - 1).coerceAtLeast(1)
-            if (!isSeeking) progress = index
+        updateMenu = {
+            findViewById<TextView>(R.id.menu_page_text).text = "$pageText · ${getString(R.string.percent_format, percent)}"
+            findViewById<SeekBar>(R.id.menu_seek_bar).apply {
+                max = (count - 1).coerceAtLeast(1)
+                if (!isSeeking) progress = index
+            }
         }
+        if (isMenuVisible) updateMenu?.invoke()
     }
 
     private fun setupSeekBar() {
@@ -227,6 +233,7 @@ class ComicReaderActivity : AppCompatActivity(), ReaderHost {
 
     private fun toggleMenu() {
         isMenuVisible = !isMenuVisible
+        if (isMenuVisible) updateMenu?.invoke()
         val visible = if (isMenuVisible) View.VISIBLE else View.GONE
         findViewById<View>(R.id.menu_top_bar).visibility = visible
         findViewById<View>(R.id.menu_bottom_bar).visibility = visible
@@ -244,10 +251,11 @@ class ComicReaderActivity : AppCompatActivity(), ReaderHost {
     }
 
     private fun updateBookmarkIcon() {
+        val marked = bookmarksOnPage().isNotEmpty()
         findViewById<ImageView>(R.id.btn_bookmark_toggle).setImageResource(
-            if (bookmarksOnPage().isNotEmpty()) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark_outline,
+            if (marked) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark_outline,
         )
-        findViewById<View>(R.id.bookmark_ribbon).visibility = if (bookmarksOnPage().isNotEmpty()) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.bookmark_ribbon).visibility = if (marked) View.VISIBLE else View.GONE
     }
 
     private fun toggleBookmark() {
@@ -288,7 +296,8 @@ class ComicReaderActivity : AppCompatActivity(), ReaderHost {
 
     override fun onDestroy() {
         statusBar.detach()
-        book?.close()
+        // Off the main thread: a CBR waits for the page being extracted and deletes its files.
+        book?.let { kotlin.concurrent.thread { it.close() } }
         super.onDestroy()
     }
 

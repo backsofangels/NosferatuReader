@@ -24,5 +24,7 @@ android {
 dependencies {
     // TapZone and PageLogic.tapZone: same tap zones as the text reader.
     implementation project(':fruscio-reading-engine')
+    // RAR (CBR). Uses java.nio.file, so the app needs desugar_jdk_libs_nio below Android 8.
+    implementation libs.junrar
     testImplementation 'junit:junit:4.13.2'
 }

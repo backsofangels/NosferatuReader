@@ -20,6 +20,10 @@ internal object ParagraphIndent {
         // shortcut: a font size change copies the chapter text on each pass until the cache entry is replaced; upgrade if it shows in profiling.
         val out = SpannableStringBuilder(text)
         for (o in old) out.removeSpan(o)
+        // One span for each run of paragraphs, not one each: every setSpan goes through all the spans of the text.
+        // A LeadingMarginSpan indents the first line of each paragraph it covers. Set after the loop, or [plain] would see them.
+        val runs = ArrayList<IntRange>()
+        var run = -1
         val n = out.length
         var start = 0
         while (start < n) {
@@ -28,10 +32,15 @@ internal object ParagraphIndent {
             val c = out[start]
             // An empty line, an image or an em-space indent from the book's CSS stays as it is.
             if (end - start > 1 && c != '\u2003' && c != '\uFFFC' && c != '\n' && plain(out, start)) {
-                out.setSpan(Span(px), start, minOf(end + 1, n), Spannable.SPAN_PARAGRAPH)
+                if (run < 0) run = start
+            } else if (run >= 0) {
+                runs.add(run until start)
+                run = -1
             }
             start = end + 1
         }
+        if (run >= 0) runs.add(run until n)
+        for (r in runs) out.setSpan(Span(px), r.first, r.last + 1, Spannable.SPAN_PARAGRAPH)
         return out
     }
 

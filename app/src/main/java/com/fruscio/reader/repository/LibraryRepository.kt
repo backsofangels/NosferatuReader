@@ -1,8 +1,6 @@
 package com.fruscio.reader.repository
 
-import android.net.Uri
 import android.util.Log
-import androidx.documentfile.provider.DocumentFile
 import com.fruscio.reader.data.BookDao
 import com.fruscio.reader.data.EbookEntity
 import com.fruscio.reader.data.TocDao
@@ -41,23 +39,17 @@ class LibraryRepository(
 
         Log.d(_tag, "Root: ${rootDirectory.absolutePath} - Esiste: ${rootDirectory.exists()} - Leggibile: ${rootDirectory.canRead()}")
 
-        removeDuplicateBooks()
+        val knownBooks = removeDuplicateBooks().associateBy { it.filePath }
 
         // Add books/update books
         filesOnDisk.forEach { file ->
             Log.d(_tag, "Processing file: ${file.absolutePath}")
 
-            // Load existing book record (if any)
-            val existingBook = try {
-                bookDao.getBookByPath(file.absolutePath)
-            } catch (e: Exception) {
-                Log.w(_tag, "Failed to read existing book for path ${file.absolutePath}: ${e.message}")
-                null
-            }
+            val knownBook = knownBooks[file.absolutePath]
 
             // If book already imported and TOC was previously imported and file unchanged, skip work
-            if (existingBook != null && existingBook.tocImported && existingBook.lastModified == file.lastModified()) {
-                Log.d(_tag, "Skipping file (TOC already imported and unchanged): ${file.absolutePath} (bookId=${existingBook.id})")
+            if (knownBook != null && knownBook.tocImported && knownBook.lastModified == file.lastModified()) {
+                Log.d(_tag, "Skipping file (TOC already imported and unchanged): ${file.absolutePath} (bookId=${knownBook.id})")
                 return@forEach
             }
 
@@ -65,6 +57,14 @@ class LibraryRepository(
             if (metadata == null) {
                 Log.w(_tag, "Failed to extract metadata for file: ${file.absolutePath}, skipping")
                 return@forEach
+            }
+
+            // Read again: the position may have moved since the scan started, and the row is about to be replaced.
+            val existingBook = try {
+                bookDao.getBookByPath(file.absolutePath)
+            } catch (e: Exception) {
+                Log.w(_tag, "Failed to read existing book for path ${file.absolutePath}: ${e.message}")
+                knownBook
             }
 
             val coverPath = coverManager.saveCover(metadata.title, metadata.coverImage)
@@ -164,8 +164,11 @@ class LibraryRepository(
     }
 
     // Older syncs inserted a new row per re-import. Keep one row per path: prefer a row with reading position, then highest progression, then newest id.
-    private suspend fun removeDuplicateBooks() {
-        val duplicates = bookDao.getAllBooksFlow().first().groupBy { it.filePath }.filterValues { it.size > 1 }
+    // Returns the rows left.
+    private suspend fun removeDuplicateBooks(): List<EbookEntity> {
+        val all = bookDao.getAllBooksFlow().first()
+        val duplicates = all.groupBy { it.filePath }.filterValues { it.size > 1 }
+        val removed = HashSet<Long>()
         duplicates.forEach { (path, rows) ->
             val keep = rows.maxWith(compareBy<EbookEntity>({ it.lastLocationJson != null }, { it.progression }, { it.id }))
             Log.w(_tag, "Merging ${rows.size} rows for $path into id=${keep.id}")
@@ -173,8 +176,10 @@ class LibraryRepository(
                 tocDao?.deleteForBook(row.id)
                 coverManager.deleteCover(row.coverPath?.takeIf { it != keep.coverPath })
                 bookDao.deleteBook(row)
+                removed.add(row.id)
             }
         }
+        return all.filter { it.id !in removed }
     }
 
     suspend fun updateBookPosition(bookId: Long, location: String, progression: Double) {

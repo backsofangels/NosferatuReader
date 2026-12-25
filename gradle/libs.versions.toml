@@ -16,8 +16,7 @@ documentfile = "1.1.0"
 room = "2.8.4"
 coroutines = "1.10.2"
 desugar = "2.1.5"
-epublib = "3.1"
-slf4j = "1.7.36"
+junrar = "8.1.2"
 recyclerview = "1.4.0"
 appcompat = "1.7.1"
 material = "1.13.0"
@@ -36,10 +35,10 @@ constraintlayout = "2.2.1"
 
 [libraries]
 # Core & Utils
-android-desugar = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "desugar" }
-epublib-core = { group = "nl.siegmann.epublib", name = "epublib-core", version.ref = "epublib" }
-slf4j-android = { group = "org.slf4j", name = "slf4j-android", version.ref = "slf4j" }
+android-desugar = { group = "com.android.tools", name = "desugar_jdk_libs_nio", version.ref = "desugar" }
 
+
+junrar = { group = "com.github.junrar", name = "junrar", version.ref = "junrar" }
 
 # Database (Room)
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }

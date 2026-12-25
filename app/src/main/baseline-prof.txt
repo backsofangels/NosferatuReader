@@ -1,0 +1,8 @@
+# Our own code to compile ahead of time: an APK installed by hand has only the profile it carries, and the first
+# opens of a book would run interpreted. The libraries (Compose, Coil, Room) bring their own rules.
+HSPLcom/fruscio/readingengine/**;->**(**)**
+HSPLcom/fruscio/comicengine/**;->**(**)**
+HSPLcom/fruscio/reader/**;->**(**)**
+Lcom/fruscio/readingengine/**;
+Lcom/fruscio/comicengine/**;
+Lcom/fruscio/reader/**;

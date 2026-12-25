@@ -15,4 +15,4 @@ appId: com.fruscio.reader
 - assertNotVisible: "(Serve l'accesso ai file|File access needed)"
 # The default folder (storage root) holds no books.
 - assertVisible: "(Nessun libro in libreria|No books in the library)"
-- assertVisible: "(Cerco EPUB e CBZ in|Looking for EPUB and CBZ in).*"
+- assertVisible: "(Cerco EPUB e CBZ/CBR in|Looking for EPUB and CBZ/CBR in).*"

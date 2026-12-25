@@ -155,10 +155,10 @@
     <string name="comic_page_title">Pagina %1$d</string>
     <string name="page_of_chapter">pag. %1$d/%2$d</string>
     <string name="permission_needed_title">Serve l\'accesso ai file</string>
-    <string name="permission_needed_body">L\'app legge solo i file EPUB e CBZ della cartella che scegli.</string>
+    <string name="permission_needed_body">L\'app legge solo i file EPUB e CBZ/CBR della cartella che scegli.</string>
     <string name="permission_grant">Consenti accesso</string>
     <string name="library_empty_title">Nessun libro in libreria</string>
-    <string name="library_empty_body">Cerco EPUB e CBZ in: %1$s. Cambia cartella da Impostazioni › Gestione libreria, poi premi Sincronizza.</string>
+    <string name="library_empty_body">Cerco EPUB e CBZ/CBR in: %1$s. Cambia cartella da Impostazioni › Gestione libreria, poi premi Sincronizza.</string>
     <string name="summary_appearance">Sfondo, carattere, interlinea, margini</string>
     <string name="summary_library_value">Cartella: %1$s</string>
     <string name="summary_status_bar">Orologio, batteria, titolo, percentuale</string>
@@ -191,7 +191,7 @@
     <string name="help_pages_title">Girare pagina</string>
     <string name="help_pages_body">Tocca il lato destro o sinistro della pagina, oppure usa i tasti del volume se li hai attivati.</string>
     <string name="help_library_title">Aggiungere libri</string>
-    <string name="help_library_body">Copia i file EPUB o CBZ nella cartella scelta in Impostazioni, Gestione libreria, poi tocca l\'icona di sincronizzazione nella Home.</string>
+    <string name="help_library_body">Copia i file EPUB o CBZ/CBR nella cartella scelta in Impostazioni, Gestione libreria, poi tocca l\'icona di sincronizzazione nella Home.</string>
     <string name="help_actions_title">Libro letto o da rileggere</string>
     <string name="help_actions_body">In Libreria tocca i tre puntini accanto al libro: puoi segnarlo come letto o azzerare l\'avanzamento. Con Annulla torni indietro.</string>
     <string name="help_settings_title">Cambiare l\'aspetto</string>
@@ -216,4 +216,13 @@
     <string name="zone_next">Pagina dopo</string>
     <string name="zone_menu">Menu</string>
     <string name="preview_book_title">Titolo del libro</string>
+    <string name="setting_check_updates">Cerca aggiornamenti</string>
+    <string name="update_checking">Controllo in corso…</string>
+    <string name="update_none">Fruscio è aggiornato.</string>
+    <string name="update_failed">Controllo non riuscito. La rete è attiva?</string>
+    <string name="update_available">È disponibile Fruscio %1$s</string>
+    <string name="update_notice_body">Tocca per aprire la pagina di download.</string>
+    <string name="update_channel">Aggiornamenti</string>
+    <string name="setting_downloader">Scarica libri</string>
+    <string name="summary_downloader">Cerca e scarica EPUB e CBZ</string>
 </resources>

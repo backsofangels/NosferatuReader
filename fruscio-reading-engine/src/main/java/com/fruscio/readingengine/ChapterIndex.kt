@@ -9,13 +9,18 @@ package com.fruscio.readingengine
 class ChapterIndex(val textLength: Int, val textOffsets: IntArray, val htmlOffsets: IntArray, val styles: Boolean = true) {
 
     /** Index of the last pair that starts at or before [textOffset], or -1 if there is none. */
-    fun markFor(textOffset: Int): Int {
+    fun markFor(textOffset: Int): Int = lastUpTo(textOffsets, textOffset)
+
+    /** Like [markFor], for an offset in the source HTML. */
+    fun markForHtml(htmlOffset: Int): Int = lastUpTo(htmlOffsets, htmlOffset)
+
+    private fun lastUpTo(offsets: IntArray, value: Int): Int {
         var lo = 0
-        var hi = textOffsets.size - 1
+        var hi = offsets.size - 1
         var found = -1
         while (lo <= hi) {
             val mid = (lo + hi) ushr 1
-            if (textOffsets[mid] <= textOffset) { found = mid; lo = mid + 1 } else hi = mid - 1
+            if (offsets[mid] <= value) { found = mid; lo = mid + 1 } else hi = mid - 1
         }
         return found
     }

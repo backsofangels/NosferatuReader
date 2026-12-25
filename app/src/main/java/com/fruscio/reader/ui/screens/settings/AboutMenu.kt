@@ -33,14 +33,14 @@ import com.fruscio.reader.ui.LocalAppColors
 private const val REPO_URL = "https://github.com/backsofangels/Fruscio"
 
 // Name, licence. Full texts: FONTS.md and app/src/main/assets/fonts/licenses/.
-// Update when a dependency is added; epublib's licence was taken from its project listings (LGPL-3.0).
+// Update when a dependency is added.
 private val thirdParty = listOf(
-    "epublib" to "LGPL-3.0",
     "Jetpack Compose, AndroidX, Room" to "Apache-2.0",
     "Material Components" to "Apache-2.0",
     "Coil" to "Apache-2.0",
+    "Junrar" to "UnRar License. Its code may not be used to develop a RAR (WinRAR) compatible archiver.",
+    "SLF4J API" to "MIT",
     "Kotlin coroutines" to "Apache-2.0",
-    "SLF4J" to "MIT",
     "Literata" to "SIL OFL 1.1",
     "Lora" to "SIL OFL 1.1",
     "Source Serif 4" to "SIL OFL 1.1",

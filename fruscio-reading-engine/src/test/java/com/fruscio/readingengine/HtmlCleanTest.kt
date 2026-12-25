@@ -43,7 +43,7 @@ class HtmlCleanTest {
 
     @Test fun inlineStyleBeatsClass() {
         val out = prep("<head><style>.c{text-align:left}</style></head><body><p class=\"c\" style=\"text-align:center\">x</p></body>").html
-        assertEquals("<body><p class=\"c\" style=\"text-align:center;text-align:center\">x</p></body>", out)
+        assertEquals("<body><p class=\"c\" style=\"text-align:center; text-align:center\">x</p></body>", out)
     }
 
     @Test fun alignIsWrittenIntoTheStartTag() {
@@ -138,6 +138,14 @@ class HtmlCleanTest {
     @Test fun plainChapterIsUntouched() {
         val html = "<body><p>a &amp; b</p><!-- c --><br/></body>"
         assertEquals(html, prep(html).html)
+    }
+
+    @Test fun elementWithIdFindsTheTagInTheBody() {
+        val html = "<head><meta id=\"n1\"/></head><body><p>n1 <a href=\"#n1\">x</a></p><h2 class=\"c\" id='n1'>T</h2><a name=\"n2\"/><p id=\"n10\">y</p></body>"
+        assertEquals(html.indexOf("<h2"), HtmlClean.elementWithId(html, "n1"))
+        assertEquals(html.indexOf("<a name"), HtmlClean.elementWithId(html, "n2"))
+        assertEquals(-1, HtmlClean.elementWithId(html, "n3"))
+        assertEquals(html.indexOf("<p>n1"), HtmlClean.paragraphBefore(html, HtmlClean.elementWithId(html, "n1")))
     }
 
     @Test

@@ -82,6 +82,16 @@ class PageLogicTest {
     }
 
     @Test
+    fun goingBackFromABreakThePagesAreFull() {
+        val top = { l: Int -> l * 10 }
+        val bottom = { l: Int -> l * 10 + 10 }
+        assertEquals(listOf(0, 2, 5, 8), PageLogic.paginateBackFrom(10, top, bottom, 30, 5))
+        assertEquals(PageLogic.paginate(10, top, bottom, 30), PageLogic.paginateBackFrom(10, top, bottom, 30, 6))
+        assertEquals(PageLogic.paginate(10, top, bottom, 30), PageLogic.paginateBackFrom(10, top, bottom, 30, 0))
+        assertEquals(listOf(0, 1, 2, 3), PageLogic.paginateBackFrom(4, top, bottom, 5, 2)) // lines taller than the page
+    }
+
+    @Test
     fun nearestIndexOfPicksTheClosestRepeat() {
         assertEquals(0, PageLogic.nearestIndexOf("ab..ab..ab", "ab", 1))
         assertEquals(4, PageLogic.nearestIndexOf("ab..ab..ab", "ab", 5))

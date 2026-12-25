@@ -47,9 +47,14 @@ import com.fruscio.reader.ui.components.fontsettings.SideMarginStepper
 import com.fruscio.reader.ui.components.fontsettings.SwitchRow
 import com.fruscio.reader.ui.components.fontsettings.VerticalMarginStepper
 import com.fruscio.reader.R
+import com.fruscio.reader.update.Releases
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
 private const val LAUNCHER_PACKAGE = "com.fruscio.launcher"
+private const val DOWNLOADER_PACKAGE = "com.fruscio.downloader"
 // Placeholder: replace with the action the launcher exports.
 private const val LAUNCHER_SETTINGS_ACTION = "com.fruscio.launcher.action.SETTINGS"
 
@@ -82,7 +87,8 @@ fun SettingsScreen(libraryConfig: LibraryConfig, onLibraryFolderChanged: () -> U
             }
 
             is SettingsNavigation.Category -> {
-                val items = settingsList.filter { it.categoryRes == nav.categoryRes }
+                val context = LocalContext.current
+                val items = settingsList.filter { it.categoryRes == nav.categoryRes && (it.key != SettingKey.CHECK_UPDATES || !Releases.hasLauncher(context)) }
                 CategorySubMenu(
                     title = stringResource(id = nav.categoryRes),
                     items = items,
@@ -237,6 +243,7 @@ fun CategorySubMenu(
                     item.key == SettingKey.LINE_SPACING -> LineSpacingStepper(config) {}
                     item.key == SettingKey.MARGINS -> SideMarginStepper(config) {}
                     item.key == SettingKey.VERTICAL_MARGINS -> VerticalMarginStepper(config) {}
+                    item.key == SettingKey.CHECK_UPDATES -> CheckUpdatesRow()
                     else -> Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -261,6 +268,45 @@ fun CategorySubMenu(
     }
 }
 
+
+/** Asks GitHub now. The answer shows in the row, so it does not depend on notifications; a new release opens with a tap. */
+@Composable
+private fun CheckUpdatesRow() {
+    val context = LocalContext.current
+    val colors = LocalAppColors.current
+    val scope = rememberCoroutineScope()
+    var status by remember { mutableStateOf<String?>(null) }
+    var found by remember { mutableStateOf(false) }
+    var checking by remember { mutableStateOf(false) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(enabled = !checking) {
+                if (found) {
+                    runCatching { context.startActivity(Releases.pageIntent()) }.onFailure { Log.w("SettingsScreen", "No browser", it) }
+                    return@clickable
+                }
+                checking = true
+                status = context.getString(R.string.update_checking)
+                scope.launch {
+                    val result = withContext(Dispatchers.IO) { runCatching { Releases.newVersion(context) } }
+                    val version = result.getOrNull()
+                    found = version != null
+                    status = when {
+                        result.isFailure -> context.getString(R.string.update_failed)
+                        version == null -> context.getString(R.string.update_none)
+                        else -> context.getString(R.string.update_available, version) + " ›"
+                    }
+                    checking = false
+                }
+            }
+            .heightIn(min = dimensionResource(id = R.dimen.row_min_height)),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(stringResource(R.string.setting_check_updates), color = colors.onBg.copy(alpha = 0.87f), style = MaterialTheme.typography.bodyLarge)
+        status?.let { Text(it, color = colors.onBgMuted, style = MaterialTheme.typography.bodyMedium) }
+    }
+}
 
 /** Section title shown above the first row of each group of Aspetto e tipografia. */
 private fun groupTitle(key: SettingKey): Int? = when (key) {
@@ -288,7 +334,9 @@ private fun categorySummary(category: Int, config: LibraryConfig): String? = whe
 private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color, config: LibraryConfig) {
     val groupedSettings = settingsList.groupBy { it.categoryRes }.entries.toList()
     val context = LocalContext.current
-    val hasLauncher = remember { runCatching { context.packageManager.getPackageInfo(LAUNCHER_PACKAGE, 0) }.isSuccess }
+    val hasLauncher = remember { Releases.hasLauncher(context) }
+    // Null when the downloader is not installed: then there is no row.
+    val downloader = remember { context.packageManager.getLaunchIntentForPackage(DOWNLOADER_PACKAGE) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = 8.dp)
@@ -328,6 +376,24 @@ private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color,
             }
 
         }
+
+        if (downloader != null) item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        // It can be removed while this screen is open.
+                        runCatching { context.startActivity(downloader) }
+                            .onFailure { Log.w("SettingsScreen", "Downloader not opened", it) }
+                    }
+                    .heightIn(min = dimensionResource(id = R.dimen.row_min_height))
+                    .padding(horizontal = dimensionResource(id = R.dimen.spacing_lg), vertical = dimensionResource(id = R.dimen.spacing_md))
+            ) {
+                Text(text = stringResource(R.string.setting_downloader), color = contentColor, style = MaterialTheme.typography.titleLarge)
+                Text(text = stringResource(R.string.summary_downloader), color = LocalAppColors.current.onBgMuted, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+
 
         // Leaves the app: the launcher has no other way into the device's own settings.
         if (hasLauncher) item {

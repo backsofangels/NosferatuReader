@@ -11,9 +11,6 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven {
-            url 'https://github.com/psiegman/mvn-repo/raw/master/releases'
-        }
-        maven {
             url = uri("https://jitpack.io")
         }
     }

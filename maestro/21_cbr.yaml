@@ -1,0 +1,26 @@
+# CBR (RAR 5): import, page turn, Back returns to the Library and the page is restored on reopening.
+# Needs maestro/fixtures on the device (run.ps1 pushes them for the flows tagged `fixtures`).
+appId: com.fruscio.reader
+tags: [fixtures]
+---
+- launchApp
+- tapOn: "Sincronizza"
+- tapOn: "Libreria"
+- extendedWaitUntil:
+    visible: "ZZZ CBR prova"
+    timeout: 60000
+- tapOn: "ZZZ CBR prova"
+- assertVisible:
+    id: immersive_footer_text
+    text: ".*pag\\. 1/3.*"
+- tapOn:
+    point: "90%,50%"
+- assertVisible:
+    id: immersive_footer_text
+    text: ".*pag\\. 2/3.*"
+- back
+- assertVisible: "Ordina.*"
+- tapOn: "ZZZ CBR prova"
+- assertVisible:
+    id: immersive_footer_text
+    text: ".*pag\\. 2/3.*"

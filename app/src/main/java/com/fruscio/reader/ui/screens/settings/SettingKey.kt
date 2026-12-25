@@ -2,6 +2,7 @@ package com.fruscio.reader.ui.screens.settings
 
 enum class SettingKey {
     LANGUAGE,
+    CHECK_UPDATES,
     BACKGROUND_COLOR,
     FONT_SIZE,
     FONT_CHOICE,

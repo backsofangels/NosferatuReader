@@ -3,6 +3,11 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <!-- New release check (update/UpdateJob), only without the Fruscio launcher. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="30"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="30"
         tools:ignore="ScopedStorage" />
@@ -12,6 +17,7 @@
     <!-- Android 11+ hides other packages unless they are listed here. -->
     <queries>
         <package android:name="com.fruscio.launcher" />
+        <package android:name="com.fruscio.downloader" />
     </queries>
 
     <application android:name=".FruscioApp"
@@ -56,5 +62,9 @@
             android:theme="@style/Theme.Fruscio"
             android:screenOrientation="portrait"
             android:exported="false" />
+        <service
+            android:name=".update.UpdateJob"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 </manifest>

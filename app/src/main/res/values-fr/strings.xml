@@ -155,10 +155,10 @@
     <string name="comic_page_title">Page %1$d</string>
     <string name="page_of_chapter">p. %1$d/%2$d</string>
     <string name="permission_needed_title">Accès aux fichiers nécessaire</string>
-    <string name="permission_needed_body">L\'application lit uniquement les fichiers EPUB et CBZ du dossier que vous choisissez.</string>
+    <string name="permission_needed_body">L\'application lit uniquement les fichiers EPUB et CBZ/CBR du dossier que vous choisissez.</string>
     <string name="permission_grant">Autoriser l\'accès</string>
     <string name="library_empty_title">Aucun livre dans la bibliothèque</string>
-    <string name="library_empty_body">Recherche des EPUB et CBZ dans : %1$s. Changez de dossier dans Paramètres › Gestion de la bibliothèque, puis touchez Synchroniser.</string>
+    <string name="library_empty_body">Recherche des EPUB et CBZ/CBR dans : %1$s. Changez de dossier dans Paramètres › Gestion de la bibliothèque, puis touchez Synchroniser.</string>
     <string name="summary_appearance">Fond, police, interligne, marges</string>
     <string name="summary_library_value">Dossier : %1$s</string>
     <string name="summary_status_bar">Horloge, batterie, titre, pourcentage</string>
@@ -191,7 +191,7 @@
     <string name="help_pages_title">Tourner les pages</string>
     <string name="help_pages_body">Touchez le côté droit ou gauche de la page, ou utilisez les touches de volume si vous les avez activées.</string>
     <string name="help_library_title">Ajouter des livres</string>
-    <string name="help_library_body">Copiez des fichiers EPUB ou CBZ dans le dossier choisi dans Paramètres, Gestion de la bibliothèque, puis touchez l\'icône de synchronisation à l\'Accueil.</string>
+    <string name="help_library_body">Copiez des fichiers EPUB ou CBZ/CBR dans le dossier choisi dans Paramètres, Gestion de la bibliothèque, puis touchez l\'icône de synchronisation à l\'Accueil.</string>
     <string name="help_actions_title">Marquer comme lu ou recommencer</string>
     <string name="help_actions_body">Dans la Bibliothèque, touchez les trois points à côté d\'un livre pour le marquer comme lu ou remettre sa progression à zéro. Annuler revient en arrière.</string>
     <string name="help_settings_title">Changer l\'apparence</string>
@@ -216,4 +216,13 @@
     <string name="zone_next">Page suivante</string>
     <string name="zone_menu">Menu</string>
     <string name="preview_book_title">Titre du livre</string>
+    <string name="setting_check_updates">Rechercher des mises à jour</string>
+    <string name="update_checking">Recherche en cours…</string>
+    <string name="update_none">Fruscio est à jour.</string>
+    <string name="update_failed">Échec de la recherche. Le réseau est-il actif ?</string>
+    <string name="update_available">Fruscio %1$s est disponible</string>
+    <string name="update_notice_body">Touchez pour ouvrir la page de téléchargement.</string>
+    <string name="update_channel">Mises à jour</string>
+    <string name="setting_downloader">Télécharger des livres</string>
+    <string name="summary_downloader">Chercher et télécharger des EPUB et CBZ</string>
 </resources>

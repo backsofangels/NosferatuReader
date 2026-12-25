@@ -17,6 +17,7 @@
 package com.fruscio.reader
 
 import android.app.Application
+import com.fruscio.comicengine.TEMP_DIR
 import com.fruscio.reader.data.EbookFormat
 import com.fruscio.reader.data.database.AppDatabase
 import com.fruscio.reader.library.*
@@ -24,6 +25,8 @@ import com.fruscio.reader.parser.BookParser
 import com.fruscio.reader.parser.ComicParser
 import com.fruscio.reader.parser.EpubParser
 import com.fruscio.reader.repository.LibraryRepository
+import com.fruscio.reader.update.UpdateJob
+import java.io.File
 
 
 class FruscioApp : Application() {
@@ -31,12 +34,20 @@ class FruscioApp : Application() {
     val libraryConfig by lazy { LibraryConfig(this) }
     private val coverManager by lazy { CoverManager(this) }
 
+    override fun onCreate() {
+        super.onCreate()
+        // CBR pages left behind by a killed process. Here, because no comic can be open yet.
+        File(cacheDir, TEMP_DIR).deleteRecursively()
+        UpdateJob.schedule(this)
+    }
+
     // Strategies configuration
     private val parser by lazy {
         BookParser(
             strategies = mapOf(
                 EbookFormat.EPUB to EpubParser(),
-                EbookFormat.CBZ to ComicParser()
+                EbookFormat.CBZ to ComicParser(),
+                EbookFormat.CBR to ComicParser()
                 //TODO: EbookFormat.PDF to PdfParser(), and other formats
             )
         )

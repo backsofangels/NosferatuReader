@@ -105,6 +105,30 @@ class MainActivity: AppCompatActivity() {
         }
     }
 
+    /** The base typography in the chosen font, with the titles in theirs. */
+    private fun typographyFor(fontChoice: Float): Typography {
+        val base = Typography()
+        val typeface = FontCatalog.typeface(this, fontChoice.toInt()) ?: return base.withTitleFont()
+        val family = FontFamily(androidx.compose.ui.text.font.Typeface(typeface))
+        return base.copy(
+            displayLarge = base.displayLarge.copy(fontFamily = family),
+            displayMedium = base.displayMedium.copy(fontFamily = family),
+            displaySmall = base.displaySmall.copy(fontFamily = family),
+            headlineLarge = base.headlineLarge.copy(fontFamily = family),
+            headlineMedium = base.headlineMedium.copy(fontFamily = family),
+            headlineSmall = base.headlineSmall.copy(fontFamily = family),
+            titleLarge = base.titleLarge.copy(fontFamily = family),
+            titleMedium = base.titleMedium.copy(fontFamily = family),
+            titleSmall = base.titleSmall.copy(fontFamily = family),
+            bodyLarge = base.bodyLarge.copy(fontFamily = family),
+            bodyMedium = base.bodyMedium.copy(fontFamily = family),
+            bodySmall = base.bodySmall.copy(fontFamily = family),
+            labelLarge = base.labelLarge.copy(fontFamily = family),
+            labelMedium = base.labelMedium.copy(fontFamily = family),
+            labelSmall = base.labelSmall.copy(fontFamily = family)
+        ).withTitleFont()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         hideSystemUI()
@@ -116,58 +140,33 @@ class MainActivity: AppCompatActivity() {
             val libraryConfig = (application as FruscioApp).libraryConfig
 
             // Same book as the top of Home.
-            val readingCover = uiState.books.filter { it.progression > 0.0 && it.progression < 0.99 }.maxByOrNull { it.lastReadAt }?.coverPath
+            val readingCover = remember(uiState.books) { uiState.books.filter { it.progression > 0.0 && it.progression < 0.99 }.maxByOrNull { it.lastReadAt }?.coverPath }
             androidx.compose.runtime.LaunchedEffect(libraryConfig.lockCover, readingCover) { syncLockWallpaper(readingCover) }
 
-            val appColors = appColorsFor(libraryConfig.backgroundMode)
+            // Kept between recompositions: a new scheme, even an equal one, recomposes the whole screen.
+            val appColors = remember(libraryConfig.backgroundMode) { appColorsFor(libraryConfig.backgroundMode) }
             val isDark = libraryConfig.backgroundMode.toInt() == 2
-            val colorScheme = if (isDark) {
-                darkColorScheme().copy(
+            val colorScheme = remember(appColors, isDark) {
+                if (isDark) darkColorScheme().copy(
                     background = appColors.bg,
                     surface = appColors.surface,
                     onBackground = appColors.onBg,
                     onSurface = appColors.onBg
-                )
-            } else {
-                lightColorScheme(
+                ) else lightColorScheme(
                     background = appColors.bg,
                     surface = appColors.surface,
                     onBackground = appColors.onBg,
                     onSurface = appColors.onBg
                 )
             }
-            // Build typography dynamically based on libraryConfig.fontChoice
-            val baseTypography = Typography()
-            val chosenTypeface = FontCatalog.typeface(this@MainActivity, libraryConfig.fontChoice.toInt())
-            val chosenFontFamily = chosenTypeface?.let { FontFamily(androidx.compose.ui.text.font.Typeface(it)) } ?: FontFamily.Default
-
-            val typography = if (chosenTypeface != null) {
-                // copy base typography replacing fontFamily on common styles
-                baseTypography.copy(
-                    displayLarge = baseTypography.displayLarge.copy(fontFamily = chosenFontFamily),
-                    displayMedium = baseTypography.displayMedium.copy(fontFamily = chosenFontFamily),
-                    displaySmall = baseTypography.displaySmall.copy(fontFamily = chosenFontFamily),
-                    headlineLarge = baseTypography.headlineLarge.copy(fontFamily = chosenFontFamily),
-                    headlineMedium = baseTypography.headlineMedium.copy(fontFamily = chosenFontFamily),
-                    headlineSmall = baseTypography.headlineSmall.copy(fontFamily = chosenFontFamily),
-                    titleLarge = baseTypography.titleLarge.copy(fontFamily = chosenFontFamily),
-                    titleMedium = baseTypography.titleMedium.copy(fontFamily = chosenFontFamily),
-                    titleSmall = baseTypography.titleSmall.copy(fontFamily = chosenFontFamily),
-                    bodyLarge = baseTypography.bodyLarge.copy(fontFamily = chosenFontFamily),
-                    bodyMedium = baseTypography.bodyMedium.copy(fontFamily = chosenFontFamily),
-                    bodySmall = baseTypography.bodySmall.copy(fontFamily = chosenFontFamily),
-                    labelLarge = baseTypography.labelLarge.copy(fontFamily = chosenFontFamily),
-                    labelMedium = baseTypography.labelMedium.copy(fontFamily = chosenFontFamily),
-                    labelSmall = baseTypography.labelSmall.copy(fontFamily = chosenFontFamily)
-                )
-            } else baseTypography
+            val typography = remember(libraryConfig.fontChoice) { typographyFor(libraryConfig.fontChoice) }
 
             // The system strip follows the app background, with icons dark or light to match.
             androidx.compose.runtime.SideEffect {
                 window.statusBarColor = appColors.bg.toArgb()
                 WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = appColors.bg.luminance() > 0.5f
             }
-            MaterialTheme(colorScheme = colorScheme, typography = typography.withTitleFont()) {
+            MaterialTheme(colorScheme = colorScheme, typography = typography) {
                 CompositionLocalProvider(LocalAppColors provides appColors) {
                     val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
                     val uiScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -304,6 +303,16 @@ class MainActivity: AppCompatActivity() {
 
     private fun autoScan(granted: Boolean) {
         if (granted && (application as FruscioApp).libraryConfig.automaticScan) viewModel.scanBooks()
+        if (granted) askNotificationsOnce()
+    }
+
+    // Android 13+, after the storage permission so the two requests do not pile up. Only for the update notice.
+    private fun askNotificationsOnce() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || com.fruscio.reader.update.Releases.hasLauncher(this)) return
+        val prefs = getSharedPreferences("release_check", MODE_PRIVATE)
+        if (prefs.getBoolean("asked", false)) return
+        prefs.edit().putBoolean("asked", true).apply()
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
     }
 
     // Test aid: forgets every book (positions, bookmarks of the library rows, covers); the epub files stay and the next scan imports them again.
@@ -350,7 +359,7 @@ class MainActivity: AppCompatActivity() {
 
     private fun openBook(book: EbookEntity) {
         Log.d(_tag, "Opening book: ${book.title}, path: ${book.filePath}")
-        val reader = if (book.format == com.fruscio.reader.data.EbookFormat.CBZ.name) com.fruscio.reader.reader.ComicReaderActivity::class.java else com.fruscio.reader.reader.NativeReaderActivity::class.java
+        val reader = if (book.format == com.fruscio.reader.data.EbookFormat.CBZ.name || book.format == com.fruscio.reader.data.EbookFormat.CBR.name) com.fruscio.reader.reader.ComicReaderActivity::class.java else com.fruscio.reader.reader.NativeReaderActivity::class.java
         val intent = Intent(this, reader).apply {
             putExtra("BOOK_PATH", book.filePath)
             putExtra("BOOK_ID", book.id)

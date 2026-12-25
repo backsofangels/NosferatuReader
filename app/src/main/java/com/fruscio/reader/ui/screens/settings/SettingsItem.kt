@@ -38,6 +38,8 @@ val settingsList = listOfNotNull(
     SettingItem(SettingKey.HELP, com.fruscio.reader.R.string.setting_help, com.fruscio.reader.R.string.category_about),
     SettingItem(SettingKey.ABOUT, com.fruscio.reader.R.string.setting_about, com.fruscio.reader.R.string.category_about),
     SettingItem(SettingKey.LICENSES, com.fruscio.reader.R.string.setting_licenses, com.fruscio.reader.R.string.category_about),
+    // Hidden when the launcher is installed (SettingsScreen).
+    SettingItem(SettingKey.CHECK_UPDATES, com.fruscio.reader.R.string.setting_check_updates, com.fruscio.reader.R.string.category_about),
     // Test aid, debug builds only.
     SettingItem(SettingKey.WIPE_LIBRARY, com.fruscio.reader.R.string.setting_wipe_library, com.fruscio.reader.R.string.category_library).takeIf { com.fruscio.reader.BuildConfig.DEBUG }
 )

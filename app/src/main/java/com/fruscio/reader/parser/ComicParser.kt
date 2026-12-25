@@ -5,7 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** CBZ: title, series and writer from `ComicInfo.xml` when there is one; the cover is the first page (CoverManager scales it). */
+/** CBZ and CBR: title, series and writer from `ComicInfo.xml` when there is one; the cover is the first page (CoverManager scales it). */
 class ComicParser : ParserStrategy {
     override suspend fun parse(file: File): RawMetadata = withContext(Dispatchers.IO) {
         ComicBook.open(file.path).use { book ->

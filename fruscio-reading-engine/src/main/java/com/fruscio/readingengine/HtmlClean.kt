@@ -66,14 +66,36 @@ internal object HtmlClean {
      */
     fun paragraphNear(html: String, fraction: Float): Int {
         val headEnd = headRange(html)?.let { it.last + 1 } ?: 0
+        return paragraphBefore(html, headEnd + (fraction * (html.length - headEnd)).toInt())
+    }
+
+    /** Where the last `<p>` at or before the offset [at] starts; -1 as in [paragraphNear]. */
+    fun paragraphBefore(html: String, at: Int): Int {
+        val headEnd = headRange(html)?.let { it.last + 1 } ?: 0
         if (listOf("<style", "<script", "<svg").any { html.indexOf(it, headEnd, ignoreCase = true) >= 0 }) return -1
-        var i = headEnd + (fraction * (html.length - headEnd)).toInt()
+        var i = at
         while (true) {
             i = html.lastIndexOf("<p", i)
             if (i < headEnd) return -1
             val c = html.getOrElse(i + 2) { ' ' }
             if (c == '>' || c.isWhitespace()) return i
             i--
+        }
+    }
+
+    /** Where the tag of the element with this id (or `<a name>`) starts in the body, or -1. */
+    fun elementWithId(html: String, id: String): Int {
+        if (id.isEmpty()) return -1
+        var i = headRange(html)?.let { it.last + 1 } ?: 0
+        while (true) {
+            i = html.indexOf(id, i)
+            if (i < 0) return -1
+            val lt = html.lastIndexOf('<', i)
+            if (lt >= 0) {
+                val tag = html.substring(lt, tagEnd(html, lt))
+                if (attr(tag, "id") == id || tag.startsWith("<a") && attr(tag, "name") == id) return lt
+            }
+            i += id.length
         }
     }
 
@@ -286,14 +308,15 @@ internal object HtmlClean {
     private fun withAlign(tag: String, align: String): String {
         for (q in charArrayOf('"', '\'')) {
             val at = tag.indexOf("style=$q")
-            if (at >= 0) return tag.substring(0, at + 7) + "text-align:$align;" + tag.substring(at + 7)
+            // The blank matters: Html reads the value up to the next one, and does not know "center;margin:0".
+            if (at >= 0) return tag.substring(0, at + 7) + "text-align:$align; " + tag.substring(at + 7)
         }
         val insertAt = if (tag.endsWith("/>")) tag.length - 2 else tag.length - 1
         return tag.substring(0, insertAt) + " style=\"text-align:$align\"" + tag.substring(insertAt)
     }
 
     /** Index just past the `>` that ends the tag starting at [lt], skipping any `>` inside a quoted attribute value. */
-    private fun tagEnd(s: String, lt: Int): Int {
+    fun tagEnd(s: String, lt: Int): Int {
         var quote = 0.toChar()
         for (k in lt + 1 until s.length) {
             val c = s[k]

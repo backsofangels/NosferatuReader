@@ -5,9 +5,9 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const repo = 'https://github.com/backsofangels/fruscio';
 const download = `${repo}/releases/latest`;
 
-const title = 'Fruscio, an EPUB and CBZ reader for Android tablets';
+const title = 'Fruscio, an EPUB, CBZ and CBR reader for Android tablets';
 const description =
-  'Free, open-source EPUB and CBZ reader for Android 7.1+ tablets. Read the books and comics in a folder on your device, with no store or account.';
+  'Free, open-source EPUB, CBZ and CBR reader for Android 7.1+ tablets. Read the books and comics in a folder on your device, with no store or account.';
 const url = new URL(base, Astro.site).href;
 const image = new URL(`${base}banner.png`, Astro.site).href;
 const jsonLd = {
@@ -84,7 +84,7 @@ const controls = [
         <div class="hero-text">
           <h1>A quiet EPUB and comic reader for your Android tablet.</h1>
           <p class="lede">
-            Fruscio opens the EPUB books and CBZ comics in a folder you choose. You read full screen, with a thin progress
+            Fruscio opens the EPUB books and CBZ/CBR comics in a folder you choose. You read full screen, with a thin progress
             strip at the bottom. It is free and open source.
           </p>
           <p class="actions">
@@ -196,7 +196,7 @@ const controls = [
               copy there appear at the next scan.
             </p>
             <p>
-              There is no store, account or cloud sync. The app has no access to the internet.
+              There is no store, account or cloud sync. The app goes online only to check GitHub for a new release, and not at all if the Fruscio launcher is installed.
             </p>
           </div>
           <div>
@@ -225,7 +225,7 @@ const controls = [
       <section class="limits">
         <h2>What it does not do yet</h2>
         <ul>
-          <li>PDF and CBR files do not show up in the library.</li>
+          <li>PDF files do not show up in the library.</li>
           <li>Tables lose their layout, and the publisher’s colours and margins are ignored.</li>
         </ul>
         <p>

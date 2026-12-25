@@ -11,7 +11,7 @@ Fruscio (repo `fruscio`, package `com.fruscio.reader`) is an Android e-reader ap
 3. Show a library/home UI in Jetpack Compose.
 4. Open a book in a distraction-free reader and remember the reading position.
 
-Current state: EPUB and CBZ have a parser and a reader. PDF is in the data model but not discoverable by the scanner; CBR is not done yet.
+Current state: EPUB, CBZ and CBR have a parser and a reader. PDF is in the data model but not discoverable by the scanner.
 
 Git: `develop` and `main` are the integration branches; work happens on feature branches and lands through PRs (small CI changes went straight to `develop`). Releases are tags `v*.*.*` (the last ones are `v0.1.0-alpha-N`).
 
@@ -24,21 +24,21 @@ Name history: the project was called NosferatuReader (package `com.nosferatu.lau
 
 | Item | Value |
 |---|---|
-| Gradle modules | `:app` (application), `:fruscio-reading-engine` (native EPUB renderer, see its README) and `:fruscio-comic-engine` (CBZ pages on a Canvas, see its README). Readium was removed (it is in git history before the removal commit) |
+| Gradle modules | `:app` (application), `:fruscio-reading-engine` (native EPUB renderer, see its README) and `:fruscio-comic-engine` (CBZ/CBR pages on a Canvas; RAR through junrar). Readium was removed (it is in git history before the removal commit) |
 | Language | Kotlin (2.1.0) |
 | UI | Jetpack Compose (BOM 2025.01.00, Material3) + XML views in the reader screens |
 | Persistence | Room 2.8.4 via KSP, plus SharedPreferences |
 | Concurrency | Kotlin coroutines 1.10.2, Flows |
-| EPUB metadata | epublib 3.1 + custom OPF/zip parsing (`EpubParser`, `OpfMetadata`, `TocParser`) |
+| EPUB metadata | custom OPF/zip parsing (`EpubParser`, `OpfMetadata`, `TocParser`), no EPUB library |
 | EPUB reader | `fruscio-reading-engine`: `StaticLayout` on a Canvas, no WebView, no third-party reader library |
 | Images | Coil 2.7.0 |
 | AGP / Gradle | AGP 8.13.2, Gradle wrapper 8.14.4 |
 | compileSdk / targetSdk | 36 / 36 |
 | minSdk (`:app`) | 25 |
-| JVM target | 1.8 with core library desugaring (`desugar_jdk_libs` 2.1.5) |
+| JVM target | 1.8 with core library desugaring (`desugar_jdk_libs_nio` 2.1.5: the `_nio` variant is needed by junrar below Android 8) |
 | Dependency versions | `gradle/libs.versions.toml` is the single source |
 
-Repositories are declared in `settings.gradle` with `FAIL_ON_PROJECT_REPOS`. Besides Google and Maven Central, the build needs `https://github.com/psiegman/mvn-repo/raw/master/releases` and JitPack. Do not add project-level repositories.
+Repositories are declared in `settings.gradle` with `FAIL_ON_PROJECT_REPOS`. Besides Google and Maven Central, only JitPack is declared. Do not add project-level repositories.
 
 ## 3. Repository layout
 
@@ -49,16 +49,18 @@ app/src/main/java/com/fruscio/reader/
   library/                   LibraryConfig (prefs), LibraryScanner, LibraryViewModel(+Factory), CoverManager,
                              ReaderConfig, LibraryFilterTab, FlowExtension
   parser/                    BookParser (strategy dispatch), ParserStrategy, EpubParser, TocParser, OpfMetadata
+  update/                    Releases (latest GitHub release, launcher check), UpdateJob (6 h JobScheduler job, notification)
   repository/                LibraryRepository (filesystem <-> Room sync, TOC persistence, position updates)
   reader/                    ReaderListSheet (index, bookmarks), NativeReaderActivity (default reader, hosts the engine), ReaderHost (contract with the settings sheet), ReaderStatusBar,
-                             ComicReaderActivity (CBZ, same layout and bookmarks), BookmarkStore/Bookmark, ReaderSettingsBottomSheet
+                             ComicReaderActivity (CBZ/CBR, same layout and bookmarks), BookmarkStore/Bookmark, ReaderSettingsBottomSheet
   ui/                        MainActivity (Compose shell, permissions, openBook), AppColors, Navigation,
                              screens/ (HomeScreen, settings/*), components/ (books, common, home, fontsettings),
                              states/LibraryUiState
 app/src/main/res/            layout/activity_reader.xml, reader_settings_popup.xml,
                              reader_status_bar.xml; values/ (colors, dimens, strings, themes, attrs); font/literata_regular.ttf
 app/src/main/assets/fonts/   bundled fonts (see FONTS.md)
-fruscio-comic-engine/       Comic reader library: ComicBook (zip pages, ComicInfo.xml), PageDecoder, ComicView (page, swipe, pinch zoom), see its README
+app/src/main/baseline-prof.txt  ART profile rules for our own packages (new packages need a line)
+fruscio-comic-engine/       Comic reader library: ComicBook (zip or RAR pages, ComicInfo.xml), PageDecoder, ComicView (page, swipe, pinch zoom), see its README
 fruscio-reading-engine/     Native reader library (StaticLayout on a Canvas, no WebView): ReaderView, themes, tap zones, volume keys, font size. the default reader's engine, see its README
 maestro/                     Maestro E2E flows and run.ps1 (full suite, or `-Smoke`)
 app/src/test/                JVM/Robolectric unit tests (see section 9)
@@ -84,6 +86,7 @@ LibraryViewModel.scanBooks()
   -> LibraryRepository.syncLibrary()
      -> removeDuplicateBooks()                    (one row per filePath; keeps row with reading position, then highest progression, then newest id)
      -> LibraryScanner.scanDirectory()           (Kobo-style: only files directly in the root folder, no subfolders)
+     -> rows read once, matched by filePath; a file with an unchanged date and tocImported is skipped
      -> BookParser.parseMetadata()                (strategy by EbookFormat; EPUB -> EpubParser, which reads the ZIP once and also returns TOC via TocParser.parseOpened)
      -> BookDao.insertBook()                      (REPLACE on the existing id: keeps id, lastLocationJson, progression)
      -> TocDao.replaceForBook()                   (from metadata.toc; only if tocDao present and tocImported == false or file changed)
@@ -99,16 +102,19 @@ LibraryViewModel.scanBooks()
 ### Reader
 - `MainActivity.openBook()` launches `reader.NativeReaderActivity`, which hosts `fruscio-reading-engine` (`ReaderView`: one chapter of HTML laid out with `StaticLayout` on a Canvas, no WebView) inside `activity_reader.xml` (menu, seek bar, footer, bookmarks, TOC list). It passes `BOOK_TITLE` and `BOOK_AUTHOR` from the library row, so the top bar matches the Library; the values read from the file only fill in what is empty. The bars follow the reading theme: a theme change from the settings sheet calls `recreate()`, the position survives through `STATE_LOCATOR`.
 - `EpubBook` reads the spine from the OPF and chapter sizes from the zip directory (progress = size-weighted). Positions are saved as locators in the Readium JSON shape (href + progression + totalProgression) through `LibraryRepository.updateBookPosition` on an app-level scope (a viewModelScope write was cancelled by Back on the Nexus 7). If the engine throws on open it shows a toast and closes.
-- The engine reads a CSS subset (italic/bold/align/indent/hidden by class, tag, id, `body#x .cls`), `#id` anchors (TOC fragments) and internal links/footnotes (Back returns to the link). Opening mid-chapter and the next chapter are fast: the host keeps a `ChapterIndex` per book in `cacheDir/nre_index_*` (safe to delete) and prefetches the next chapter. `force_bold`, `font_choice` and `publisher_styles` apply. Plain paragraphs get a 1.2 em first-line indent (`ParagraphIndent`, applied in `ReaderView.build()` on a copy: the cached text is shared with the draw pass and is never changed; skipped for aligned, indented or headline paragraphs). Not in the engine yet: CSS margins/colors, tables, justification of images.
+- Chapter HTML becomes text through `HtmlText` (engine), 3 to 15 times faster than `Html.fromHtml` and with the same text and spans; markup it does not know goes to `Html.fromHtml`. Positions and saved indexes count characters of that text: `HtmlTextTest` compares the two, extend it when you change either.
+- Chapter images are decoded when their page is near (`PageImage`, LRU sized on the view); the text keeps only their box.
+- The menu views (chapter title, page text, seek bar) are filled only while the menu is open (`updateMenu`, both readers).
+- The engine reads a CSS subset (italic/bold/align/indent/hidden by class, tag, id, `body#x .cls`), `#id` anchors (TOC fragments) and internal links/footnotes (Back returns to the link). Opening mid-chapter and the next chapter are fast: the host keeps a `ChapterIndex` per book in `cacheDir/nre_index_*` (safe to delete) and prefetches the next chapter. `force_bold`, `font_choice` and `publisher_styles` apply. Plain paragraphs get a 1.2 em first-line indent (`ParagraphIndent`, one span per run of paragraphs, applied in `ReaderView.build()` on a copy: the cached text is shared with the draw pass and is never changed; skipped for aligned, indented or headline paragraphs). Not in the engine yet: CSS margins/colors, tables, justification of images.
 - Page colors are the ones of the app shell (`ReadingTheme` in the engine: light `#F8F8F6`, cream `#F3EAD3`, dark `#161616`), so the page has no band against the bars.
 - Both readers ignore the status bar inset (`setDecorFitsSystemWindows(false)`, padding from navigation bar and cutout only, transparent bar colour): a sheet shows the bar for a moment, and a page that shrinks lays the whole chapter out twice.
 - Sheets: index, bookmarks and the settings are one bottom sheet (`ReaderSettingsBottomSheet`, `SheetKind`), fed by the activity through `ReaderHost`. The index opens on the current chapter (bold, progress colour); long press on a bookmark asks before removing it (the only `AlertDialog` left; `ReaderListSheet` hides the status bar after `show()`). On the dark theme sheets and bars use the surface colour (`readerPanelColor`). A marked page shows a ribbon in the corner.
 - MuPDF and Readium were removed for weight and speed on low-spec devices; both are in git history.
 
-### Comics (CBZ)
-- `ComicParser` (registered for `EbookFormat.CBZ` in `FruscioApp`) takes title, series and writer from `ComicInfo.xml`, else the file name; the cover is the first page. `MainActivity.openBook()` starts `ComicReaderActivity` when `book.format == "CBZ"`.
+### Comics (CBZ, CBR)
+- `ComicParser` (registered for `EbookFormat.CBZ` and `CBR` in `FruscioApp`) takes title, series and writer from `ComicInfo.xml`, else the file name; the cover is the first page. `MainActivity.openBook()` starts `ComicReaderActivity` when `book.format` is `CBZ` or `CBR`.
 - `ComicReaderActivity` reuses `activity_reader.xml` (the index button is hidden) and implements `ReaderHost`. Position: same locator JSON as EPUB, `href` = page name in the zip, `totalProgression` = page/(count-1), saved in `onStop` through `updateBookPosition`. Bookmarks are one per page (`BookmarkStore`, href = page name; all books share one preference value and are told apart by the entry's `bookKey`, the file name). The "Lettura" button opens the short comic sheet: `comic_rtl`, `comic_fit_width`, brightness and theme (the colour around the page). Theme and brightness are the same preferences as the text reader's; keep-screen-on, tap and volume settings are only in Settings.
-- To add CBR: a RAR reader (junrar, RAR up to v4 only) that extracts to `cacheDir`, then `EbookFormat.CBR` and a second `ParserStrategy` entry. Some `.cbr` files are zips: check the magic bytes.
+- `ComicBook` picks zip or RAR by the magic bytes, not the extension. RAR (4 and 5, junrar) pages are extracted on first use to `cacheDir/comic_pages`, deleted on close and at app start; a solid archive is extracted in order up to the wanted page, so a jump far ahead is slow. Password protected archives and dictionaries over 64 MB fail to open. junrar is under the UnRar licence.
 
 ### Persistence
 - Room database `fruscio_library.db`, **version 7** (the 1.0 baseline), with no destructive fallback. No `Migration` objects exist yet.
@@ -117,9 +123,13 @@ LibraryViewModel.scanBooks()
 - `exportSchema = true`: KSP writes `app/schemas/<AppDatabase FQN>/<version>.json`. Commit these files and never edit or delete an old one.
 - **Changing the schema:** bump the version, prefer `@AutoMigration` (new NOT NULL columns need `@ColumnInfo(defaultValue = ...)`), commit the new JSON. Hand-written SQL runs on old SQLite (minSdk 25): no `RENAME COLUMN` or `DROP COLUMN`, recreate the table. `MigrationTest` fails when a version 7 database no longer opens with its rows. A database newer than the app (older build installed over a newer one) makes the app crash, on purpose: the data stays.
 
+### Updates
+- Only without `com.fruscio.launcher` (with it, the launcher updates the app). `UpdateJob` runs every 6 hours with a network, persisted across reboots, and notifies once per release; the tap opens the GitHub releases page. Settings > Informazioni > Cerca aggiornamenti checks by hand. Versions compare on the numeric part only. Android 13+ asks `POST_NOTIFICATIONS` once, after storage is granted. This is the only network access of the app.
+
 ### Settings
 - `LibraryConfig` persists to SharedPreferences `library_prefs`. It exposes observable Compose state (`mutableFloatStateOf`, `mutableStateOf`).
 - Keys (`LibraryConfig.kt`): `root_path`, `background_mode` (default 0), `font_size_scale` (default 0.85), `font_choice`, `force_bold`, `line_spacing` (default 1.5, range 1.0..2.0; presets in Settings, slider in the reader sheet), `side_margin` (default 0.1 = 10% of the width per side, range 0.02..0.18; top and bottom are fixed), `publisher_styles` (default true; false makes the reader ignore the book's CSS, which is faster), `volume_keys`, `invert_touches`, `justify` (Android 8+ only, hidden below), `hyphenation` (locale from the book's dc:language), `brightness` (-1 = system; slider with its value and a "Sistema" chip in the reader sheet; the slider is dimmed while on system), `keep_screen_on`, `lock_cover` (default off; `ui/LockWallpaper.kt` puts the cover of the book being read on the lock screen, `lock_cover_applied` remembers it so that turning it off clears only our wallpaper), `status_clock`/`status_battery`/`status_title`/`status_percent` (reader status items), `tap_center` (size of the menu tap block, default 0.4), `volume_step` (0 page, 1 chapter), `vertical_margin` (top and bottom, fraction of the page height, default 0.02, range 0.01..0.08), `automatic_scan` (default true: scan on every app start once storage permission is granted). Settings > Gestione libreria > Esporta Database copies `fruscio_library.db` to the Downloads folder. The library folder is picked in Settings (`FolderPickerMenu`, sets `root_path` and rescans). Library sort (recent/title/author, saved as `library_sort`) and search (in memory only) live in `LibraryViewModel`. Settings > Informazioni has the About page and the third-party licence list (`AboutMenu.kt`, a static list: update it when a dependency or font is added). The Settings list rows show the values in force for Appearance (font, size) and Library (folder). Settings > Gestione libreria > Reset Libreria (test aid, debug builds only via `BuildConfig.DEBUG`, asks confirmation) deletes every book row, TOC and cover; the epubs stay and the next scan imports them again.
+- The "Scarica libri" row of the Settings list opens `com.fruscio.downloader` and shows only when it is installed (`<queries>` in the manifest).
 - The last two rows of the Settings list (device settings, launcher settings) show only when `com.fruscio.launcher` is installed (`<queries>` in the manifest). The launcher action in `SettingsScreen.kt` is a placeholder.
 - `ReaderConfig.kt` exists in `library/`. Check it before adding reader-only settings so you do not duplicate keys.
 - Every new numeric setting uses `mutableFloatStateOf` so Compose observes it.
@@ -144,7 +154,7 @@ The same page, text, divider and progress colors are written in three places: `u
 
 ## 6. Typography and fonts
 
-- Expected resource name: `literata_regular`. The font file lives in both `app/src/main/res/font/literata_regular.ttf` and `app/src/main/assets/fonts/literata_regular.ttf`.
+- Expected resource name: `literata_regular`. The font file is `app/src/main/res/font/literata_regular.ttf`; `assets/fonts/` holds only the fonts read from there.
 - Place fonts under `res/font/`. Never use `res/fonts/`, because the resource merger fails with "file name must end with .xml".
 - `MainActivity` and the reader resolve `literata_regular` at runtime and fall back to system fonts if missing. If you rename it, update both.
 - Font choices (`font_choice`: 0 system serif, 1 Literata, 2 Lora, 3 Source Serif 4, 4 Atkinson Hyperlegible) are resolved by `library/FontCatalog`, used by the reader and the app shell. Extra fonts are loaded from `assets/fonts/` and are variable or regular files without a bold: bold is synthesized. All bundled fonts are OFL; licence files are in `assets/fonts/licenses/` and the list is in `FONTS.md`. Add a font only with an OFL (or similar permissive) licence, and add its licence file and a `FONTS.md` row.
@@ -190,19 +200,20 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 - Unit tests live in `app/src/test/java/com/fruscio/reader/`:
   - `data/`: `BookDaoTest`, `MigrationTest`, `EbookFormatTest`, `EbookTest`, `TocDaoTest`
   - `ui/`: `CoverColorTest` (cover field colour), `LockWallpaperTest`
+  - `update/`: `ReleasesTest` (version comparison)
   - `library/`: `CoverManagerTest`, `LibraryScannerTest`, `LibraryViewModelTest`
   - `parser/`: `BookParserTest`, `RawMetadataTest`, `TocParserTest`
   - `repository/`: `LibraryRepositoryTest`, `LibraryRepositorySyncTest`
   - `android/util/Log.kt`: test shim for `android.util.Log`
 - `fruscio-comic-engine/src/test`: `ComicBookTest` (natural order, page filter, `ComicInfo.xml`, empty archive).
 - `app/src/test/.../ui/BookTitleTest`: titles and authors as shown (author prefix dropped, name order).
-- `fruscio-reading-engine/src/test`: `PageLogicTest`, `BookMathTest`, `HtmlCleanTest`, `CssTest`, `ChapterIndexTest` (JVM) and `EpubBookTest`, `ParagraphIndentTest` (Robolectric, the EPUB for the first is built in a temp zip): 65 tests. Run with `.\gradlew.bat :fruscio-reading-engine:testDebugUnitTest`.
+- `fruscio-reading-engine/src/test`: `PageLogicTest`, `BookMathTest`, `HtmlCleanTest`, `CssTest`, `ChapterIndexTest` (JVM) and `EpubBookTest`, `ParagraphIndentTest`, `HtmlTextTest`, `ReaderViewTest` (Robolectric, the EPUB for the first is built in a temp zip): 77 tests. Run with `.\gradlew.bat :fruscio-reading-engine:testDebugUnitTest`.
 - Test stack: JUnit 4, Mockito 4.11 (inline), mockito-kotlin, kotlinx-coroutines-test, Robolectric 4.10.3, Room testing helpers.
 - Mockito on Java 21 needs `-Dnet.bytebuddy.experimental=true`. It is already set in `app/build.gradle`.
-- Maestro E2E suite in `maestro/` (flows `00_*.yaml`..`20_*.yaml` plus `99_empty_and_permission` (it clears app data, keep it last), shared steps in `maestro/lib/`, test books in `maestro/fixtures/`, pushed by `run.ps1` only for the flows tagged `fixtures`). Run `.\maestro\run.ps1` (`-Build` to assemble first, `-Flow '03_*'` for one flow, `-Smoke` for the flows tagged `tags: [smoke]`: 00, 01, 02, 03, 06, 07, about 3 minutes) on an emulator only: it refuses non-emulator serials, installs the debug APK, wipes app data, sets `root_path=/sdcard/Books` and grants storage, then runs every flow (about 5 min; the smoke subset about 3). Needs the 5 test epubs in `/sdcard/Books` (or `-BooksDir`). Maestro lives in `C:\Users\backs\maestro` (on PATH). The reader text is a Canvas, so flows assert the footer (`immersive_footer_text`), the seek bar and other view ids, not the page text. The app does not scan on start: `00_sync` presses Sync. Run the smoke subset after each implementation and the full suite before a release; add a flow for each new feature (tag it `smoke` only if it is a main path).
+- Maestro E2E suite in `maestro/` (flows `00_*.yaml`..`22_*.yaml` plus `99_empty_and_permission` (it clears app data, keep it last), shared steps in `maestro/lib/`, test books in `maestro/fixtures/`, pushed by `run.ps1` only for the flows tagged `fixtures`). Run `.\maestro\run.ps1` (`-Build` to assemble first, `-Flow '03_*'` for one flow, `-Smoke` for the flows tagged `tags: [smoke]`: 00, 01, 02, 03, 06, 07, about 3 minutes) on an emulator only: it refuses non-emulator serials, installs the debug APK, wipes app data, sets `root_path=/sdcard/Books` and grants storage, then runs every flow (about 5 min; the smoke subset about 3). Needs the 5 test epubs in `/sdcard/Books` (or `-BooksDir`). Maestro lives in `C:\Users\backs\maestro` (on PATH). The reader text is a Canvas, so flows assert the footer (`immersive_footer_text`), the seek bar and other view ids, not the page text. The app does not scan on start: `00_sync` presses Sync. Run the smoke subset after each implementation and the full suite before a release; add a flow for each new feature (tag it `smoke` only if it is a main path).
 - Instrumented tests: `LibraryInstrumentedTest`, `LibraryScreenTest`, `SettingsScreenTest`. They are not run in CI.
 - `jacocoTestReport` task exists for debug unit-test coverage.
-- Current status (last run on this tree): `:app:testDebugUnitTest` 46 tests and `:fruscio-reading-engine:testDebugUnitTest` 65 tests pass. Maestro full suite: 22 of 22 flows passed before the restyling of 2026-12-22 (not re-run since).
+- Current status (last run on this tree): `:app:testDebugUnitTest` 46 tests and `:fruscio-reading-engine:testDebugUnitTest` 77 tests pass. Maestro full suite: 22 of 22 flows passed before the restyling of 2026-12-22 (not re-run since).
 - Known gap: no EPUB-fixture end-to-end test of `syncLibrary()` through the real parser. Check whether `LibraryRepositorySyncTest` covers it before adding one.
 
 ## 10. CI
@@ -216,13 +227,13 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 
 1. **Migrations.** Schema 7 is the baseline and nothing is wiped any more: every version bump needs a migration (section 4).
 2. **Duplicate `LibraryConfig` fallback.** `ReaderSettingsBottomSheet` falls back to `LibraryConfig(ctx)` when the host is not a `ReaderHost`; with `NativeReaderActivity` it uses the app-wide instance.
-3. **Format support is EPUB and CBZ.** PDF is in `EbookFormat` but has no `ParserStrategy`; CBR does not exist yet. The scanner filters on `supportedFormats`, so they are skipped. No Maestro flow covers CBZ yet.
+3. **Format support is EPUB, CBZ and CBR.** PDF is in `EbookFormat` but has no `ParserStrategy`. The scanner filters on `supportedFormats`, so they are skipped. Maestro covers CBZ (`20_comic`) and CBR (`21_cbr`, not run yet).
 4. **Storage permissions.** `MANAGE_EXTERNAL_STORAGE` plus legacy `READ/WRITE_EXTERNAL_STORAGE` with `maxSdkVersion`. This needs a clear permission UX.
 5. **Tests and language.** Maestro and `androidTest` assert Italian text; `maestro/run.ps1` sets the app language to `it` on Android < 13.
 6. **Version.** `release.yml` sets them from the tag: `versionName` is the tag without the `v`, `versionCode` is the number of `v*` tags (so never delete a released tag). The values in `app/build.gradle` are only for local builds.
-7. **Licensing.** The project is Apache-2.0: `LICENSE`, `README.md` and the `FruscioApp.kt` header agree. The only source header is in `FruscioApp.kt`. epublib is LGPL-3.0 (listed in `AboutMenu.kt`). Do not change license text without asking.
+7. **Licensing.** The project is Apache-2.0: `LICENSE`, `README.md` and the `FruscioApp.kt` header agree. The only source header is in `FruscioApp.kt`. Do not change license text without asking.
 8. **Build artifacts in repo root.** `build.log` and `mupdf-font-debug.log` are untracked logs and are gitignored. Do not treat them as sources.
-9. **Still open from the inefficiency review**: Compose recomposition work in `MainActivity` (typography and color scheme rebuilt each recomposition), and reader saves that go through a full `LibraryViewModel` instead of the repository directly. Verify each against the code before changing it.
+9. **Still open from the inefficiency review**: reader saves that go through a full `LibraryViewModel` instead of the repository directly. Verify it against the code before changing it.
 10. **`ReaderView.onDraw` crash seen once** (`ArrayIndexOutOfBoundsException length=0; index=1`); the `ParagraphIndent` copy-on-write is the suspected fix, not reproduced since. If it recurs, take the full `adb logcat -b crash`.
 
 ## 12. Working rules for agents
@@ -234,7 +245,7 @@ Use the Gradle wrapper. On this Windows machine, use PowerShell and `gradlew.bat
 - Reader sheets take their colors from the reading theme; a new list goes in `ReaderListSheet`, not in an `AlertDialog`. A dialog that must stay a dialog hides the status bar after `show()`.
 - The scanner is root-only (Kobo-style, no subfolders). Changed on the user's request. Do not add recursion unless the user asks.
 - When you change entities, bump the version and add the migration in the same change (section 4). Never add a destructive fallback.
-- When you add a format, wire the `ParserStrategy` in `FruscioApp` first. Do not assume PDF or CBZ works.
+- When you add a format, wire the `ParserStrategy` in `FruscioApp` first. Do not assume PDF works.
 - Do not run `git push`, merge PRs, or change remotes without explicit instructions.
 - Do not run the Maestro suite, and never touch the physical Nexus 7 (serial `015d3248d9340207`), unless the user says so: it holds the book being read. Maestro and `adb` tests run on the emulator only.
 - Keep this file accurate. When you change structure, reader wiring, DB version, or build commands, update the relevant section.

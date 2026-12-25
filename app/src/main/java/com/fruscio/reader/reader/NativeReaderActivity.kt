@@ -273,13 +273,14 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
             pageShown = page to pageCount
             val fraction = reader.pageProgress
             val total = b.totalProgression(chapter, fraction)
+            val chapterTitle = tocTitle()
             Log.d(TAG, "page ${page + 1}/$pageCount of chapter $chapter, progression $fraction")
             lastLocator = JSONObject()
                 .put("href", b.spine[chapter].href)
                 .put("type", "application/xhtml+xml")
-                .also { json -> tocTitle()?.let { json.put("title", it) } }
+                .also { json -> chapterTitle?.let { json.put("title", it) } }
                 .put("locations", JSONObject().put("progression", round6(fraction.toDouble())).put("totalProgression", round6(total)))
-            updateUi(total, page + 1, pageCount)
+            updateUi(total, page + 1, pageCount, chapterTitle)
             updateBookmarkIcon()
         }
     }
@@ -374,22 +375,27 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
 
     // --- title, progress, menu ------------------------------------------------------------------
 
-    private fun updateUi(total: Double, page: Int, pageCount: Int) {
+    // Fills the menu. While it is hidden this waits: a text set in a hidden view still lays the whole screen out again.
+    private var updateMenu: (() -> Unit)? = null
+
+    private fun updateUi(total: Double, page: Int, pageCount: Int, chapterTitle: String?) {
         val percent = (total * 100).roundToInt().coerceIn(0, 100)
         val title = findViewById<TextView>(R.id.menu_book_title).text
-        val chapterTitle = tocTitle()
         findViewById<TextView>(R.id.immersive_footer_chapter).text = if (libraryConfig.statusTitle) chapterTitle ?: title else ""
-        findViewById<TextView>(R.id.menu_chapter_title).apply {
-            text = chapterTitle
-            visibility = if (chapterTitle == null || chapterTitle == title.toString()) View.GONE else View.VISIBLE
-        }
         findViewById<TextView>(R.id.immersive_footer_text).text = listOfNotNull(
             getString(R.string.page_of_chapter, page, pageCount).takeIf { libraryConfig.statusPercent },
             getString(R.string.percent_format, percent).takeIf { libraryConfig.statusPercent },
         ).joinToString(" · ")
         findViewById<ProgressBar>(R.id.immersive_progress_bar).progress = percent
-        findViewById<TextView>(R.id.menu_page_text).text = listOf(getString(R.string.page_of_chapter, page, pageCount), getString(R.string.percent_format, percent)).joinToString(" · ")
-        if (!isSeeking) findViewById<SeekBar>(R.id.menu_seek_bar).progress = percent
+        updateMenu = {
+            findViewById<TextView>(R.id.menu_chapter_title).apply {
+                text = chapterTitle
+                visibility = if (chapterTitle == null || chapterTitle == title.toString()) View.GONE else View.VISIBLE
+            }
+            findViewById<TextView>(R.id.menu_page_text).text = listOf(getString(R.string.page_of_chapter, page, pageCount), getString(R.string.percent_format, percent)).joinToString(" · ")
+            if (!isSeeking) findViewById<SeekBar>(R.id.menu_seek_bar).progress = percent
+        }
+        if (isMenuVisible) updateMenu?.invoke()
     }
 
     private fun setupSeekBar() {
@@ -412,6 +418,7 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
 
     private fun toggleMenu() {
         isMenuVisible = !isMenuVisible
+        if (isMenuVisible) updateMenu?.invoke()
         val visible = if (isMenuVisible) View.VISIBLE else View.GONE
         findViewById<View>(R.id.menu_top_bar).visibility = visible
         findViewById<View>(R.id.menu_bottom_bar).visibility = visible
@@ -464,8 +471,9 @@ class NativeReaderActivity : AppCompatActivity(), ReaderHost {
         val (from, to) = reader.pageRange()
         val href = b.spine[chapter].href
         return bookmarkStore.listBookmarksForBookKey(bookKey).filter { bm ->
+            if (bm.href != href) return@filter false
             val f = chapterFraction(bm.locatorJson) ?: return@filter false
-            bm.href == href && f + EPS >= from && (f + EPS < to || to >= 1f)
+            f + EPS >= from && (f + EPS < to || to >= 1f)
         }
     }
 

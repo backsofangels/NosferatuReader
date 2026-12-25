@@ -30,13 +30,14 @@ data class Ebook(
 class CoverImage(val data: ByteArray)
 
 enum class EbookFormat {
-    EPUB, PDF, CBZ;
+    EPUB, PDF, CBZ, CBR;
 
     companion object {
         fun fromExtension(extension: String): EbookFormat = when (extension.lowercase()) {
             "epub" -> EPUB
             "pdf" -> PDF
             "cbz" -> CBZ
+            "cbr" -> CBR
             else -> throw IllegalArgumentException("Extension not supported: $extension")
         }
     }

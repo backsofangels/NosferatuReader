@@ -30,6 +30,23 @@ object PageLogic {
         return before + paginate(lineCount, lineTop, lineBottom, pageHeight, breakLine)
     }
 
+    /**
+     * Like [paginateWithBreak], but the pages before [breakLine] are filled backwards from it, so the short one is the first
+     * of the chapter and not the one a back tap shows next.
+     */
+    fun paginateBackFrom(lineCount: Int, lineTop: (Int) -> Int, lineBottom: (Int) -> Int, pageHeight: Int, breakLine: Int): List<Int> {
+        val before = ArrayList<Int>()
+        var end = breakLine // the line after the page being filled
+        for (line in breakLine - 1 downTo 0) {
+            if (line < end - 1 && lineBottom(end - 1) - lineTop(line) > pageHeight) {
+                before.add(line + 1)
+                end = line + 1
+            }
+        }
+        if (breakLine > 0) before.add(0)
+        return before.asReversed() + paginate(lineCount, lineTop, lineBottom, pageHeight, breakLine)
+    }
+
     /** Whole paragraphs of [text] from the one holding [at] to the one ending [chars] or more characters later. */
     fun paragraphsAround(text: CharSequence, at: Int, chars: Int): IntRange {
         val from = text.lastIndexOf('\n', at - 1) + 1

@@ -90,14 +90,6 @@ dependencies {
     // Desugaring per supporto Java 8+ su vecchi dispositivi
     coreLibraryDesugaring libs.android.desugar
 
-    // Metadata & Parsing
-    implementation(libs.epublib.core) {
-        exclude group: 'org.slf4j'
-        exclude group: 'xmlpull'
-        exclude group: 'net.sf.kxml'  // Android already ships XmlPullParser; the jar clashes with it under R8
-    }
-    implementation libs.slf4j.android
-
     // Native reading engine
     implementation project(':fruscio-reading-engine')
     implementation project(':fruscio-comic-engine')

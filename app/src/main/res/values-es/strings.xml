@@ -155,10 +155,10 @@
     <string name="comic_page_title">Página %1$d</string>
     <string name="page_of_chapter">pág. %1$d/%2$d</string>
     <string name="permission_needed_title">Se necesita acceso a los archivos</string>
-    <string name="permission_needed_body">La aplicación solo lee los archivos EPUB y CBZ de la carpeta que elijas.</string>
+    <string name="permission_needed_body">La aplicación solo lee los archivos EPUB y CBZ/CBR de la carpeta que elijas.</string>
     <string name="permission_grant">Permitir acceso</string>
     <string name="library_empty_title">No hay libros en la biblioteca</string>
-    <string name="library_empty_body">Se buscan EPUB y CBZ en: %1$s. Cambia la carpeta en Ajustes › Gestión de la biblioteca y pulsa Sincronizar.</string>
+    <string name="library_empty_body">Se buscan EPUB y CBZ/CBR en: %1$s. Cambia la carpeta en Ajustes › Gestión de la biblioteca y pulsa Sincronizar.</string>
     <string name="summary_appearance">Fondo, fuente, interlineado, márgenes</string>
     <string name="summary_library_value">Carpeta: %1$s</string>
     <string name="summary_status_bar">Reloj, batería, título, porcentaje</string>
@@ -191,7 +191,7 @@
     <string name="help_pages_title">Pasar página</string>
     <string name="help_pages_body">Toca el lado derecho o izquierdo de la página, o usa las teclas de volumen si las has activado.</string>
     <string name="help_library_title">Añadir libros</string>
-    <string name="help_library_body">Copia archivos EPUB o CBZ en la carpeta elegida en Ajustes, Gestión de la biblioteca, y toca el icono de sincronizar en Inicio.</string>
+    <string name="help_library_body">Copia archivos EPUB o CBZ/CBR en la carpeta elegida en Ajustes, Gestión de la biblioteca, y toca el icono de sincronizar en Inicio.</string>
     <string name="help_actions_title">Marcar como leído o empezar de nuevo</string>
     <string name="help_actions_body">En la Biblioteca, toca los tres puntos junto a un libro para marcarlo como leído o reiniciar su progreso. Con Deshacer vuelves atrás.</string>
     <string name="help_settings_title">Cambiar la apariencia</string>
@@ -216,4 +216,13 @@
     <string name="zone_next">Página siguiente</string>
     <string name="zone_menu">Menú</string>
     <string name="preview_book_title">Título del libro</string>
+    <string name="setting_check_updates">Buscar actualizaciones</string>
+    <string name="update_checking">Comprobando…</string>
+    <string name="update_none">Fruscio está actualizado.</string>
+    <string name="update_failed">No se pudo comprobar. ¿Hay conexión?</string>
+    <string name="update_available">Fruscio %1$s está disponible</string>
+    <string name="update_notice_body">Toca para abrir la página de descarga.</string>
+    <string name="update_channel">Actualizaciones</string>
+    <string name="setting_downloader">Descargar libros</string>
+    <string name="summary_downloader">Buscar y descargar EPUB y CBZ</string>
 </resources>

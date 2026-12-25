@@ -13,6 +13,8 @@ class ChapterIndexTest {
         assertEquals(0, idx.markFor(399))
         assertEquals(1, idx.markFor(400))
         assertEquals(2, idx.markFor(10_000))
+        assertEquals(-1, idx.markForHtml(129))
+        assertEquals(1, idx.markForHtml(1009))
     }
 
     @Test fun encodeDecodeRoundTrip() {

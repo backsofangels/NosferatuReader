@@ -1,0 +1,9 @@
+# Updates: without the launcher, Informazioni has the manual check. The answer depends on GitHub, so only its row is asserted.
+appId: com.fruscio.reader
+---
+- launchApp
+- tapOn: "Impostazioni"
+- scrollUntilVisible:
+    element: "Informazioni"
+- tapOn: "Informazioni"
+- assertVisible: "Cerca aggiornamenti"

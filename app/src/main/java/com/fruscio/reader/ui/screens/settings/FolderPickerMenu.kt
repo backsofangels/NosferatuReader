@@ -42,11 +42,11 @@ import java.io.File
 fun FolderPickerMenu(title: String, startPath: String, onBack: () -> Unit, onPick: (String) -> Unit) {
     val colors = LocalAppColors.current
     var dir by remember { mutableStateOf(File(startPath).takeIf { it.isDirectory } ?: File("/")) }
-    // One pass: sub-folders to walk into, and how many epub/cbz the scanner would find directly in this folder.
+    // One pass: sub-folders to walk into, and how many epub/cbz/cbr the scanner would find directly in this folder.
     val (folders, bookCount) = remember(dir) {
         val all = dir.listFiles()?.toList() ?: emptyList()
         all.filter { it.isDirectory && !it.isHidden }.sortedBy { it.name.lowercase() } to
-            all.count { it.isFile && it.extension.lowercase() in setOf("epub", "cbz") }
+            all.count { it.isFile && it.extension.lowercase() in setOf("epub", "cbz", "cbr") }
     }
     val parent = dir.parentFile?.takeIf { it.canRead() }
     val pad = dimensionResource(id = R.dimen.spacing_16)

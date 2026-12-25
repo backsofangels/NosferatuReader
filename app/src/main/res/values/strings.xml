@@ -169,10 +169,10 @@
     <string name="comic_page_title">Page %1$d</string>
     <string name="page_of_chapter">p. %1$d/%2$d</string>
     <string name="permission_needed_title">File access needed</string>
-    <string name="permission_needed_body">The app only reads the EPUB and CBZ files in the folder you choose.</string>
+    <string name="permission_needed_body">The app only reads the EPUB and CBZ/CBR files in the folder you choose.</string>
     <string name="permission_grant">Allow access</string>
     <string name="library_empty_title">No books in the library</string>
-    <string name="library_empty_body">Looking for EPUB and CBZ in: %1$s. Change the folder in Settings › Library management, then press Sync.</string>
+    <string name="library_empty_body">Looking for EPUB and CBZ/CBR in: %1$s. Change the folder in Settings › Library management, then press Sync.</string>
     <string name="summary_appearance">Background, font, line spacing, margins</string>
     <string name="summary_appearance_value" translatable="false">%1$s · %2$d%%</string>
     <string name="summary_library_value">Folder: %1$s</string>
@@ -206,7 +206,7 @@
     <string name="help_pages_title">Turn pages</string>
     <string name="help_pages_body">Tap the right or left side of the page, or use the volume keys if you have turned them on.</string>
     <string name="help_library_title">Add books</string>
-    <string name="help_library_body">Copy EPUB or CBZ files into the folder chosen in Settings, Library management, then tap the sync icon on Home.</string>
+    <string name="help_library_body">Copy EPUB or CBZ/CBR files into the folder chosen in Settings, Library management, then tap the sync icon on Home.</string>
     <string name="help_actions_title">Mark as read or start over</string>
     <string name="help_actions_body">In the Library tap the three dots next to a book: you can mark it as read or reset its progress. Undo takes you back.</string>
     <string name="help_settings_title">Change the look</string>
@@ -238,4 +238,13 @@
     <string name="zone_next">Next page</string>
     <string name="zone_menu">Menu</string>
     <string name="preview_book_title">Book title</string>
+    <string name="setting_check_updates">Check for updates</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_none">Fruscio is up to date.</string>
+    <string name="update_failed">Check failed. Is the network on?</string>
+    <string name="update_available">Fruscio %1$s is available</string>
+    <string name="update_notice_body">Tap to open the download page.</string>
+    <string name="update_channel">Updates</string>
+    <string name="setting_downloader">Download books</string>
+    <string name="summary_downloader">Search and download EPUB and CBZ</string>
 </resources>

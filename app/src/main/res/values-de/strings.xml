@@ -155,10 +155,10 @@
     <string name="comic_page_title">Seite %1$d</string>
     <string name="page_of_chapter">S. %1$d/%2$d</string>
     <string name="permission_needed_title">Dateizugriff erforderlich</string>
-    <string name="permission_needed_body">Die App liest nur die EPUB- und CBZ-Dateien in dem Ordner, den du auswählst.</string>
+    <string name="permission_needed_body">Die App liest nur die EPUB- und CBZ/CBR-Dateien in dem Ordner, den du auswählst.</string>
     <string name="permission_grant">Zugriff erlauben</string>
     <string name="library_empty_title">Keine Bücher in der Bibliothek</string>
-    <string name="library_empty_body">Gesucht wird nach EPUB und CBZ in: %1$s. Ändere den Ordner unter Einstellungen › Bibliotheksverwaltung und tippe dann auf Synchronisieren.</string>
+    <string name="library_empty_body">Gesucht wird nach EPUB und CBZ/CBR in: %1$s. Ändere den Ordner unter Einstellungen › Bibliotheksverwaltung und tippe dann auf Synchronisieren.</string>
     <string name="summary_appearance">Hintergrund, Schrift, Zeilenabstand, Ränder</string>
     <string name="summary_library_value">Ordner: %1$s</string>
     <string name="summary_status_bar">Uhr, Akku, Titel, Prozent</string>
@@ -191,7 +191,7 @@
     <string name="help_pages_title">Umblättern</string>
     <string name="help_pages_body">Tippe auf die rechte oder linke Seite, oder nutze die Lautstärketasten, wenn du sie aktiviert hast.</string>
     <string name="help_library_title">Bücher hinzufügen</string>
-    <string name="help_library_body">Kopiere EPUB- oder CBZ-Dateien in den Ordner, der unter Einstellungen, Bibliotheksverwaltung gewählt ist, und tippe auf der Startseite auf das Synchronisieren-Symbol.</string>
+    <string name="help_library_body">Kopiere EPUB- oder CBZ/CBR-Dateien in den Ordner, der unter Einstellungen, Bibliotheksverwaltung gewählt ist, und tippe auf der Startseite auf das Synchronisieren-Symbol.</string>
     <string name="help_actions_title">Als gelesen markieren oder neu beginnen</string>
     <string name="help_actions_body">Tippe in der Bibliothek auf die drei Punkte neben einem Buch: Du kannst es als gelesen markieren oder den Fortschritt zurücksetzen. Rückgängig macht es wieder ungeschehen.</string>
     <string name="help_settings_title">Aussehen ändern</string>
@@ -216,4 +216,13 @@
     <string name="zone_next">Nächste Seite</string>
     <string name="zone_menu">Menü</string>
     <string name="preview_book_title">Buchtitel</string>
+    <string name="setting_check_updates">Nach Updates suchen</string>
+    <string name="update_checking">Suche läuft…</string>
+    <string name="update_none">Fruscio ist aktuell.</string>
+    <string name="update_failed">Prüfung fehlgeschlagen. Ist das Netzwerk an?</string>
+    <string name="update_available">Fruscio %1$s ist verfügbar</string>
+    <string name="update_notice_body">Tippen, um die Download-Seite zu öffnen.</string>
+    <string name="update_channel">Updates</string>
+    <string name="setting_downloader">Bücher herunterladen</string>
+    <string name="summary_downloader">EPUB und CBZ suchen und herunterladen</string>
 </resources>

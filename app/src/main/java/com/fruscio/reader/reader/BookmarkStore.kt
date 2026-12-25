@@ -12,9 +12,13 @@ class BookmarkStore(private val context: Context) {
     // bookmarks would be lost: each entry carries its own "bookKey", and that is what tells the books apart.
     private fun keyFor(bookKey: String) = "book_${'$'}{sanitizeBookKey(bookKey)}_bookmarks"
 
+    // The readers ask at every page turn. The preference returns the same String until it is written again.
+    private var listed: Triple<String, String, List<Bookmark>>? = null
+
     fun listBookmarksForBookKey(bookKey: String): List<Bookmark> {
         val key = keyFor(bookKey)
         val json = prefs.getString(key, "[]") ?: "[]"
+        listed?.let { (book, source, bookmarks) -> if (book == bookKey && source === json) return bookmarks }
         val arr = JSONArray(json)
         val out = mutableListOf<Bookmark>()
         for (i in 0 until arr.length()) {
@@ -27,6 +31,7 @@ class BookmarkStore(private val context: Context) {
             val createdAt = obj.optLong("createdAt", 0L)
             out.add(Bookmark(locator, href, progression, title, createdAt))
         }
+        listed = Triple(bookKey, json, out)
         return out
     }
 

@@ -156,10 +156,10 @@
     <string name="comic_page_title">Página %1$d</string>
     <string name="page_of_chapter">pág. %1$d/%2$d</string>
     <string name="permission_needed_title">É preciso acessar os arquivos</string>
-    <string name="permission_needed_body">O app lê apenas os arquivos EPUB e CBZ da pasta que você escolher.</string>
+    <string name="permission_needed_body">O app lê apenas os arquivos EPUB e CBZ/CBR da pasta que você escolher.</string>
     <string name="permission_grant">Permitir acesso</string>
     <string name="library_empty_title">Nenhum livro na biblioteca</string>
-    <string name="library_empty_body">Procurando EPUB e CBZ em: %1$s. Mude a pasta em Configurações › Gerenciamento da biblioteca e toque em Sincronizar.</string>
+    <string name="library_empty_body">Procurando EPUB e CBZ/CBR em: %1$s. Mude a pasta em Configurações › Gerenciamento da biblioteca e toque em Sincronizar.</string>
     <string name="summary_appearance">Fundo, fonte, espaçamento, margens</string>
     <string name="summary_library_value">Pasta: %1$s</string>
     <string name="summary_status_bar">Relógio, bateria, título, porcentagem</string>
@@ -192,7 +192,7 @@
     <string name="help_pages_title">Virar páginas</string>
     <string name="help_pages_body">Toque no lado direito ou esquerdo da página, ou use os botões de volume se você os ativou.</string>
     <string name="help_library_title">Adicionar livros</string>
-    <string name="help_library_body">Copie arquivos EPUB ou CBZ para a pasta escolhida em Configurações, Gerenciamento da biblioteca, e toque no ícone de sincronização no Início.</string>
+    <string name="help_library_body">Copie arquivos EPUB ou CBZ/CBR para a pasta escolhida em Configurações, Gerenciamento da biblioteca, e toque no ícone de sincronização no Início.</string>
     <string name="help_actions_title">Marcar como lido ou recomeçar</string>
     <string name="help_actions_body">Na Biblioteca, toque nos três pontos ao lado de um livro para marcá-lo como lido ou zerar o progresso. Desfazer volta atrás.</string>
     <string name="help_settings_title">Mudar a aparência</string>
@@ -217,4 +217,13 @@
     <string name="zone_next">Próxima página</string>
     <string name="zone_menu">Menu</string>
     <string name="preview_book_title">Título do livro</string>
+    <string name="setting_check_updates">Procurar atualizações</string>
+    <string name="update_checking">Verificando…</string>
+    <string name="update_none">O Fruscio está atualizado.</string>
+    <string name="update_failed">Não foi possível verificar. A rede está ligada?</string>
+    <string name="update_available">O Fruscio %1$s está disponível</string>
+    <string name="update_notice_body">Toque para abrir a página de download.</string>
+    <string name="update_channel">Atualizações</string>
+    <string name="setting_downloader">Baixar livros</string>
+    <string name="summary_downloader">Buscar e baixar EPUB e CBZ</string>
 </resources>

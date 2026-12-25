@@ -17,15 +17,22 @@ import android.text.Layout
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class ParagraphIndentTest {
-    private fun margins(t: Spannable): List<Int> =
-        t.getSpans(0, t.length, LeadingMarginSpan::class.java)
-            .sortedBy { t.getSpanStart(it) }
-            .map { t.getSpanStart(it) }
+    /** Where the paragraphs with a first-line indent start. */
+    private fun margins(t: Spannable): List<Int> = t.indices.filter { i ->
+        (i == 0 || t[i - 1] == '\n') && t.getSpans(i, i + 1, LeadingMarginSpan::class.java).any { t.getSpanStart(it) <= i && t.getSpanEnd(it) > i }
+    }
 
     @Test fun indentsEveryPlainParagraph() {
         val out = ParagraphIndent.apply(SpannableStringBuilder("uno due\ntre quattro\n"), 20)
         assertEquals(listOf(0, 8), margins(out))
         assertEquals(20, out.getSpans(0, 1, LeadingMarginSpan::class.java)[0].getLeadingMargin(true))
+    }
+
+    /** One span each made this quadratic: half a second on a chapter of 1600 paragraphs. */
+    @Test fun neighbouringParagraphsShareASpan() {
+        val out = ParagraphIndent.apply(SpannableStringBuilder("uno due\n".repeat(50) + "\n" + "tre\n".repeat(50)), 20)
+        assertEquals(2, out.getSpans(0, out.length, LeadingMarginSpan::class.java).size)
+        assertEquals(100, margins(out).size)
     }
 
     /** The shared chapter text may be on screen: the crash seen in ReaderView.onDraw came from changing it in place. */
@@ -58,7 +65,7 @@ class ParagraphIndentTest {
         text.setSpan(RelativeSizeSpan(1.5f), heading, heading + 6, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         val out = ParagraphIndent.apply(text, 20)
         // Only "normale" qualifies: em-space start, image, one-letter line, empty line, centred and headline paragraphs are skipped.
-        assertEquals(listOf(text.indexOf("normale")), margins(out).filter { it == text.indexOf("normale") })
+        assertEquals(listOf(text.indexOf("normale")), margins(out))
         assertEquals(1, out.getSpans(0, out.length, LeadingMarginSpan::class.java).count { it.getLeadingMargin(true) == 20 })
     }
 
