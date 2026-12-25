@@ -225,7 +225,7 @@
     <string name="setting_language">Language</string>
     <string name="setting_device">Device settings</string>
     <string name="summary_device">Wi-Fi, display, sound</string>
-    <string name="setting_launcher">Go to launcher settings</string>
+    <string name="setting_launcher">Launcher settings</string>
     <string name="language_system">System</string>
     <string name="toc_unavailable">Contents not available</string>
     <string name="language_italian" translatable="false">Italiano</string>
@@ -245,6 +245,4 @@
     <string name="update_available">Fruscio %1$s is available</string>
     <string name="update_notice_body">Tap to open the download page.</string>
     <string name="update_channel">Updates</string>
-    <string name="setting_downloader">Download books</string>
-    <string name="summary_downloader">Search and download EPUB and CBZ</string>
 </resources>

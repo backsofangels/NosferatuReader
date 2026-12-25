@@ -17,7 +17,6 @@
     <!-- Android 11+ hides other packages unless they are listed here. -->
     <queries>
         <package android:name="com.fruscio.launcher" />
-        <package android:name="com.fruscio.downloader" />
     </queries>
 
     <application android:name=".FruscioApp"

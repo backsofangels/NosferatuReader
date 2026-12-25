@@ -209,7 +209,7 @@
     <string name="setting_language">Langue</string>
     <string name="setting_device">Paramètres de l’appareil</string>
     <string name="summary_device">Wi-Fi, écran, son</string>
-    <string name="setting_launcher">Ouvrir les paramètres du lanceur</string>
+    <string name="setting_launcher">Paramètres du lanceur</string>
     <string name="language_system">Système</string>
     <string name="toc_unavailable">Sommaire non disponible</string>
     <string name="zone_previous">Page précédente</string>
@@ -223,6 +223,4 @@
     <string name="update_available">Fruscio %1$s est disponible</string>
     <string name="update_notice_body">Touchez pour ouvrir la page de téléchargement.</string>
     <string name="update_channel">Mises à jour</string>
-    <string name="setting_downloader">Télécharger des livres</string>
-    <string name="summary_downloader">Chercher et télécharger des EPUB et CBZ</string>
 </resources>

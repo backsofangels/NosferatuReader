@@ -210,7 +210,7 @@
     <string name="setting_language">Idioma</string>
     <string name="setting_device">Configurações do dispositivo</string>
     <string name="summary_device">Wi-Fi, tela, som</string>
-    <string name="setting_launcher">Ir para as configurações do launcher</string>
+    <string name="setting_launcher">Configurações do launcher</string>
     <string name="language_system">Sistema</string>
     <string name="toc_unavailable">Sumário indisponível</string>
     <string name="zone_previous">Página anterior</string>
@@ -224,6 +224,4 @@
     <string name="update_available">O Fruscio %1$s está disponível</string>
     <string name="update_notice_body">Toque para abrir a página de download.</string>
     <string name="update_channel">Atualizações</string>
-    <string name="setting_downloader">Baixar livros</string>
-    <string name="summary_downloader">Buscar e baixar EPUB e CBZ</string>
 </resources>

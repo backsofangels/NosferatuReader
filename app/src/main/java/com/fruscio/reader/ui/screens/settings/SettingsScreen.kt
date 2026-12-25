@@ -54,7 +54,6 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
 private const val LAUNCHER_PACKAGE = "com.fruscio.launcher"
-private const val DOWNLOADER_PACKAGE = "com.fruscio.downloader"
 // Placeholder: replace with the action the launcher exports.
 private const val LAUNCHER_SETTINGS_ACTION = "com.fruscio.launcher.action.SETTINGS"
 
@@ -335,8 +334,6 @@ private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color,
     val groupedSettings = settingsList.groupBy { it.categoryRes }.entries.toList()
     val context = LocalContext.current
     val hasLauncher = remember { Releases.hasLauncher(context) }
-    // Null when the downloader is not installed: then there is no row.
-    val downloader = remember { context.packageManager.getLaunchIntentForPackage(DOWNLOADER_PACKAGE) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = 8.dp)
@@ -376,24 +373,6 @@ private fun SettingsMainList(onOpenCategory: (Int) -> Unit, contentColor: Color,
             }
 
         }
-
-        if (downloader != null) item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        // It can be removed while this screen is open.
-                        runCatching { context.startActivity(downloader) }
-                            .onFailure { Log.w("SettingsScreen", "Downloader not opened", it) }
-                    }
-                    .heightIn(min = dimensionResource(id = R.dimen.row_min_height))
-                    .padding(horizontal = dimensionResource(id = R.dimen.spacing_lg), vertical = dimensionResource(id = R.dimen.spacing_md))
-            ) {
-                Text(text = stringResource(R.string.setting_downloader), color = contentColor, style = MaterialTheme.typography.titleLarge)
-                Text(text = stringResource(R.string.summary_downloader), color = LocalAppColors.current.onBgMuted, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-
 
         // Leaves the app: the launcher has no other way into the device's own settings.
         if (hasLauncher) item {
